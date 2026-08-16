@@ -102,7 +102,7 @@ export class TameDataManager {
       const scenarioInteraction = JSON.parse(scenarioInteractionJson) as Record<string, ScenarioMap>;
 
       // 加载数据配置
-      const categoryStatsRaw: Uint8Array = await resMgr.getRawFileContent('scenarios_interaction.json');
+      const categoryStatsRaw: Uint8Array = await resMgr.getRawFileContent('category_stats.json');
       const categoryStatsJson: string = util.TextDecoder.create('utf-8').decodeToString(categoryStatsRaw);
       const categoryStats = JSON.parse(categoryStatsJson) as Record<string, StringListDict>;
 

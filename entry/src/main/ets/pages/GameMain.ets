@@ -60,8 +60,6 @@ struct GameMain {
         ScenarioInteractionArea({ textParagraph: this.textParagraph})
 
         CurrentCommandArea({displayText : this.commandText})//`${this.getTextAtOffset(0)} ${['主动', '被动'].includes(this.selectedCategoryItem) ? this.selectedCategoryItem : ''} ${this.selectedOptionParts}`})
-        // 顶部状态栏
-        StatusBar({ character: this.character })
         // 指令面板
         CommandPanel({
           character: this.character,
@@ -154,24 +152,22 @@ struct GameMain {
 
 async function writeToTxt(context: Context, filePath: string, stringList: string[]): Promise<void> {
   try {
-    const filePath = context.filesDir + '/novel.txt';
-
     // 关键：先确保目录存在
     if (!fs.accessSync(context.filesDir)) {
       fs.mkdirSync(context.filesDir, true);  // true = 递归创建
       console.info('创建目录:', context.filesDir);
     }
 
-    // 写入文件
-    for (let i = 0; i < stringList.length; i += 10) {
-      const content = stringList.slice(i, i+10).join('\n');
-
+    const content = stringList.join('\n') + '\n';
+    const file = fs.openSync(filePath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+    try {
+      const written = fs.writeSync(file.fd, content);
       console.info('写入成功');
       console.info('路径:', filePath);
-      console.log('内容:', content);
+      console.info('写入字节数:', written);
+    } finally {
+      fs.closeSync(file);
     }
-
-
   } catch (error) {
     console.error('写入失败:', JSON.stringify(error));
   }

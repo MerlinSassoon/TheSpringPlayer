@@ -1,6 +1,5 @@
 // managers/CharacterManager.ets
 import { CharacterInstance, CharacterTemplate, CharacterStats, ResistanceStats } from '../models/Character'
-import { ValueCalculator } from './ValueCalculator'
 
 export class CharacterManager {
   private static instance: CharacterManager
@@ -175,9 +174,11 @@ export class CharacterManager {
     // 职业加成
     const professionBonuses: Record<string, Partial<ResistanceStats>> = {
       '骑士': { physicalResistance: 0.5 },
-      '学者': { mentalResistance: 0.3 },
+      '教令院学者': { mentalResistance: 0.3 },
+      '月海亭秘书': { traitResistance: 0.2 },
       '艺术家': { emotionalResistance: 0.3 },
-      '商人': { professionResistance: 0.2 }
+      '商人': { professionResistance: 0.2 },
+      '医生': { mentalResistance: 0.2 }
     }
 
     const bonus = professionBonuses[profession]
