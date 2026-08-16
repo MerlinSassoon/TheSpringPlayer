@@ -60,6 +60,8 @@ struct GameMain {
         ScenarioInteractionArea({ textParagraph: this.textParagraph})
 
         CurrentCommandArea({displayText : this.commandText})//`${this.getTextAtOffset(0)} ${['主动', '被动'].includes(this.selectedCategoryItem) ? this.selectedCategoryItem : ''} ${this.selectedOptionParts}`})
+        // 顶部状态栏
+        StatusBar({ character: this.character })
         // 指令面板
         CommandPanel({
           character: this.character,
