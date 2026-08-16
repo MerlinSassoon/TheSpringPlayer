@@ -1,0 +1,17 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#FFFFFF"
+    },
+    { "name": "Component_Shadow", "value": "#33000000"},
+    { "name": "Background_color", "value": "#FFF8F0"},
+    { "name": "Card_base_color", "value": "#FFF8F0" },
+    { "name": "Card_embedded_color", "value": "#FCEAE8"},
+    { "name": "Card_shadow_color", "value": "#EBE3DA" },
+    { "name": "Card_border_color", "value": "#FFCBA4" },
+    { "name": "Card_text_color_orange", "value": "#FFCC80" },
+    { "name": "Card_text_color_main", "value": "#24292F" },
+    { "name": "Card_text_color_secondary", "value": "#808080" }
+  ]
+}

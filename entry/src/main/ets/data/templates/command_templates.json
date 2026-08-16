@@ -1,0 +1,357 @@
+{
+  "version": "1.0.0",
+  "commands": [
+    {
+      "id": "fatigue_interrogation",
+      "name": "疲劳审讯",
+      "category": "physical",
+      "description": "通过长时间审讯消耗目标精力，让其在疲惫中露出破绽",
+      "baseEnergyIncrease": 15.0,
+      "baseMentalDamage": 5.0,
+      "durationRounds": 3,
+      "requiredStats": {
+        "minEnergy": 0,
+        "maxFatigue": 80
+      },
+      "modifiers": [
+        {
+          "type": "experience",
+          "value": 0.1,
+          "condition": "default"
+        },
+        {
+          "type": "technique",
+          "value": 0.05,
+          "condition": "skilled"
+        }
+      ],
+      "parentCommand": null,
+      "childCommands": ["sleep_deprivation", "intensive_interrogation"],
+      "scenarioId": "fatigue_scenario",
+      "dialoguePool": [
+        "fatigue_response_1",
+        "fatigue_response_2",
+        "fatigue_response_3"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "interrogationTechnique",
+        "skillLevel": 1
+      }
+    },
+    {
+      "id": "sleep_deprivation",
+      "name": "剥夺睡眠",
+      "category": "physical",
+      "description": "阻止目标入睡，造成严重的身心消耗和幻觉",
+      "baseEnergyIncrease": 20.0,
+      "baseMentalDamage": 8.0,
+      "durationRounds": 5,
+      "requiredStats": {
+        "minEnergy": 15,
+        "maxFatigue": 70
+      },
+      "modifiers": [
+        {
+          "type": "experience",
+          "value": 0.15,
+          "condition": "default"
+        },
+        {
+          "type": "inertia",
+          "value": 0.2,
+          "condition": "resistant"
+        }
+      ],
+      "parentCommand": "fatigue_interrogation",
+      "childCommands": [],
+      "scenarioId": "sleep_deprivation_scenario",
+      "dialoguePool": [
+        "sleep_deprivation_response_1",
+        "sleep_deprivation_response_2"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "interrogationTechnique",
+        "skillLevel": 3
+      }
+    },
+    {
+      "id": "intensive_interrogation",
+      "name": "高强度审讯",
+      "category": "physical",
+      "description": "采用高强度、快节奏的审讯方式，给目标造成巨大的心理压力",
+      "baseEnergyIncrease": 25.0,
+      "baseMentalDamage": 12.0,
+      "durationRounds": 2,
+      "requiredStats": {
+        "minEnergy": 25,
+        "minObedience": 15
+      },
+      "modifiers": [
+        {
+          "type": "technique",
+          "value": 0.2,
+          "condition": "expert"
+        }
+      ],
+      "parentCommand": "fatigue_interrogation",
+      "childCommands": [],
+      "scenarioId": "intensive_scenario",
+      "dialoguePool": [
+        "intensive_response_1",
+        "intensive_response_2"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "interrogationTechnique",
+        "skillLevel": 5
+      }
+    },
+    {
+      "id": "psychological_pressure",
+      "name": "心理施压",
+      "category": "psychological",
+      "description": "使用心理战术，瓦解目标的心理防线",
+      "baseEnergyIncrease": 12.0,
+      "baseMentalDamage": 10.0,
+      "durationRounds": 2,
+      "requiredStats": {
+        "minMentalState": 30
+      },
+      "modifiers": [
+        {
+          "type": "technique",
+          "value": 0.2,
+          "condition": "skilled"
+        },
+        {
+          "type": "inertia",
+          "value": 0.1,
+          "condition": "resistant"
+        }
+      ],
+      "parentCommand": null,
+      "childCommands": ["emotional_manipulation", "gaslighting"],
+      "scenarioId": "psychological_scenario",
+      "dialoguePool": [
+        "psychological_response_1",
+        "psychological_response_2",
+        "psychological_response_3"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "psychologicalInsight",
+        "skillLevel": 1
+      }
+    },
+    {
+      "id": "emotional_manipulation",
+      "name": "情感操控",
+      "category": "psychological",
+      "description": "利用目标的情感弱点，操控其情绪反应",
+      "baseEnergyIncrease": 18.0,
+      "baseMentalDamage": 15.0,
+      "durationRounds": 3,
+      "requiredStats": {
+        "minMentalState": 20,
+        "minObedience": 20
+      },
+      "modifiers": [
+        {
+          "type": "technique",
+          "value": 0.25,
+          "condition": "master"
+        }
+      ],
+      "parentCommand": "psychological_pressure",
+      "childCommands": [],
+      "scenarioId": "emotional_scenario",
+      "dialoguePool": [
+        "emotional_response_1",
+        "emotional_response_2"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "psychologicalInsight",
+        "skillLevel": 4
+      }
+    },
+    {
+      "id": "gaslighting",
+      "name": "煤气灯效应",
+      "category": "psychological",
+      "description": "让目标怀疑自己的记忆和判断，逐渐失去对现实的把握",
+      "baseEnergyIncrease": 22.0,
+      "baseMentalDamage": 18.0,
+      "durationRounds": 4,
+      "requiredStats": {
+        "minMentalState": 40,
+        "minTrust": 30
+      },
+      "modifiers": [
+        {
+          "type": "technique",
+          "value": 0.3,
+          "condition": "expert"
+        }
+      ],
+      "parentCommand": "psychological_pressure",
+      "childCommands": [],
+      "scenarioId": "gaslighting_scenario",
+      "dialoguePool": [
+        "gaslighting_response_1",
+        "gaslighting_response_2"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "psychologicalInsight",
+        "skillLevel": 6
+      }
+    },
+    {
+      "id": "environment_control",
+      "name": "环境控制",
+      "category": "environmental",
+      "description": "通过精确控制审讯环境来施加压力",
+      "baseEnergyIncrease": 10.0,
+      "baseMentalDamage": 3.0,
+      "durationRounds": 4,
+      "requiredStats": {},
+      "modifiers": [
+        {
+          "type": "experience",
+          "value": 0.08,
+          "condition": "default"
+        }
+      ],
+      "parentCommand": null,
+      "childCommands": ["temperature_control", "lighting_control", "sound_control"],
+      "scenarioId": "environment_scenario",
+      "dialoguePool": [
+        "environment_response_1",
+        "environment_response_2"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "environmentalControl",
+        "skillLevel": 1
+      }
+    },
+    {
+      "id": "temperature_control",
+      "name": "温度控制",
+      "category": "environmental",
+      "description": "通过极端温度变化影响目标的生理状态",
+      "baseEnergyIncrease": 12.0,
+      "baseMentalDamage": 5.0,
+      "durationRounds": 3,
+      "requiredStats": {
+        "minEnergy": 15
+      },
+      "modifiers": [
+        {
+          "type": "experience",
+          "value": 0.1,
+          "condition": "default"
+        }
+      ],
+      "parentCommand": "environment_control",
+      "childCommands": [],
+      "scenarioId": "temperature_scenario",
+      "dialoguePool": [
+        "temperature_response_1",
+        "temperature_response_2"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "environmentalControl",
+        "skillLevel": 3
+      }
+    },
+    {
+      "id": "gentle_conversation",
+      "name": "温和对话",
+      "category": "social",
+      "description": "采用友善温和的方式与目标交流，建立信任关系",
+      "baseEnergyIncrease": 8.0,
+      "baseMentalDamage": 1.0,
+      "durationRounds": 1,
+      "requiredStats": {
+        "maxTrust": 80
+      },
+      "modifiers": [
+        {
+          "type": "technique",
+          "value": 0.15,
+          "condition": "charismatic"
+        }
+      ],
+      "parentCommand": null,
+      "childCommands": ["friendly_approach", "empathy_connection"],
+      "scenarioId": "gentle_scenario",
+      "dialoguePool": [
+        "gentle_response_1",
+        "gentle_response_2",
+        "gentle_response_3"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "socialManipulation",
+        "skillLevel": 1
+      }
+    },
+    {
+      "id": "friendly_approach",
+      "name": "友善接触",
+      "category": "social",
+      "description": "以朋友的身份接近目标，建立更深层的情感联系",
+      "baseEnergyIncrease": 6.0,
+      "baseMentalDamage": 0.0,
+      "durationRounds": 2,
+      "requiredStats": {
+        "minTrust": 40
+      },
+      "modifiers": [
+        {
+          "type": "technique",
+          "value": 0.2,
+          "condition": "empathetic"
+        }
+      ],
+      "parentCommand": "gentle_conversation",
+      "childCommands": [],
+      "scenarioId": "friendly_scenario",
+      "dialoguePool": [
+        "friendly_response_1",
+        "friendly_response_2"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "socialManipulation",
+        "skillLevel": 3
+      }
+    },
+    {
+      "id": "good_cop_bad_cop",
+      "name": "红脸白脸",
+      "category": "special",
+      "description": "交替使用友善和强硬态度，制造心理混乱",
+      "baseEnergyIncrease": 20.0,
+      "baseMentalDamage": 12.0,
+      "durationRounds": 3,
+      "requiredStats": {
+        "minObedience": 30,
+        "minTrust": 20
+      },
+      "modifiers": [
+        {
+          "type": "technique",
+          "value": 0.25,
+          "condition": "expert"
+        }
+      ],
+      "parentCommand": null,
+      "childCommands": [],
+      "scenarioId": "good_cop_bad_cop_scenario",
+      "dialoguePool": [
+        "good_cop_bad_cop_response_1",
+        "good_cop_bad_cop_response_2"
+      ],
+      "unlockConditions": {
+        "requiredSkill": "specialTechniques",
+        "skillLevel": 5
+      }
+    }
+  ]
+}

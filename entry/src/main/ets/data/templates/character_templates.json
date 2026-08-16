@@ -1,0 +1,173 @@
+{
+  "version": "1.0.0",
+  "templates": [
+    {
+      "id": "scholar_001",
+      "name": "清冷学者",
+      "description": "一位来自教令院的严谨学者，用理性的思维看待一切",
+      "basePersonality": "清冷禁欲",
+      "selfTitle": "在下",
+      "speechPattern": "严谨学术",
+      "profession": "教令院学者",
+      "traits": ["知识渊博", "理性分析", "肌肉爱好者"],
+      "baseStats": {
+        "energy": 0,
+        "obedience": 0,
+        "mentalState": 100,
+        "fatigue": 0,
+        "trust": 30,
+        "fear": 0
+      },
+      "resistances": {
+        "physicalResistance": 0.3,
+        "mentalResistance": 0.8,
+        "emotionalResistance": 0.6,
+        "professionResistance": 0.9,
+        "traitResistance": 0.4
+      },
+      "background": "在教令院从事了十五年的研究工作，精通多个学术领域。习惯于用数据和逻辑分析一切问题。",
+      "secrets": ["隐藏的研究项目", "学术造假嫌疑", "与某位权贵的秘密交易"],
+      "weaknesses": ["对逻辑漏洞的执着", "对知识的好奇心", "对研究项目的责任感"]
+    },
+    {
+      "id": "secretary_001",
+      "name": "干练秘书",
+      "description": "一位在月海亭工作的精英秘书，追求完美的效率",
+      "basePersonality": "清冷禁欲",
+      "selfTitle": "我",
+      "speechPattern": "简洁干练",
+      "profession": "月海亭秘书",
+      "traits": ["高效率", "完美主义", "擦枪走火"],
+      "baseStats": {
+        "energy": 0,
+        "obedience": 0,
+        "mentalState": 100,
+        "fatigue": 0,
+        "trust": 40,
+        "fear": 0
+      },
+      "resistances": {
+        "physicalResistance": 0.4,
+        "mentalResistance": 0.7,
+        "emotionalResistance": 0.5,
+        "professionResistance": 0.8,
+        "traitResistance": 0.5
+      },
+      "background": "在月海亭工作了十年，处理过无数机密文件。习惯了高压工作环境。",
+      "secrets": ["泄露的机密文档", "办公室政治的秘密", "上司的不当行为"],
+      "weaknesses": ["对效率的偏执", "完美主义导致的压力", "隐藏的武器使用技巧"]
+    },
+    {
+      "id": "knight_001",
+      "name": "忠诚骑士",
+      "description": "一位坚守骑士道的战士，荣誉高于一切",
+      "basePersonality": "坚韧不屈",
+      "selfTitle": "吾",
+      "speechPattern": "庄严正式",
+      "profession": "骑士",
+      "traits": ["忠诚", "坚韧不拔", "精神强韧"],
+      "baseStats": {
+        "energy": 0,
+        "obedience": 0,
+        "mentalState": 100,
+        "fatigue": 0,
+        "trust": 20,
+        "fear": 0
+      },
+      "resistances": {
+        "physicalResistance": 0.8,
+        "mentalResistance": 0.6,
+        "emotionalResistance": 0.7,
+        "professionResistance": 0.5,
+        "traitResistance": 0.6
+      },
+      "background": "从小接受骑士训练，将荣誉和责任视为生命。曾在多次战役中表现出色。",
+      "secrets": ["骑士团的秘密使命", "某次战役的真相", "守护的重要人物"],
+      "weaknesses": ["对荣誉的执着", "对弱者的保护欲", "对背叛的极度厌恶"]
+    },
+    {
+      "id": "merchant_001",
+      "name": "精明商人",
+      "description": "一位在商界游刃有余的商人，利益至上",
+      "basePersonality": "狡猾多变",
+      "selfTitle": "鄙人",
+      "speechPattern": "圆滑世故",
+      "profession": "商人",
+      "traits": ["精明", "善于谈判", "信息网络"],
+      "baseStats": {
+        "energy": 0,
+        "obedience": 0,
+        "mentalState": 100,
+        "fatigue": 0,
+        "trust": 50,
+        "fear": 0
+      },
+      "resistances": {
+        "physicalResistance": 0.2,
+        "mentalResistance": 0.5,
+        "emotionalResistance": 0.4,
+        "professionResistance": 0.6,
+        "traitResistance": 0.3
+      },
+      "background": "白手起家的商人，建立了庞大的商业网络。深谙人情世故和利益交换之道。",
+      "secrets": ["非法的贸易路线", "政商勾结的证据", "竞争对手的黑料"],
+      "weaknesses": ["对利益的追求", "对家人的牵挂", "对信誉的重视"]
+    },
+    {
+      "id": "artist_001",
+      "name": "感性艺术家",
+      "description": "一位追求极致美学的艺术家，情感丰富而敏感",
+      "basePersonality": "感性冲动",
+      "selfTitle": "妾身",
+      "speechPattern": "诗意浪漫",
+      "profession": "艺术家",
+      "traits": ["情感丰富", "浪漫主义", "敏锐感知"],
+      "baseStats": {
+        "energy": 0,
+        "obedience": 0,
+        "mentalState": 100,
+        "fatigue": 0,
+        "trust": 60,
+        "fear": 0
+      },
+      "resistances": {
+        "physicalResistance": 0.1,
+        "mentalResistance": 0.4,
+        "emotionalResistance": 0.3,
+        "professionResistance": 0.7,
+        "traitResistance": 0.2
+      },
+      "background": "从小展现出惊人的艺术天赋，作品广受赞誉。内心世界丰富而复杂。",
+      "secrets": ["禁术艺术的创作", "贵族的秘密委托", "隐藏的真实身份"],
+      "weaknesses": ["对美的追求", "对批评的敏感", "创作灵感的依赖"]
+    },
+    {
+      "id": "doctor_001",
+      "name": "冷静医者",
+      "description": "一位经验丰富的医生，生死看淡却心怀慈悲",
+      "basePersonality": "理性冷静",
+      "selfTitle": "本人",
+      "speechPattern": "专业简洁",
+      "profession": "医生",
+      "traits": ["医学知识", "心理分析", "生死看淡"],
+      "baseStats": {
+        "energy": 0,
+        "obedience": 0,
+        "mentalState": 100,
+        "fatigue": 0,
+        "trust": 45,
+        "fear": 0
+      },
+      "resistances": {
+        "physicalResistance": 0.3,
+        "mentalResistance": 0.9,
+        "emotionalResistance": 0.8,
+        "professionResistance": 0.6,
+        "traitResistance": 0.5
+      },
+      "background": "在战场上救治过无数伤员的军医，见过太多生死而变得异常冷静。",
+      "secrets": ["医疗事故的真相", "违禁药物的使用", "安乐死的秘密"],
+      "weaknesses": ["对患者的责任", "医学伦理的坚持", "对死亡的敏感"]
+    }
+  ]
+}
