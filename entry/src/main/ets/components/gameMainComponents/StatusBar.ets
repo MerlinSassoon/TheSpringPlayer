@@ -15,21 +15,19 @@ export struct StatusBar {
   @Prop stamina: number = -1 // 体力值
   @Prop staminaCap: number = -1
 
-  // 玩家面板占位（玩家系统未实现）
+  // 玩家面板/人物面板统一按传入的 character 展示；character 为空时兜底占位
   private getDisplayName(): string {
-    if (this.role === 'player') {
-      return '玩家'
+    if (this.character) {
+      return this.character.name
     }
-    return this.character ? this.character.name : '未知'
+    return this.role === 'player' ? '玩家' : '未知'
   }
 
   private getDisplaySub(): string {
-    if (this.role === 'player') {
-      return '玩家属性占位'
+    if (this.character) {
+      return `${this.character.personality} | ${this.character.profession}`
     }
-    return this.character
-      ? `${this.character.personality} | ${this.character.profession}`
-      : ''
+    return this.role === 'player' ? '玩家属性占位' : ''
   }
 
   private rv(v: number, fallback: number): number {

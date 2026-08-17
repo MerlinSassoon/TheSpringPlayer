@@ -298,23 +298,6 @@ struct GameMain {
   build() {
     Stack() {
       Column() {
-        // 玩家状态栏（玩家三状态条：独立于约会对象）
-        StatusBar({
-          character: this.playerRef,
-          role: 'player',
-          pleasureBar: this.playerPleasureBar,
-          pleasureBarCap: this.playerPleasureBarCap,
-          energy: this.playerEnergy,
-          energyCap: this.playerEnergyCap,
-          stamina: this.playerStamina,
-          staminaCap: this.playerStaminaCap
-        })
-
-        // 当前指令区域
-        CurrentCommandArea({ displayText: this.commandText })
-        // 对话显示区域
-        ScenarioInteractionArea({ textParagraph: this.textParagraph })
-
         // 当前人物状态栏（三状态条）
         StatusBar({
           character: this.character,
@@ -325,6 +308,23 @@ struct GameMain {
           energyCap: this.energyCap,
           stamina: this.stamina,
           staminaCap: this.staminaCap
+        })
+
+        // 当前指令区域
+        CurrentCommandArea({ displayText: this.commandText })
+        // 对话显示区域
+        ScenarioInteractionArea({ textParagraph: this.textParagraph })
+
+        // 玩家状态栏（玩家三状态条：独立于约会对象）
+        StatusBar({
+          character: this.playerRef,
+          role: 'player',
+          pleasureBar: this.playerPleasureBar,
+          pleasureBarCap: this.playerPleasureBarCap,
+          energy: this.playerEnergy,
+          energyCap: this.playerEnergyCap,
+          stamina: this.playerStamina,
+          staminaCap: this.playerStaminaCap
         })
 
         // 指令面板
