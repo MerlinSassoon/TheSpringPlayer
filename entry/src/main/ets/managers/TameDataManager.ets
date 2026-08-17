@@ -156,4 +156,26 @@ export class TameDataManager {
     }
     return this.cs.calculateLustValue(cmd);
   }
+
+  // ===== 精力值计算 =====
+  calculateEnergyValue(cmd: string, lustProfile: LustProfile): number {
+    const provider = new LustProfileProvider(lustProfile);
+    return this.cs.calculateEnergyValue(cmd, provider);
+  }
+
+  // ===== 体力/射精 =====
+  isPostureCommand(cmd: string): boolean {
+    return this.cs.isPostureCommand(cmd);
+  }
+  intakePostureRate(cmd: string): number {
+    return this.cs.postureRateOf(cmd);
+  }
+  calculateStaminaCostByPosture(cmd: string, lustProfile: LustProfile): number {
+    const provider = new LustProfileProvider(lustProfile);
+    return this.cs.staminaCostByPosture(cmd, provider);
+  }
+  calculateEjacStaminaCost(cmd: string, lustProfile: LustProfile): number {
+    const provider = new LustProfileProvider(lustProfile);
+    return this.cs.ejacStaminaCost(cmd, provider);
+  }
 }

@@ -8,6 +8,13 @@ import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
 import { LustProfile, BodySensitivity } from '../models/Character'
 
+// 射精后禁体位的冷却指令数
+export const EJAC_COOL_DURATION = 5
+// 体力相关词条增益（固定占位）
+export const TRAIT_STAMINA_BONUS = 0.05
+// 性交相关词条增益（固定占位）
+export const TRAIT_SEX_BONUS = 0.15
+
 export type StringListDict = Record<string, string[]>;
 
 export interface CommandParseResult {
@@ -671,5 +678,87 @@ export class CommandSystem {
     }
     const multiTerm = 1 + persona.getLustMultiplier()
     return persona.getLustBaseValue() * cmdTerm * bodyTerm * multiTerm
+  }
+
+  // ===== 精力值计算 =====
+  // 精力值 = 性器官基础敏感度(base) × (1 + 基础倍率) × (1 + 欢愉倍率)
+  // 规则：
+  //   - 有体位：主动位刺激约会对象后穴→取“后穴”敏感度；被动位刺激约会对象鸡巴→取“鸡巴”敏感度。
+  //   - 无体位（亲吻/爱抚）：取指令目标部位，若为鸡巴/后穴则取之，否则非性器官敏感度为 0。
+  //   - 基础倍率：有体位取体位倍率，无体位取动作类（亲吻/爱抚）基础倍率。
+
+  // 精力值结算次数（供日志观察）
+  energySettleCount: number = 0
+
+  // 返回该指令用于精力值计算的“性器官”名称；无数值则返回 ''
+  energyOrganName(cmd: string): string {
+    const info = this.parseLustInfo(cmd)
+    if (!info.baseKind) return ''
+    const posture = info.baseKind
+    // 是否为性交体位（基础倍率来源为体位）——体位名形如“传教士位（主动）”
+    const isPosture = this.lustRates.postures[posture] !== undefined
+    if (isPosture) {
+      // 主动=玩家插入约会对象后穴；被动=约会对象鸡巴受刺激
+      if (posture.includes('（主动）')) {
+        return '后穴'
+      }
+      return '鸡巴' // 被动
+    }
+    // 无体位：取段0目标部位
+    const body = info.baseBody
+    if (body === '鸡巴' || body === '后穴') {
+      return body
+    }
+    return ''
+  }
+
+  // 计算精力值（每次指令结算一次）
+  calculateEnergyValue(cmd: string, persona: PersonaProvider): number {
+    const info = this.parseLustInfo(cmd)
+    if (!info.baseKind) {
+      return 0
+    }
+    const baseRate = info.baseRate
+    const organ = this.energyOrganName(cmd)
+    const sens = organ ? persona.getBodySensitivity(organ).base : 0
+    const multiTerm = 1 + persona.getLustMultiplier()
+    const value = sens * (1 + baseRate) * multiTerm
+    this.energySettleCount++
+    return value
+  }
+
+  // ===== 体力值计算 =====
+  // 是否性交体位指令（used for 体位扣体 / 冷却禁体位）
+  isPostureCommand(cmd: string): boolean {
+    if (!cmd) return false
+    const state = this.parseState(cmd)
+    const posture = state.posture
+    if (!posture) return false
+    // 是否为真实体位（不是“A到B”的转换态）
+    if (posture.indexOf('到') >= 0) return false
+    return this.lustRates.postures[posture] !== undefined
+  }
+
+  // 体位基础倍率（供体力/射精计算）
+  postureRateOf(cmd: string): number {
+    if (!cmd) return 0
+    const state = this.parseState(cmd)
+    const posture = state.posture
+    if (!posture) return 0
+    return this.postureBaseRate(posture)
+  }
+
+  // 有体位指令扣除体力：体位基础倍率 × (1 + 欢愉倍率 + 体力相关词条增益)
+  staminaCostByPosture(cmd: string, persona: PersonaProvider): number {
+    if (!this.isPostureCommand(cmd)) return 0
+    const rate = this.postureRateOf(cmd)
+    return rate * (1 + persona.getLustMultiplier() + TRAIT_STAMINA_BONUS)
+  }
+
+  // 射精额外扣除体力：当前指令下性器官基础敏感度 × (1 + 欢愉倍率 + 性交相关词条增益)
+  ejacStaminaCost(cmd: string, persona: PersonaProvider): number {
+    const organ = this.energyOrganName(cmd)
+    const sens = organ ? persona.getBodySensitivity(organ).base : 0
+    return sens * (1 + persona.getLustMultiplier() + TRAIT_SEX_BONUS)
   }
 }

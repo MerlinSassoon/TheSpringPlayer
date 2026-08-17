@@ -63,4 +63,5 @@ export interface CharacterInstance extends CharacterTemplate {
   currentPhase: number // 当前拷问阶段（保留）
   lustProfile: LustProfile // 情欲上下文（含欢愉条实时值）
   vitals: VitalStats // 三状态条实时值（与 lustProfile.pleasureBar 同步）
+  ejacCools: number // 射精后的冷却：剩余禁体位指令数（0~EJAC_COOL_DURATION）
 }

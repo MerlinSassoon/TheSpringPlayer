@@ -4,7 +4,9 @@ import { CurrentCommandArea } from '../components/gameMainComponents/CurrentComm
 import { ScenarioInteractionArea } from '../components/gameMainComponents/ScenarioInteractionArea'
 import { CommandPanel } from '../components/gameMainComponents/CommandPanel'
 import { CharacterManager } from '../managers/CharacterManager'
-import { CharacterInstance } from '../models/Character'
+import { CharacterInstance, LustProfile } from '../models/Character'
+import { TameDataManager } from '../managers/TameDataManager'
+import { EJAC_COOL_DURATION } from '../managers/CommandSystem'
 
 import fs from '@ohos.file.fs';
 
@@ -13,7 +15,9 @@ import fs from '@ohos.file.fs';
 struct GameMain {
   @State character: CharacterInstance | undefined = undefined
   private characterManager: CharacterManager = CharacterManager.getInstance()
+  private tameDataManager: TameDataManager | null = null
   private hostContext?: Context
+  private lastCommand: string = ''
 
   @State textList: string[] = [];
   @State textParagraph: string = ''
@@ -24,11 +28,12 @@ struct GameMain {
   @State pleasureBar: number = 0
   @State pleasureBarCap: number = 100
   @State lustMultiplier: number = 0
-  // 精力 / 体力（本轮仅展示，暂无增减逻辑）
+  // 精力 / 体力（体力随体位指令/射精扣除）
   @State energy: number = 0
-  @State energyCap: number = 100
-  @State stamina: number = 0
+  @State energyCap: number = 10
+  @State stamina: number = 100
   @State staminaCap: number = 100
+  @State ejacCools: number = 0
   // 玩家三状态条（玩家系统未实现，占位0）
   @State playerPleasureBar: number = 0
   @State playerPleasureBarCap: number = 100
@@ -39,6 +44,9 @@ struct GameMain {
 
   async aboutToAppear() {
     this.hostContext = this.getUIContext().getHostContext()
+    if (this.hostContext) {
+      this.tameDataManager = await TameDataManager.getInstance(this.hostContext as Context)
+    }
     const params = this.getUIContext().getRouter().getParams() as Record<string, string>
     console.log('[GameMain] 路由参数原始值:', JSON.stringify(params))
     if (params && params['characterId']) {
@@ -64,6 +72,7 @@ struct GameMain {
       this.energyCap = this.character.vitals.energyCap
       this.stamina = this.character.vitals.stamina
       this.staminaCap = this.character.vitals.staminaCap
+      this.ejacCools = this.character.ejacCools
     }
 
     this.LoadedData = true;
@@ -91,6 +100,105 @@ struct GameMain {
     lp.lustMultiplier = this.lustMultiplier
     this.character.vitals.pleasureBar = this.pleasureBar
     this.character.vitals.pleasureBarCap = this.pleasureBarCap
+  }
+
+  // 精力值结算：每次指令累加精力值（上限 energyCap）。打满→射精：额外扣体力、精力归零、进入体位冷却
+  handleEnergyGain(gain: number): void {
+    if (!this.character || gain <= 0) {
+      return
+    }
+    this.energy += gain
+    if (this.energy >= this.energyCap) {
+      this.energy = 0
+      this.character.vitals.energy = 0
+      this.handleEjac()
+    } else {
+      this.character.vitals.energy = this.energy
+    }
+    console.log(`[精力] 精力值 +${gain} → ${this.energy}/${this.energyCap}`)
+  }
+
+  // 构造当前结算用的 LustProfile 快照（以 GameMain 的最新 lustMultiplier 为准）
+  private effProfile(): LustProfile {
+    const lp = this.character ? this.character.lustProfile : undefined
+    return {
+      lustBaseValue: lp ? lp.lustBaseValue : 10,
+      bodySensitivity: lp ? lp.bodySensitivity : {},
+      traitCommandBonus: lp ? lp.traitCommandBonus : 0,
+      traitBodyBonus: lp ? lp.traitBodyBonus : 0,
+      pleasureBar: lp ? lp.pleasureBar : 0,
+      pleasureBarCap: lp ? lp.pleasureBarCap : 100,
+      lustMultiplier: this.lustMultiplier
+    }
+  }
+
+  // 每次指令统一结算：体位扣体力、冷却递减、体力耗尽退出
+  private handleStatsSettle(cmd: string): void {
+    if (!this.character || !this.tameDataManager) {
+      return
+    }
+    this.lastCommand = cmd
+    const isPosture = this.tameDataManager.isPostureCommand(cmd)
+    // 记录指令开始时的冷却（决定本次体位是否被允许）
+    const wasPostureAllowed = this.character.ejacCools <= 0
+    // 冷却递减（每确认一条指令减 1）
+    if (this.character.ejacCools > 0) {
+      this.character.ejacCools -= 1
+      if (this.character.ejacCools < 0) {
+        this.character.ejacCools = 0
+      }
+    }
+    this.ejacCools = this.character.ejacCools
+    // 体位指令扣体力（非冷却期才扣除；冷却期体位已被 UI 置灰，这里是防御）
+    if (isPosture && wasPostureAllowed) {
+      const cost = this.tameDataManager.calculateStaminaCostByPosture(cmd, this.effProfile())
+      this.handleStaminaDeduct(cost, '体位')
+    }
+    this.checkStaminaExit()
+  }
+
+  // 射精：额外扣体力 + 进入 5 条体位冷却
+  private handleEjac(): void {
+    if (!this.character || !this.tameDataManager) {
+      return
+    }
+    const cost = this.tameDataManager.calculateEjacStaminaCost(this.lastCommand || '', this.effProfile())
+    this.handleStaminaDeduct(cost, '射精')
+    this.character.ejacCools = EJAC_COOL_DURATION
+    this.ejacCools = EJAC_COOL_DURATION
+    console.log(`[射精] 触发！额外扣除体力 → 进入 ${EJAC_COOL_DURATION} 条体位冷却`)
+    this.checkStaminaExit()
+  }
+
+  // 扣除体力（封底到 0）
+  private handleStaminaDeduct(cost: number, label: string): void {
+    if (!this.character) {
+      return
+    }
+    this.stamina -= cost
+    if (this.stamina < 0) {
+      this.stamina = 0
+    }
+    this.character.vitals.stamina = this.stamina
+    console.log(`[体力] ${label} -${cost.toFixed(2)} → ${this.stamina.toFixed(2)}/${this.staminaCap}`)
+  }
+
+  // 体力耗尽：提示并返回 Hub
+  private checkStaminaExit(): void {
+    if (this.character && this.stamina <= 0) {
+      AlertDialog.show({
+        title: '体力耗尽',
+        message: '约会对象的体力已耗尽，本次性交结束。',
+        autoCancel: false,
+        alignment: DialogAlignment.Center,
+        confirm: {
+          value: '返回大厅',
+          action: () => {
+            this.getUIContext().getRouter().back()
+          }
+        }
+      })
+    }
   }
 
   build() {
@@ -128,6 +236,8 @@ struct GameMain {
         // 指令面板
         CommandPanel({
           character: this.character,
+          lustMultiplier: this.lustMultiplier,
+          ejacCools: this.ejacCools,
           onConfirm: (textParagraph) => {
             this.textParagraph = textParagraph
             this.textList.push(textParagraph)
@@ -141,7 +251,9 @@ struct GameMain {
             }
           },
           onChange: (commandText) => { this.commandText = commandText },
-          onLustGain: (gain: number) => { this.handleLustGain(gain) }
+          onLustGain: (gain: number) => { this.handleLustGain(gain) },
+          onEnergyGain: (gain: number) => { this.handleEnergyGain(gain) },
+          onStatsSettle: (cmd: string) => { this.handleStatsSettle(cmd) }
         })
       }
       .width('100%')

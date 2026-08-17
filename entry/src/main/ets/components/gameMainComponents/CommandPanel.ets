@@ -1,14 +1,20 @@
 import { CategoryWheel } from './CategoryWheel';
 import { ConfirmButton } from './ConfirmButton';
 import { TameDataManager } from '../../managers/TameDataManager';
-import { CharacterInstance } from '../../models/Character';
+import { CharacterInstance, LustProfile } from '../../models/Character';
 
 @Component
 export struct CommandPanel {
   @Prop character: CharacterInstance | undefined;
+  // 欢愉倍率：由父组件(GameMain)以 @State 传入，随打满递增，确保精力/欢愉结算用最新值
+  // （@Prop 对 character.lustProfile.lustMultiplier 的深层变更不同步，故单独传入基础值）
+  @Prop lustMultiplier: number = 0;
+  @Prop ejacCools: number = 0;
   onConfirm: (textParagraph: string) => void = () => {};
   onChange: (commandText: string) => void = () => {};
   onLustGain: (gain: number) => void = () => {};
+  onEnergyGain: (gain: number) => void = () => {};
+  onStatsSettle: (cmd: string) => void = () => {};
 
   @State currentCategoryIndex: number = 0;
   @State selectedCategoryItem: string = '面庞';
@@ -21,12 +27,30 @@ export struct CommandPanel {
 
   onConfirmCommand(){
     this.tameDataManager?.getCurrentCommand(this.currentCategoryIndex, this.selectedCategoryItem, this.selectedOptionParts)
-    // 计算并上报本次指令产生的欢愉值
+    // 先通知 GameMain 本次指令用于体力/射精/冷却结算
+    if (this.tameDataManager) {
+      this.onStatsSettle(this.tameDataManager.instantCommand)
+    }
+    // 计算并上报本次指令产生的欢愉值/精力值
     if (this.tameDataManager && this.character) {
+      // 用最新的 lustMultiplier 覆盖结算用的 lustProfile（@Prop 深层不同步）
+      const effProfile: LustProfile = {
+        lustBaseValue: this.character.lustProfile.lustBaseValue,
+        bodySensitivity: this.character.lustProfile.bodySensitivity,
+        traitCommandBonus: this.character.lustProfile.traitCommandBonus,
+        traitBodyBonus: this.character.lustProfile.traitBodyBonus,
+        pleasureBar: this.character.lustProfile.pleasureBar,
+        pleasureBarCap: this.character.lustProfile.pleasureBarCap,
+        lustMultiplier: this.lustMultiplier
+      }
       const lustGain: number = this.tameDataManager.calculateLustValue(
-        this.tameDataManager.instantCommand, this.character.lustProfile
+        this.tameDataManager.instantCommand, effProfile
       )
       this.onLustGain(lustGain)
+      const energyGain: number = this.tameDataManager.calculateEnergyValue(
+        this.tameDataManager.instantCommand, effProfile
+      )
+      this.onEnergyGain(energyGain)
     }
     // 指令已变更，刷新可派生置灰状态
     this.refreshEnabled()
@@ -196,6 +220,10 @@ export struct CommandPanel {
 
   // 该部位在当前状态下可否派生出合法指令（不可派生则按钮置灰）
   private isOptionDerivable(part: string): boolean {
+    // 射精冷却期内禁止一切体位（操干）指令
+    if (this.ejacCools > 0 && this.categoryList[this.currentCategoryIndex] === '操干') {
+      return false;
+    }
     return this.tameDataManager
       ? this.tameDataManager.canDerive(this.currentCategoryIndex, this.selectedCategoryItem, part)
       : true;

@@ -72,9 +72,9 @@ export class CharacterManager {
       pleasureBar: 0,
       pleasureBarCap: 100,
       energy: 0,
-      energyCap: 100,
-      stamina: 0,
-      staminaCap: 100
+      energyCap: 10,
+      stamina: 300, // 体力初始为满（= staminaCap）
+      staminaCap: 300
     }
     if (custom) {
       if (custom.pleasureBar !== undefined) base.pleasureBar = custom.pleasureBar
@@ -150,7 +150,8 @@ export class CharacterManager {
       instanceId: this.generateInstanceId(),
       currentPhase: 0,
       lustProfile,
-      vitals
+      vitals,
+      ejacCools: 0
     }
 
     this.characters.set(instance.instanceId, instance)
