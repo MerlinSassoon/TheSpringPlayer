@@ -1,5 +1,5 @@
 // managers/CharacterManager.ets
-import { CharacterInstance, CharacterTemplate, CharacterStats, ResistanceStats } from '../models/Character'
+import { CharacterInstance, CharacterTemplate, CharacterStats, ResistanceStats, LustProfile, BodySensitivity } from '../models/Character'
 
 export class CharacterManager {
   private static instance: CharacterManager
@@ -73,6 +73,39 @@ export class CharacterManager {
     }
   }
 
+  // 默认人物数值系统（情欲专精/部位敏感度/词条增伤/欢愉条）。占位固定值，后续由人物/词条系统接管。
+  createDefaultLustProfile(customSensitivity?: Record<string, BodySensitivity>): LustProfile {
+    // 20 个目标部位（删除"发丝"后凑整）
+    const parts: string[] = [
+      '乳粒', '卵蛋', '后穴', '嘴唇', '小腿', '手指', '手臂', '耳廓',
+      '背脊', '胸肌', '脖颈', '脚掌', '脚趾', '脚踝', '脸颊', '腹肌',
+      '臀部', '额头', '鸡巴', '鼻梁'
+    ]
+    const bodySensitivity: Record<string, BodySensitivity> = {}
+    // 满足"体力"20部位
+    for (const part of parts) {
+      if (customSensitivity && customSensitivity[part]) {
+        bodySensitivity[part] = {
+          base: customSensitivity[part].base,
+          sync: customSensitivity[part].sync,
+        };
+      } else {
+        bodySensitivity[part] = { base: 0.05, sync: 0.05 };
+      }
+    }
+
+    return {
+      lustBaseValue: 10,               // 情欲专精基础数值（占位）
+      bodySensitivity: bodySensitivity,
+      traitCommandBonus: 0.03,         // 指令类词条增伤（占位）
+      traitBodyBonus: 0.03,            // 部位类词条增伤（占位）
+      pleasureBar: 0,                  // 欢愉条当前值
+      pleasureBarCap: 100,             // 欢愉条上限
+      lustMultiplier: 0                // 当前欢愉倍率（初始0）
+    }
+  }
+
+
   // 创建角色实例
   createCharacter(
     templateId: string,
@@ -126,6 +159,7 @@ export class CharacterManager {
         currentEmotion: 'neutral'
       },
       activeCommands: [],
+      lustProfile: this.createDefaultLustProfile(),
     }
 
     this.characters.set(instance.instanceId, instance)

@@ -8,6 +8,7 @@ export struct CommandPanel {
   @Prop character: CharacterInstance | undefined;
   onConfirm: (textParagraph: string) => void = () => {};
   onChange: (commandText: string) => void = () => {};
+  onLustGain: (gain: number) => void = () => {};
 
   @State currentCategoryIndex: number = 0;
   @State selectedCategoryItem: string = '面庞';
@@ -19,6 +20,13 @@ export struct CommandPanel {
 
   onConfirmCommand(){
     this.tameDataManager?.getCurrentCommand(this.currentCategoryIndex, this.selectedCategoryItem, this.selectedOptionParts)
+    // 计算并上报本次指令产生的欢愉值
+    if (this.tameDataManager && this.character) {
+      const lustGain: number = this.tameDataManager.calculateLustValue(
+        this.tameDataManager.instantCommand, this.character.lustProfile
+      )
+      this.onLustGain(lustGain)
+    }
     return this.tameDataManager?.organizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
   }
 

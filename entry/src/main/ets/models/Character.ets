@@ -37,7 +37,35 @@ export interface CharacterInstance extends CharacterTemplate {
   currentPhase: number // 当前拷问阶段
   dialogueState: DialogueState
   activeCommands: ActiveCommand[]
+  lustProfile: LustProfile // 人物数值系统（情欲/敏感度/词条/欢愉）
 }
+
+// 人体部位敏感度（基础/同调两属性，与指令基础/同调对应）
+export interface BodySensitivity {
+  base: number // 基础敏感度
+  sync: number // 同调敏感度
+}
+
+/**
+ * 人物数值系统上下文。
+ * 容纳 欢愉值公式 中属于人物固有属性/动态状态的部分：
+ *   欢愉值 = 情欲专精基础数值
+ *          * (1 + [指令]基础倍率 + [同调指令]同调倍率 + 词条增伤)
+ *          * (1 + [部位]敏感度倍率 + 词条增伤)
+ *          * (1 + 欢愉倍率)
+ * 其中 指令基础/同调倍率 来自指令系统(lust_stats.json)；
+ * 本对象存放 情欲专精基础数值、部位敏感度、词条增伤、欢愉倍率。
+ */
+export interface LustProfile {
+  lustBaseValue: number // 情欲专精基础数值（人物固有，占位）
+  bodySensitivity: Record<string, BodySensitivity> // 20 部位敏感度（base/sync，人物固有，占位）
+  traitCommandBonus: number // 指令类词条增伤（词条系统占位）
+  traitBodyBonus: number // 部位类词条增伤（词条系统占位）
+  pleasureBar: number // 欢愉条当前值（0-上限，动态）
+  pleasureBarCap: number // 欢愉条上限
+  lustMultiplier: number // 当前欢愉倍率
+}
+
 
 export interface InterrogationRecord {
   commandId: string

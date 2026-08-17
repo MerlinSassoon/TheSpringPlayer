@@ -22,6 +22,12 @@ struct GameMain {
   @State commandText: string = ''
   @State LoadedData: boolean = false;
 
+  // 人物欢愉条当前值 / 欢愉倍率（映射到 character.lustProfile）
+  @State pleasureBar: number = 0
+  @State lustMultiplier: number = 0
+  // 玩家欢愉条（玩家系统未实现，暂用占位固定 0）
+  @State playerPleasureBar: number = 0
+
   async aboutToAppear() {
     //const context = this.getUIContext().getHostContext()
 
@@ -47,21 +53,52 @@ struct GameMain {
       this.character = this.characterManager.createCharacter('scholar_001')
     }
 
+    // 初始化欢愉条状态
+    if (this.character) {
+      this.pleasureBar = this.character.lustProfile.pleasureBar
+      this.lustMultiplier = this.character.lustProfile.lustMultiplier
+    }
+
     this.LoadedData = true;
+  }
+
+  // 指令产生欢愉值：累加欢愉条，打满则提升欢愉倍率并归零，同步回角色
+  handleLustGain(gain: number): void {
+    if (!this.character || gain <= 0) {
+      return
+    }
+    const cap = this.character.lustProfile.pleasureBarCap
+    this.pleasureBar += gain
+    // 每次打满提升欢愉倍率（固定占位 perFull=0.1）
+    if (cap > 0) {
+      while (this.pleasureBar >= cap) {
+        this.pleasureBar -= cap
+        this.lustMultiplier += 0.1
+        console.log(`[欢愉] 欢愉条打满！欢愉倍率提升到: ${this.lustMultiplier}`)
+      }
+    }
+    // 同步回角色（为后续存档/其他读取保持一致）
+    this.character.lustProfile.pleasureBar = this.pleasureBar
+    this.character.lustProfile.lustMultiplier = this.lustMultiplier
   }
 
   build() {
     Stack(){
       Column() {
-        // 顶部状态栏
-        StatusBar({ character: this.character })
+        // 玩家状态栏（玩家属性展示，玩家系统未实现前暂用角色占位）
+        StatusBar({
+          character: this.character,
+          role: 'player',
+          pleasureBar: this.playerPleasureBar,
+          pleasureBarCap: 100
+        })
 
         // 对话显示区域
         ScenarioInteractionArea({ textParagraph: this.textParagraph})
 
         CurrentCommandArea({displayText : this.commandText})//`${this.getTextAtOffset(0)} ${['主动', '被动'].includes(this.selectedCategoryItem) ? this.selectedCategoryItem : ''} ${this.selectedOptionParts}`})
-        // 顶部状态栏
-        StatusBar({ character: this.character })
+        // 当前人物状态栏（人物属性展示）
+        StatusBar({ character: this.character, role: 'character', pleasureBar: this.pleasureBar, pleasureBarCap: this.character?.lustProfile.pleasureBarCap ?? 100 })
         // 指令面板
         CommandPanel({
           character: this.character,
@@ -73,7 +110,8 @@ struct GameMain {
               })();
             }
           },
-          onChange: ( commandText) => { this.commandText = commandText }
+          onChange: ( commandText) => { this.commandText = commandText },
+          onLustGain: (gain: number) => { this.handleLustGain(gain) }
         })
       }
       .width('100%')

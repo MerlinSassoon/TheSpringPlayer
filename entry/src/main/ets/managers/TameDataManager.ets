@@ -1,5 +1,6 @@
 import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
+import { LustProfile, BodySensitivity } from '../models/Character'
 
 export type StringListDict = Record<string, string[]>;
 
@@ -46,12 +47,41 @@ export interface CommandVocabulary {
   reachability: ReachabilityTable; // 动作 X到Y 延伸可达性
 }
 
+// 动作类别（亲吻/爱抚）基础倍率与同调倍率
+export interface CategoryRate {
+  base: number // 基础倍率
+  sync: number // 同调倍率
+}
+
+// 指令系统数值（来自 lust_stats.json）：基础/同调倍率
+export interface LustRates {
+  categories: Record<string, CategoryRate> // 亲吻 / 爱抚
+  postures: Record<string, number>         // 10 个体位各自基础倍率（无同调）
+  stop: Record<string, number>             // 拔出 / 射精 基础倍率（无同调）
+}
+
+// 由指令串解析出的、供欢愉值公式使用的结构化信息
+export interface LustCommandInfo {
+  baseKind: string   // 基础动作/体位：亲吻 | 爱抚 | 体位名 | 拔出 | 射精
+  baseRate: number   // 指令基础倍率
+  syncRate: number   // 同调倍率（累加所有参与同步的动作同调倍率）
+  baseBody: string   // 基础敏感度部位（'' 表示无部位，如纯体位/拔出）
+  syncBodies: string[] // 同调敏感度部位集合（同调延伸/复合时可能多个）
+}
+
+// 单个动作段：亲吻X / 亲吻X到Y / 爱抚X / 爱抚X到Y
+export interface LustSegment {
+  action: string // 亲吻 | 爱抚
+  start: string  // 起点部位
+  end: string    // 终点部位（'' 表示单目标无延伸）
+}
+
 interface LoadedData{
   optionPartsData: Record<string, StringListDict[]>,
   categoryList: string[],
   categoryParts: string[][],
   scenarioInteraction: Record<string, ScenarioMap>,
-  categoryStats: Record<string, StringListDict>,
+  lustRates: LustRates,
   vocabulary: CommandVocabulary
 }
 let instance: TameDataManager | null = null;
@@ -63,7 +93,12 @@ export class TameDataManager {
   readonly categoryParts: string[][] = [];
   readonly scenarioInteraction: Record<string, ScenarioMap> = {}
 
-  readonly categoryStats: Record<string, StringListDict> = {}
+  // 指令系统数值（亲吻/爱抚基础+同调倍率、10体位基础、拔出/射精基础）
+  readonly lustRates: LustRates = {
+    categories: {},
+    postures: {},
+    stop: {}
+  }
 
   // 指令派生词表（数据驱动，从 option_parts / category_config / reachability 提取）
   private readonly validPostures: string[] = [];
@@ -85,7 +120,7 @@ export class TameDataManager {
     this.categoryList = data.categoryList;
     this.categoryParts = data.categoryParts;
     this.scenarioInteraction = data.scenarioInteraction;
-    this.categoryStats = data.categoryStats;
+    this.lustRates = data.lustRates;
     this.validPostures = data.vocabulary.validPostures;
     this.validTargets = data.vocabulary.validTargets;
     this.reachability = data.vocabulary.reachability;
@@ -126,11 +161,6 @@ export class TameDataManager {
       const scenarioInteractionJson: string = util.TextDecoder.create('utf-8').decodeToString(scenarioInteractionRaw);
       const scenarioInteraction = JSON.parse(scenarioInteractionJson) as Record<string, ScenarioMap>;
 
-      // 加载数据配置
-      const categoryStatsRaw: Uint8Array = await resMgr.getRawFileContent('category_stats.json');
-      const categoryStatsJson: string = util.TextDecoder.create('utf-8').decodeToString(categoryStatsRaw);
-      const categoryStats = JSON.parse(categoryStatsJson) as Record<string, StringListDict>;
-
       // 加载动作可达性规则（亲吻/爱抚共用一张表）
       const reachabilityRaw: Uint8Array = await resMgr.getRawFileContent('reachability.json');
       const reachabilityJson: string = util.TextDecoder.create('utf-8').decodeToString(reachabilityRaw);
@@ -138,13 +168,18 @@ export class TameDataManager {
       const actions = (reachabilityDoc['actions'] as Record<string, Object>) || {};
       const reachTable = actions['亲吻'] as ReachabilityTable || {};
 
+      // 加载指令系统数值（基础倍率/同调倍率）
+      const lustRatesRaw: Uint8Array = await resMgr.getRawFileContent('lust_stats.json');
+      const lustRatesJson: string = util.TextDecoder.create('utf-8').decodeToString(lustRatesRaw);
+      const lustRates = JSON.parse(lustRatesJson) as LustRates;
+
       // 从加载的数据构建指令派生词表
       const vocabulary: CommandVocabulary = TameDataManager.buildVocabulary(
         optionPartsData, categoryConfig, reachTable
       );
 
       console.info('[GameDataManager] Data loaded successfully');
-      return {optionPartsData, categoryList, categoryParts, scenarioInteraction, categoryStats, vocabulary}
+      return {optionPartsData, categoryList, categoryParts, scenarioInteraction, lustRates, vocabulary}
     } catch (error) {
       console.error('[GameDataManager] ========== 加载失败 ==========');
       console.error('[GameDataManager] 错误类型:', typeof error);
@@ -391,6 +426,179 @@ export class TameDataManager {
   private afterCommit(): void {
     this.syncSustainCommand();
     console.log(`[TameData] 已更新指令 // instantCommand: ${this.instantCommand}  sustainCommand: ${this.sustainCommand}`);
+  }
+
+  /**
+   * 从指令串解析出欢愉值公式所需的 基础动作/同调动作 与 基础部位/同调部位。
+   * 规则：
+   *   - 停止类(拔出/射精)、纯体位、体位转换：只有基础倍率，无同调无部位。
+   *   - 亲吻X / 爱抚X：基础动作，基础部位=X。
+   *   - 亲吻X到Y / 爱抚X到Y：基础动作 + 同调动作(同动作)，基础部位=X，同调部位=Y。
+   *   - 亲吻X并爱抚Y / 爱抚X并亲吻Y：基础=首动作，同调=末动作，基础部位=X，同调部位=Y。
+   *   - 体位名你...：基础=体位，同调=后续所有动作的同调倍率之和，部位同理。
+   */
+  private parseLustInfo(cmd: string): LustCommandInfo {
+    const emptyInfo: LustCommandInfo = { baseKind: '', baseRate: 0, syncRate: 0, baseBody: '', syncBodies: [] }
+
+    if (!cmd) {
+      return emptyInfo
+    }
+
+    // ---- 1. 停止类 ----
+    const stopBase: number = this.lustRates.stop[cmd] ?? -1
+    if (stopBase >= 0) {
+      return { baseKind: cmd, baseRate: stopBase, syncRate: 0, baseBody: '', syncBodies: [] }
+    }
+
+    // ---- 2. 体位转换：体位A（标记）到体位B（标记），用 B 的基础倍率 ----
+    const transRe = /^(.+?)（(.+?)）到(.+?)（(.+?)）$/
+    const trans = transRe.exec(cmd)
+    if (trans && trans.length >= 5) {
+      const toPosture = `${trans[3]}（${trans[4]}）`
+      const br = this.postureBaseRate(toPosture)
+      return { baseKind: toPosture, baseRate: br, syncRate: 0, baseBody: '', syncBodies: [] }
+    }
+
+    // ---- 3. 纯体位（指令本身就是一个体位，如 传教士位（主动）） ----
+    if (this.lustRates.postures[cmd] !== undefined) {
+      return { baseKind: cmd, baseRate: this.postureBaseRate(cmd), syncRate: 0, baseBody: '', syncBodies: [] }
+    }
+
+    // ---- 4. 拆出 体位前缀（若存在）与 动作部分 ----
+    // 形态：体位名你...  （体位确立串含"（ ）"；此处仅当存在"你"时才把其前缀视为体位）
+    let posturePrefix: string = ''
+    let actionPart: string = cmd
+    const youIdx = cmd.indexOf('你')
+    if (youIdx > 0) {
+      posturePrefix = cmd.substring(0, youIdx)
+      actionPart = cmd.substring(youIdx + 1)
+    }
+
+    // ---- 5. 分段：按"并"拆成 段1、段2（最多两段，因为吻/抚各一次） ----
+    const segs: string[] = actionPart.split('并')
+    // 每段：亲吻X | 亲吻X到Y | 爱抚X | 爱抚X到Y
+    const segList: LustSegment[] = []
+    for (const s of segs) {
+      const seg = this.parseActionSeg(s)
+      if (seg) {
+        segList.push(seg)
+      }
+    }
+
+    // 基础动作/体位
+    const hasPosture: boolean = posturePrefix !== '' && this.lustRates.postures[posturePrefix] !== undefined
+    let baseKind: string
+    let baseRate: number
+    if (hasPosture) {
+      baseKind = posturePrefix
+      baseRate = this.postureBaseRate(posturePrefix)
+    } else if (segList.length > 0) {
+      baseKind = segList[0].action
+      baseRate = this.categoryBaseRate(segList[0].action)
+    } else {
+      return emptyInfo
+    }
+
+    // 同调倍率：累加 段1之后的动作 的 同调倍率
+    let syncRate: number = 0
+    if (segList.length >= 2) {
+      syncRate += this.categorySyncRate(segList[1].action)
+    } else if (segList.length === 1 && segList[0].end !== '') {
+      // 单段延伸 亲吻X到Y → 同调=亲吻同调
+      syncRate += this.categorySyncRate(segList[0].action)
+    }
+
+    // 基础部位 / 同调部位
+    let baseBody: string = ''
+    const syncBodies: string[] = []
+    if (segList.length >= 1) {
+      baseBody = segList[0].start
+    }
+    if (segList.length >= 2) {
+      // 复合：末段动作的起点与延伸终点都是同调部位（如 X并爱抚Y到Z → [Y, Z]）
+      if (segList[1].start) {
+        syncBodies.push(segList[1].start)
+      }
+      if (segList[1].end) {
+        syncBodies.push(segList[1].end)
+      }
+    } else if (segList.length === 1 && segList[0].end !== '') {
+      // 单段延伸：亲吻X到Y → 同调部位=Y
+      syncBodies.push(segList[0].end)
+    }
+
+    return { baseKind, baseRate, syncRate, baseBody, syncBodies }
+  }
+
+  // 解析单个动作段：亲吻X / 亲吻X到Y / 爱抚X / 爱抚X到Y
+  private parseActionSeg(s: string): LustSegment | null {
+    const re = /^(亲吻|爱抚)(.+?)(?:到(.+))?$/
+    const m = re.exec(s.trim())
+    if (!m) {
+      return null
+    }
+    return { action: m[1], start: m[2], end: m[3] ?? '' }
+  }
+
+  private categoryBaseRate(action: string): number {
+    const c = this.lustRates.categories[action]
+    return c ? c.base : 0
+  }
+
+  private categorySyncRate(action: string): number {
+    const c = this.lustRates.categories[action]
+    return c ? c.sync : 0
+  }
+
+  private postureBaseRate(posture: string): number {
+    const v = this.lustRates.postures[posture]
+    return v !== undefined ? v : 0
+  }
+
+  /**
+   * 计算一条指令产生的欢愉值。
+   * 公式：
+   *   欢愉值 = 情欲专精基础数值
+   *          * [1 + 指令基础倍率 * (1 + 同调倍率 + 词条增伤[指令])]
+   *          * [1 + 部位基础敏感度 * (1 + 部位同调敏感度 + 词条增伤[部位])]
+   *          * (1 + 欢愉倍率)
+   * 说明：
+   *   - 无同调时 (1+同调)=1+词条，基础作为基数放大。
+   *   - 无部位时（纯体位/拔出/射精）部位项退化 = 1。
+   *   - 基础敏感度取 baseBody.base；同调敏感度取 syncBodies 各部位 .sync 之和。
+   */
+  calculateLustValue(cmd: string, lustProfile: LustProfile): number {
+    if (!lustProfile) {
+      return 0
+    }
+    const info = this.parseLustInfo(cmd)
+    if (!info.baseKind) {
+      return 0
+    }
+
+    // 指令项：1 + 指令基础 * (1 + 指令同调 + 指令词条增伤)
+    const cmdTerm = 1 + info.baseRate * (1 + info.syncRate + lustProfile.traitCommandBonus)
+
+    // 部位项：1 + 基础敏感度 * (1 + 同调敏感度之和 + 部位词条增伤)；无部位 → 1
+    let bodyTerm = 1
+    if (info.baseBody || info.syncBodies.length > 0) {
+      const baseSens = info.baseBody ? this.bodySensitivity(lustProfile, info.baseBody).base : 0
+      let syncSens = 0
+      for (const b of info.syncBodies) {
+        syncSens += this.bodySensitivity(lustProfile, b).sync
+      }
+      bodyTerm = 1 + baseSens * (1 + syncSens + lustProfile.traitBodyBonus)
+    }
+
+    // 欢愉项
+    const multiTerm = 1 + lustProfile.lustMultiplier
+
+    return lustProfile.lustBaseValue * cmdTerm * bodyTerm * multiTerm
+  }
+
+  private bodySensitivity(lustProfile: LustProfile, body: string): BodySensitivity {
+    const s = lustProfile.bodySensitivity[body]
+    return s ? s : { base: 0, sync: 0 }
   }
 
   // 组织语言
