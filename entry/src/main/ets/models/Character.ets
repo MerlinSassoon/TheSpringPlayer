@@ -1,62 +1,66 @@
 // models/Character.ets
+// 人物系统：异界旅客。
+// 属性收敛为三个状态条：欢愉值 / 精力值 / 体力值
+//   - 欢愉值：性交内循环（打满 → 乘区 +0.1 → 归零重来），每次从 0 开始；
+//     - 情欲专精（lustLevel 1~3 + lustBaseValue）为全局独立属性，不受内循环影响。
+//   - 精力值 / 体力值：本轮仅作状态展示，不参与结算。
+// 抗性层、自称、口癖、六大属性 已被移除。
+
+// 三状态条（三个独立实时值）
+export interface VitalStats {
+  // 欢愉值（性交内循环）
+  pleasureBar: number   // 当前值（每次从 0 开始）
+  pleasureBarCap: number // 上限
+  // 精力值（仅展示）
+  energy: number
+  energyCap: number
+  // 体力值（仅展示）
+  stamina: number
+  staminaCap: number
+}
+
 export interface CharacterTemplate {
   id: string
   name: string
-  basePersonality: string // 基本性格大类
-  selfTitle: string // 自称
-  speechPattern: string // 口癖
-  profession: string // 职业系统
-  traits: string[] // 词条系统
-  baseStats: CharacterStats
-  resistances: ResistanceStats
+  personality: string // 性格（原"基本性格大类"，仅作标签展示）
+  profession: string  // 职业（保留，为职业系统预留）
+  traits: string[]    // 词条（本轮硬编码占位，不参与数值）
+  // 情欲专精（全局独立属性）：等级 + 基础值
+  lustLevel: number   // 情欲专精等级 1~3
+  lustLevelCap: number // 上限 = 3
+  lustBaseValue: number // 情欲基础值（按等级取占位值）
+  baseVitals: VitalStats // 三状态条初始值
+  // 词条增伤（本轮硬编码占位常量）
+  traitCommandBonus: number
+  traitBodyBonus: number
 }
 
-export interface CharacterStats {
-  energy: number // 精力值
-  obedience: number // 服从度
-  mentalState: number // 心智体完整度 0-100
-  fatigue: number // 疲劳度
-  trust: number // 信任度
-  fear: number // 恐惧度
-}
-
-export interface ResistanceStats {
-  physicalResistance: number
-  mentalResistance: number
-  emotionalResistance: number
-  professionResistance: number
-  traitResistance: number
-}
-
-export interface CharacterInstance extends CharacterTemplate {
-  instanceId: string
-  currentStats: CharacterStats
-  currentPhase: number // 当前拷问阶段
-  lustProfile: LustProfile // 人物数值系统（情欲/敏感度/词条/欢愉）
-}
-
-// 人体部位敏感度（基础/同调两属性，与指令基础/同调对应）
+// 20 部位敏感度（基础/同调两属性，与指令基础/同调对应）
 export interface BodySensitivity {
   base: number // 基础敏感度
   sync: number // 同调敏感度
 }
 
 /**
- * 人物数值系统上下文。
- * 容纳 欢愉值公式 中属于人物固有属性/动态状态的部分：
- *   欢愉值 = 情欲专精基础数值
- *          * [1 + 指令基础倍率 * (1 + 同调倍率 + 词条增伤[指令])]
- *          * [1 + 部位基础敏感度 * (1 + 部位同调敏感度 + 词条增伤[部位])]
- *          * (1 + 欢愉倍率)
- * 其中 指令基础/同调倍率 来自指令系统(lust_stats.json)；
- * 本对象存放 情欲专精基础数值、部位敏感度、词条增伤、欢愉倍率。
+ * 情欲数值上下文（供指令引擎 PersonaProvider 消费）。
+ * 指令引擎经 LustProfileProvider 读取：lustBaseValue / bodySensitivity /
+ * traitCommandBonus / traitBodyBonus / pleasureBar / pleasureBarCap / lustMultiplier。
+ * CharacterInstance 以嵌套字段 lustProfile 持有。
  */
 export interface LustProfile {
-  lustBaseValue: number // 情欲专精基础数值（人物固有，占位）
-  bodySensitivity: Record<string, BodySensitivity> // 20 部位敏感度（base/sync，人物固有，占位）
-  traitCommandBonus: number // 指令类词条增伤（词条系统占位）
-  traitBodyBonus: number // 部位类词条增伤（词条系统占位）
-  pleasureBar: number // 欢愉条当前值（0-上限，动态）
+  lustBaseValue: number // 情欲专精基础值（全局独立属性，按等级取值）
+  bodySensitivity: Record<string, BodySensitivity> // 20 部位敏感度
+  traitCommandBonus: number // 指令类词条增伤（本轮占位）
+  traitBodyBonus: number // 部位类词条增伤（本轮占位）
+  pleasureBar: number // 欢愉条当前值（性交内循环）
   pleasureBarCap: number // 欢愉条上限
-  lustMultiplier: number // 当前欢愉倍率
+  lustMultiplier: number // 当前欢愉倍率（性交内循环，与专精独立）
+}
+
+// 异界旅客实例：模板数据 + 三状态条实时值 + 情欲上下文
+export interface CharacterInstance extends CharacterTemplate {
+  instanceId: string
+  currentPhase: number // 当前拷问阶段（保留）
+  lustProfile: LustProfile // 情欲上下文（含欢愉条实时值）
+  vitals: VitalStats // 三状态条实时值（与 lustProfile.pleasureBar 同步）
 }

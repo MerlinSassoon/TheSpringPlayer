@@ -1,82 +1,87 @@
-const HpBarList = ["欢愉", "精力", "体力"]
+// 三条独立状态条：欢愉值 / 精力值 / 体力值（各含独立 value / total）
+export const HpBarList = ["欢愉", "精力", "体力"]
 
 @Component
 export struct HpBars {
-  @Prop currentHpBarIndex: number
-  @Prop value: number
-  @Prop total: number
+  // 欢愉值
+  @Prop pleasureValue: number
+  @Prop pleasureTotal: number
+  // 精力值
+  @Prop energyValue: number
+  @Prop energyTotal: number
+  // 体力值
+  @Prop staminaValue: number
+  @Prop staminaTotal: number
 
-  build(){
-    Column({space: 2}){
+  build() {
+    Column({ space: 2 }) {
+      // 欢愉值条
       Progress({
-        value: this.value,
-        total: this.total,
+        value: this.pleasureValue,
+        total: this.pleasureTotal > 0 ? this.pleasureTotal : 1,
         type: ProgressType.Capsule
       })
         .width('100%')
         .height(8)
-        .color(getHealthColor(HpBarList[this.currentHpBarIndex], false))
-        .backgroundColor(getHealthColor(HpBarList[this.currentHpBarIndex], true))
-      //.border({width: 0.5, color: Color.Black})
-      //.borderRadius(5)
+        .color(getHealthColor(HpBarList[0], false))
+        .backgroundColor(getHealthColor(HpBarList[0], true))
 
+      // 精力值条
       Progress({
-        value: this.value,
-        total: this.total,
+        value: this.energyValue,
+        total: this.energyTotal > 0 ? this.energyTotal : 1,
         type: ProgressType.Capsule
       })
         .width('100%')
-        .height(4)
-        .color(getHealthColor(HpBarList[(this.currentHpBarIndex + 1) % HpBarList.length], false))
-        .backgroundColor(getHealthColor(HpBarList[(this.currentHpBarIndex + 1) % HpBarList.length], true))
+        .height(8)
+        .color(getHealthColor(HpBarList[1], false))
+        .backgroundColor(getHealthColor(HpBarList[1], true))
 
+      // 体力值条
       Progress({
-        value: this.value,
-        total: this.total,
+        value: this.staminaValue,
+        total: this.staminaTotal > 0 ? this.staminaTotal : 1,
         type: ProgressType.Capsule
       })
         .width('100%')
-        .height(4)
-        .color(getHealthColor(HpBarList[(this.currentHpBarIndex + 2) % HpBarList.length], false))
-        .backgroundColor(getHealthColor(HpBarList[(this.currentHpBarIndex + 2) % HpBarList.length], true))
-
+        .height(8)
+        .color(getHealthColor(HpBarList[2], false))
+        .backgroundColor(getHealthColor(HpBarList[2], true))
     }
-
   }
 }
 
 export function getHealthColor(name: string, isSub: boolean): string | Color {
   let barColor: string | Color = ''
-  switch(name){
+  switch (name) {
     case '欢愉':
-      if(!isSub){
+      if (!isSub) {
         barColor = '#FF2E4C'
-      }else{
+      } else {
         barColor = '#FFD6DE'
       }
-      break;
+      break
     case '精力':
-      if(!isSub){
+      if (!isSub) {
         barColor = '#FFB347'
-      }else{
+      } else {
         barColor = '#FCE8CB'
       }
-      break;
+      break
     case '体力':
-      if(!isSub){
+      if (!isSub) {
         barColor = '#00D2FF'
-      }else{
+      } else {
         barColor = '#B3F0FF'
       }
-      break;
+      break
     default:
-      if(!isSub){
+      if (!isSub) {
         barColor = Color.Green
-      }else{
+      } else {
         barColor = Color.White
       }
-      break;
+      break
   }
-  return barColor;
+  return barColor
 }
-

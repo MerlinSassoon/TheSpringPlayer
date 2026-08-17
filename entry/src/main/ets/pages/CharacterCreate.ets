@@ -9,8 +9,6 @@ struct CharacterCreate {
   @State personName: string = ''
   @State selectedPersonality: string = ''
   @State selectedProfession: string = ''
-  @State selfTitle: string = ''
-  @State speechPattern: string = ''
   @State selectedTraits: string[] = []
   @State customTraits: string = ''
   @State characterPreview: string = ''
@@ -79,12 +77,6 @@ struct CharacterCreate {
 
           // 职业选择
           this.buildProfessionSelector()
-
-          // 自称输入
-          this.buildSelfTitleInput()
-
-          // 口癖输入
-          this.buildSpeechPatternInput()
 
           // 词条选择
           this.buildTraitSelector()
@@ -157,7 +149,7 @@ struct CharacterCreate {
   @Builder
   buildPersonalitySelector() {
     Column() {
-      Text('选择性格大类')
+      Text('选择性格')
         .fontSize(16)
         .fontColor('#4ecca3')
         .margin({ bottom: 10 })
@@ -216,52 +208,6 @@ struct CharacterCreate {
       .width('100%')
       .margin({ bottom: 15 })
     }
-  }
-
-  @Builder
-  buildSelfTitleInput() {
-    Column() {
-      Text('自称')
-        .fontSize(16)
-        .fontColor('#4ecca3')
-        .margin({ bottom: 10 })
-
-      TextInput({ placeholder: '例如：在下、我、本座...', text: this.selfTitle })
-        .width('100%')
-        .height(40)
-        .backgroundColor('#0f3460')
-        .fontColor($r('sys.color.white'))
-        .placeholderColor('#666666')
-        .onChange((value: string) => {
-          this.selfTitle = value
-          this.updatePreview()
-        })
-    }
-    .width('100%')
-    .margin({ bottom: 15 })
-  }
-
-  @Builder
-  buildSpeechPatternInput() {
-    Column() {
-      Text('口癖/说话风格')
-        .fontSize(16)
-        .fontColor('#4ecca3')
-        .margin({ bottom: 10 })
-
-      TextInput({ placeholder: '例如：严谨学术、简洁干练、温和有礼...', text: this.speechPattern })
-        .width('100%')
-        .height(40)
-        .backgroundColor('#0f3460')
-        .fontColor($r('sys.color.white'))
-        .placeholderColor('#666666')
-        .onChange((value: string) => {
-          this.speechPattern = value
-          this.updatePreview()
-        })
-    }
-    .width('100%')
-    .margin({ bottom: 15 })
   }
 
   @Builder
@@ -343,12 +289,6 @@ struct CharacterCreate {
     if (this.selectedProfession) {
       parts.push(`职业：${this.selectedProfession}`)
     }
-    if (this.selfTitle) {
-      parts.push(`自称：${this.selfTitle}`)
-    }
-    if (this.speechPattern) {
-      parts.push(`口癖：${this.speechPattern}`)
-    }
     if (this.selectedTraits.length > 0) {
       parts.push(`词条：${this.selectedTraits.join('、')}`)
     }
@@ -383,8 +323,6 @@ struct CharacterCreate {
       const character = this.characterManager.createCustomCharacter(
         this.personName || "竹青",
         this.selectedPersonality,
-        this.selfTitle || '我',
-        this.speechPattern || '普通',
         this.selectedProfession,
         this.selectedTraits
       )

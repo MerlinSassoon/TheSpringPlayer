@@ -9,7 +9,6 @@ import { CharacterManager } from '../managers/CharacterManager'
 import { CharacterInstance } from '../models/Character'
 
 import fs from '@ohos.file.fs';
-import util from '@ohos.util';
 
 @Entry
 @Component
@@ -22,30 +21,32 @@ struct GameMain {
   @State commandText: string = ''
   @State LoadedData: boolean = false;
 
-  // 人物欢愉条当前值 / 欢愉倍率（映射到 character.lustProfile）
+  // 人物三状态条（@State 驱动 StatusBar 实时刷新）
   @State pleasureBar: number = 0
+  @State pleasureBarCap: number = 100
   @State lustMultiplier: number = 0
-  // 玩家欢愉条（玩家系统未实现，暂用占位固定 0）
+  // 精力 / 体力（本轮仅展示，暂无增减逻辑）
+  @State energy: number = 0
+  @State energyCap: number = 100
+  @State stamina: number = 0
+  @State staminaCap: number = 100
+  // 玩家三状态条（玩家系统未实现，占位0）
   @State playerPleasureBar: number = 0
+  @State playerPleasureBarCap: number = 100
+  @State playerEnergy: number = 0
+  @State playerEnergyCap: number = 100
+  @State playerStamina: number = 0
+  @State playerStaminaCap: number = 100
 
   async aboutToAppear() {
-    //const context = this.getUIContext().getHostContext()
-
-    // 从路由参数或存储中获取角色
     const params = router.getParams() as Record<string, string>
     console.log('[GameMain] 路由参数原始值:', JSON.stringify(params))
     if (params && params['characterId']) {
       const characterId = params['characterId']
-      console.log('[GameMain] 获取到characterId:', characterId, '类型:', typeof characterId)
       this.character = this.characterManager.getCharacter(characterId)
-      console.log('[GameMain] 角色实例获取结果:', this.character ? `成功，角色名: ${this.character.id}` : '失败，未找到角色')
-    }else {
+      console.log('[GameMain] 角色实例获取结果:', this.character ? `成功，角色名: ${this.character.name}` : '失败，未找到角色')
+    } else {
       console.warn('[GameMain] 未获取到有效的characterId参数')
-      console.log('[GameMain] params详情:', {
-        hasParams: !!params,
-        paramsKeys: params ? Object.keys(params) : [],
-        characterId: params?.['characterId']
-      })
     }
 
     if (!this.character) {
@@ -53,23 +54,30 @@ struct GameMain {
       this.character = this.characterManager.createCharacter('scholar_001')
     }
 
-    // 初始化欢愉条状态
+    // 初始化三状态条
     if (this.character) {
-      this.pleasureBar = this.character.lustProfile.pleasureBar
-      this.lustMultiplier = this.character.lustProfile.lustMultiplier
+      const lp = this.character.lustProfile
+      this.pleasureBar = lp.pleasureBar
+      this.pleasureBarCap = lp.pleasureBarCap
+      this.lustMultiplier = lp.lustMultiplier
+      this.energy = this.character.vitals.energy
+      this.energyCap = this.character.vitals.energyCap
+      this.stamina = this.character.vitals.stamina
+      this.staminaCap = this.character.vitals.staminaCap
     }
 
     this.LoadedData = true;
   }
 
-  // 指令产生欢愉值：累加欢愉条，打满则提升欢愉倍率并归零，同步回角色
+  // 性交内循环：指令产生欢愉值 → 累加欢愉条 → 打满则 lustMultiplier+0.1 并归零。
+  // 仅触碰 pleasureBar / lustMultiplier；情欲专精(lustLevel)为全局属性，不受此循环影响。
   handleLustGain(gain: number): void {
     if (!this.character || gain <= 0) {
       return
     }
-    const cap = this.character.lustProfile.pleasureBarCap
+    const lp = this.character.lustProfile
+    const cap = lp.pleasureBarCap
     this.pleasureBar += gain
-    // 每次打满提升欢愉倍率（固定占位 perFull=0.1）
     if (cap > 0) {
       while (this.pleasureBar >= cap) {
         this.pleasureBar -= cap
@@ -77,40 +85,59 @@ struct GameMain {
         console.log(`[欢愉] 欢愉条打满！欢愉倍率提升到: ${this.lustMultiplier}`)
       }
     }
-    // 同步回角色（为后续存档/其他读取保持一致）
-    this.character.lustProfile.pleasureBar = this.pleasureBar
-    this.character.lustProfile.lustMultiplier = this.lustMultiplier
+    // 同步回角色（lustProfile 与 vitals 保持一致）
+    lp.pleasureBar = this.pleasureBar
+    lp.pleasureBarCap = this.pleasureBarCap
+    lp.lustMultiplier = this.lustMultiplier
+    this.character.vitals.pleasureBar = this.pleasureBar
+    this.character.vitals.pleasureBarCap = this.pleasureBarCap
   }
 
   build() {
-    Stack(){
+    Stack() {
       Column() {
-        // 玩家状态栏（玩家属性展示，玩家系统未实现前暂用角色占位）
+        // 玩家状态栏（占位三状态条）
         StatusBar({
           character: this.character,
           role: 'player',
           pleasureBar: this.playerPleasureBar,
-          pleasureBarCap: 100
+          pleasureBarCap: this.playerPleasureBarCap,
+          energy: this.playerEnergy,
+          energyCap: this.playerEnergyCap,
+          stamina: this.playerStamina,
+          staminaCap: this.playerStaminaCap
         })
 
         // 对话显示区域
-        ScenarioInteractionArea({ textParagraph: this.textParagraph})
+        ScenarioInteractionArea({ textParagraph: this.textParagraph })
 
-        CurrentCommandArea({displayText : this.commandText})//`${this.getTextAtOffset(0)} ${['主动', '被动'].includes(this.selectedCategoryItem) ? this.selectedCategoryItem : ''} ${this.selectedOptionParts}`})
-        // 当前人物状态栏（人物属性展示）
-        StatusBar({ character: this.character, role: 'character', pleasureBar: this.pleasureBar, pleasureBarCap: this.character?.lustProfile.pleasureBarCap ?? 100 })
+        CurrentCommandArea({ displayText: this.commandText })
+
+        // 当前人物状态栏（三状态条）
+        StatusBar({
+          character: this.character,
+          role: 'character',
+          pleasureBar: this.pleasureBar,
+          pleasureBarCap: this.pleasureBarCap,
+          energy: this.energy,
+          energyCap: this.energyCap,
+          stamina: this.stamina,
+          staminaCap: this.staminaCap
+        })
+
         // 指令面板
         CommandPanel({
           character: this.character,
-          onConfirm: (textParagraph) =>
-          { this.textParagraph = textParagraph; this.textList.push(textParagraph)
-            if ( textParagraph === '两人一起射精' ){
+          onConfirm: (textParagraph) => {
+            this.textParagraph = textParagraph
+            this.textList.push(textParagraph)
+            if (textParagraph === '两人一起射精') {
               (async () => {
                 await writeToTxt(getContext(this), getContext(this).filesDir + '/novel.txt', this.textList)
               })();
             }
           },
-          onChange: ( commandText) => { this.commandText = commandText },
+          onChange: (commandText) => { this.commandText = commandText },
           onLustGain: (gain: number) => { this.handleLustGain(gain) }
         })
       }
@@ -118,84 +145,28 @@ struct GameMain {
       .height('100%')
       .backgroundColor($r('app.color.Background_color'))
 
-      if (!this.LoadedData){
+      if (!this.LoadedData) {
         this.LoadingData()
       }
     }
   }
 
-  checkGameStatus() {
-    if (!this.character) return
-
-    const status = this.characterManager.checkCharacterStatus(this.character)
-
-    switch (status) {
-      case 'death':
-        this.showGameOver('角色因心智崩溃而死亡')
-        break
-      case 'complete_obedience':
-        this.showGameOver('角色已经完全服从')
-        break
-      case 'critical_mental':
-        AlertDialog.show({
-          title: '警告',
-          message: '角色心智状态危险，继续审讯可能导致死亡',
-          autoCancel: true,
-          alignment: DialogAlignment.Center,
-          primaryButton: {
-            value: '继续审讯',
-            action: () => {}
-          },
-          secondaryButton: {
-            value: '暂停审讯',
-            action: () => {
-              // 暂停或返回
-            }
-          }
-        })
-        break
-    }
-  }
-
-  showGameOver(message: string) {
-    AlertDialog.show({
-      title: '审讯结束',
-      message: message,
-      autoCancel: false,
-      alignment: DialogAlignment.Center,
-      primaryButton: {
-        value: '返回主菜单',
-        action: () => {
-          router.pushUrl({ url: 'pages/Index' })
-        }
-      },
-      secondaryButton: {
-        value: '重新开始',
-        action: () => {
-          this.aboutToAppear()
-        }
-      }
-    })
-  }
-
   @Builder
-  LoadingData(){
-    Column(){
-      Text('加载中...'){}
+  LoadingData() {
+    Column() {
+      Text('加载中...') {}
       .fontSize(48)
       .fontColor($r('app.color.Card_text_color_main'))
       .backgroundColor($r('app.color.Background_color'))
     }
   }
-
 }
 
 async function writeToTxt(context: Context, filePath: string, stringList: string[]): Promise<void> {
   try {
-    // 关键：先确保目录存在
     if (!fs.accessSync(context.filesDir)) {
-      fs.mkdirSync(context.filesDir, true);  // true = 递归创建
-      console.info('创建目录:', context.filesDir);
+      fs.mkdirSync(context.filesDir, true)
+      console.info('创建目录:', context.filesDir)
     }
 
     const content = stringList.join('\n') + '\n';
