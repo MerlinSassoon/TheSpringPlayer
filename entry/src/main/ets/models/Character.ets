@@ -1,6 +1,4 @@
 // models/Character.ets
-import { CommandResult } from './Command'
-
 export interface CharacterTemplate {
   id: string
   name: string
@@ -33,10 +31,7 @@ export interface ResistanceStats {
 export interface CharacterInstance extends CharacterTemplate {
   instanceId: string
   currentStats: CharacterStats
-  interrogationHistory: InterrogationRecord[]
   currentPhase: number // 当前拷问阶段
-  dialogueState: DialogueState
-  activeCommands: ActiveCommand[]
   lustProfile: LustProfile // 人物数值系统（情欲/敏感度/词条/欢愉）
 }
 
@@ -50,8 +45,8 @@ export interface BodySensitivity {
  * 人物数值系统上下文。
  * 容纳 欢愉值公式 中属于人物固有属性/动态状态的部分：
  *   欢愉值 = 情欲专精基础数值
- *          * (1 + [指令]基础倍率 + [同调指令]同调倍率 + 词条增伤)
- *          * (1 + [部位]敏感度倍率 + 词条增伤)
+ *          * [1 + 指令基础倍率 * (1 + 同调倍率 + 词条增伤[指令])]
+ *          * [1 + 部位基础敏感度 * (1 + 部位同调敏感度 + 词条增伤[部位])]
  *          * (1 + 欢愉倍率)
  * 其中 指令基础/同调倍率 来自指令系统(lust_stats.json)；
  * 本对象存放 情欲专精基础数值、部位敏感度、词条增伤、欢愉倍率。
@@ -64,26 +59,4 @@ export interface LustProfile {
   pleasureBar: number // 欢愉条当前值（0-上限，动态）
   pleasureBarCap: number // 欢愉条上限
   lustMultiplier: number // 当前欢愉倍率
-}
-
-
-export interface InterrogationRecord {
-  commandId: string
-  timestamp: number
-  result: CommandResult
-  dialogue: string
-}
-
-export interface ActiveCommand {
-  commandId: string
-  remainingRounds: number
-  startTime: number
-  multiplier: number
-}
-
-export interface DialogueState {
-  fearLevel: number
-  cooperationLevel: number
-  personalityShift: number // 性格变化程度
-  currentEmotion: string
 }

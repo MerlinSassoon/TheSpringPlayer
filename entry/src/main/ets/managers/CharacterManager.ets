@@ -150,15 +150,7 @@ export class CharacterManager {
         trust: template.baseStats.trust,
         fear: template.baseStats.fear,
       },
-      interrogationHistory: [],
       currentPhase: 0,
-      dialogueState: {
-        fearLevel: 0,
-        cooperationLevel: 0,
-        personalityShift: 0,
-        currentEmotion: 'neutral'
-      },
-      activeCommands: [],
       lustProfile: this.createDefaultLustProfile(),
     }
 
