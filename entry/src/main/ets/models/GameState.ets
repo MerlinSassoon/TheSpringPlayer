@@ -4,7 +4,8 @@ import { CharacterInstance } from './Character'
 export interface GameState {
   gameId: string
   player: CharacterInstance | null // 玩家（弹奏者）
-  currentCharacter: CharacterInstance | null // 当前约会对象（异界旅客）
+  currentCharacter: CharacterInstance | null // 当前选中的约会对象（异界旅客）
+  dateList: CharacterInstance[] // 约会对象列表（横滑）
   gamePhase: GamePhase
 }
 
@@ -52,6 +53,7 @@ export class GameStateManager {
       gameId: this.generateGameId(),
       player: null,
       currentCharacter: null,
+      dateList: [],
       gamePhase: GamePhase.MENU
     }
   }
@@ -64,8 +66,17 @@ export class GameStateManager {
     this.currentState.gamePhase = phase
   }
 
+  // 新增/设为当前约会对象：加入 dateList（若已有同样 instanceId 则不重复）并设为当前选中
   setCurrentCharacter(character: CharacterInstance): void {
+    const idx = this.currentState.dateList.findIndex(c => c.instanceId === character.instanceId)
+    if (idx < 0) {
+      this.currentState.dateList.push(character)
+    }
     this.currentState.currentCharacter = character
+  }
+
+  getDateList(): CharacterInstance[] {
+    return this.currentState.dateList
   }
 
   setPlayer(player: CharacterInstance): void {

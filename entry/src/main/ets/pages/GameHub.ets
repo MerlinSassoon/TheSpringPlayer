@@ -2,11 +2,14 @@
 // 游戏大厅/Hub：角色（玩家）创建后进入的中枢页。
 // 本页只有两块视图内容：
 //   - 顶部一行两卡片：时间系统(Day1+时段) | Buff运势(占位)
-//   - 中央立绘区（占主视区域；预留横向滑动对象列表接口，本轮单占位）
+//   - 中央立绘区：横向滑动对象列表（已创建对象），尾部固定灰色"创建"占位
 // 底部为一行四等分导航按钮，点击跳转到各自独立页面：
 //   约会 → GameMain | 战斗 → GameBattle | 休闲 → GameRelax | 玩家 → PlayerPanel
 // 无子视图、无选中高亮态。
 import { GameStateManager } from '../models/GameState'
+import { CharacterInstance } from '../models/Character'
+import { PortraitCarousel, PortraitItem } from '../components/gameMainComponents/PortraitCarousel'
+import { display } from '@kit.ArkUI'
 
 const TIMES = ['早', '中', '晚']
 
@@ -18,79 +21,85 @@ struct GameHub {
   // 顶部时间系统占位
   @State day: number = 1
   @State timeIndex: number = 0
-  // 中央约会对象立绘
-  @State hasDateObject: boolean = false
-  @State dateName: string = ''
-  @State datePersonality: string = ''
-  @State dateProfession: string = ''
+  // 中央对象列表（dateList + 尾部创建槽 = 轮转数组）
+  @State dateList: CharacterInstance[] = []
+  @State carouselIndex: number = 0
+  // 图片宽 = 屏幕 60%（vp）
+  @State portraitWidth: number = 200
+  // 缓存的轮盘项（@State 使 @Prop items 能随重建同步更新；仅在 dateList 变化时重建）
+  @State itemsCache: PortraitItem[] = []
 
   aboutToAppear(): void {
-    this.refreshDateObject()
+    // 图片宽 = 屏幕宽度的 75%（px→vp），含最小下限保护，避免换算异常导致宽度过小不可见
+    try {
+      const d = display.getDefaultDisplaySync()
+      const w = this.getUIContext().px2vp(d.width * 0.75)
+      this.portraitWidth = w > 120 ? w : 200
+    } catch (e) {
+      this.portraitWidth = 200
+    }
+    this.refreshDateList()
   }
 
   onPageShow(): void {
-    // 从创建页/各玩法页返回时刷新立绘
-    this.refreshDateObject()
+    // 从创建页/各玩法页返回时刷新列表，并定位到“当前选中对象”
+    this.refreshDateList()
   }
 
-  private refreshDateObject(): void {
+  private refreshDateList(): void {
+    this.dateList = this.gameStateManager.getDateList()
+    this.rebuildItemsCache()
+    // 记住上次选中：优先定位到 currentCharacter
     const cur = this.gameStateManager.getState().currentCharacter
     if (cur) {
-      this.hasDateObject = true
-      this.dateName = cur.name
-      this.datePersonality = cur.personality
-      this.dateProfession = cur.profession
+      const idx = this.dateList.findIndex(c => c.instanceId === cur.instanceId)
+      this.carouselIndex = idx >= 0 ? idx : 0
     } else {
-      this.hasDateObject = false
-      this.dateName = ''
-      this.datePersonality = ''
-      this.dateProfession = ''
+      this.carouselIndex = 0
     }
   }
 
-  // ===== 中央立绘区 =====
-  // 预留：未来做成横向滑动对象列表，当前对象即约会对象；本轮单占位。
+  // 重建轮盘项缓存（dateList 各对象 + 尾部创建槽）
+  private rebuildItemsCache(): void {
+    this.itemsCache = []
+    for (const obj of this.dateList) {
+      this.itemsCache.push({
+        isCreateSlot: false,
+        obj,
+        portrait: $r('app.media.portrait_placeholder')
+      })
+    }
+    // 尾部灰色创建槽（固定最后一位；作为有对象时下一循环回到第一个）
+    this.itemsCache.push({
+      isCreateSlot: true,
+      obj: null,
+      portrait: $r('app.media.portrait_create')
+    })
+  }
+
+  private onCarouselIndexChange(index: number): void {
+    const n = this.dateList.length
+    // 若当前项不是创建槽，将其设为 currentCharacter（约会目标）
+    if (index < n && this.dateList[index]) {
+      this.gameStateManager.setCurrentCharacter(this.dateList[index])
+    }
+  }
+
+  private onCreateTap(): void {
+    this.createDateObject()
+  }
+
+  // ===== 中央立绘区（横向轮盘） =====
   @Builder
   buildSpriteArea() {
     Column({ space: 8 }) {
-      if (this.hasDateObject) {
-        Column({ space: 6 }) {
-          // 占位立绘块
-          Column()
-            .width(140)
-            .height(200)
-            .backgroundColor('#EBCDB8')
-            .borderRadius(8)
-            .border({ width: 1, color: '#D9A98E' })
-          Text(this.dateName)
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.Card_text_color_main'))
-          Text(`${this.datePersonality} | ${this.dateProfession}`)
-            .fontSize(14)
-            .fontColor($r('app.color.Card_text_color_secondary'))
-        }
-        .justifyContent(FlexAlign.Center)
-      } else {
-        Column({ space: 8 }) {
-          Column()
-            .width(140)
-            .height(200)
-            .backgroundColor('#D8D8D8')
-            .borderRadius(8)
-            .border({ width: 1, color: '#B0B0B0' })
-          Text('无约会对象')
-            .fontSize(16)
-            .fontColor('#999999')
-          Button('创建约会对象')
-            .fontSize(14)
-            .backgroundColor('#e94560')
-            .onClick(() => {
-              this.createDateObject()
-            })
-        }
-        .justifyContent(FlexAlign.Center)
-      }
+      PortraitCarousel({
+        items: this.itemsCache,
+        itemWidth: this.portraitWidth,
+        curIndex: $carouselIndex,
+        onIndexChange: (index: number) => { this.onCarouselIndexChange(index) },
+        onCreateTap: () => { this.onCreateTap() }
+      })
     }
     .width('100%')
     .layoutWeight(1)
@@ -124,12 +133,18 @@ struct GameHub {
         })
       }
     }
-    .width('48%')
+    .width('46%')
     .height(76)
     .backgroundColor($r('app.color.Card_base_color'))
     .borderRadius(10)
     .border({ width: 1, color: $r('app.color.Card_border_color') })
     .justifyContent(FlexAlign.Center)
+    .shadow({
+      radius: 25,
+      color: $r('app.color.Component_Shadow'),
+      offsetX: 0,
+      offsetY: 8
+    })
   }
 
   @Builder
@@ -144,12 +159,18 @@ struct GameHub {
         .fontColor($r('app.color.Card_text_color_secondary'))
         .textAlign(TextAlign.Center)
     }
-    .width('48%')
+    .width('46%')
     .height(76)
     .backgroundColor($r('app.color.Card_base_color'))
     .borderRadius(10)
     .border({ width: 1, color: $r('app.color.Card_border_color') })
     .justifyContent(FlexAlign.Center)
+    .shadow({
+      radius: 25,
+      color: $r('app.color.Component_Shadow'),
+      offsetX: 0,
+      offsetY: 8
+    })
   }
 
   // ===== 底部导航 =====
@@ -169,11 +190,13 @@ struct GameHub {
     })
   }
   private goDate(): void {
-    const cur = this.gameStateManager.getState().currentCharacter
-    if (!cur) return
+    const sel = this.dateList[this.carouselIndex]
+    if (!sel) return
+    // 同步为当前约会对象后再进入 GameMain
+    this.gameStateManager.setCurrentCharacter(sel)
     this.getUIContext().getRouter().pushUrl({
       url: 'pages/GameMain',
-      params: { characterId: cur.instanceId }
+      params: { characterId: sel.instanceId }
     }).catch((err: Error) => {
       console.error('[GameHub] 跳转约会失败:', err.message)
     })
@@ -186,12 +209,13 @@ struct GameHub {
       Column() {
         Button('约会')
           .width('100%')
-          .height(44)
-          .fontSize(16)
-          .fontColor(Color.White)
-          .backgroundColor('#e94560')
-          .enabled(this.hasDateObject)
-          .opacity(this.hasDateObject ? 1.0 : 0.4)
+          .height(64)
+          .fontSize(20)
+          .fontColor($r('app.color.Card_text_color_main'))
+          .backgroundColor(Color.Transparent)
+          .borderRadius(0)
+          .enabled(this.carouselIndex < this.dateList.length)
+          .opacity(this.carouselIndex < this.dateList.length ? 1.0 : 0.4)
           .onClick(() => {
             this.goDate()
           })
@@ -202,10 +226,11 @@ struct GameHub {
       Column() {
         Button('战斗')
           .width('100%')
-          .height(44)
-          .fontSize(16)
-          .fontColor(Color.White)
-          .backgroundColor('#0f3460')
+          .height(64)
+          .fontSize(20)
+          .fontColor($r('app.color.Card_text_color_main'))
+          .backgroundColor(Color.Transparent)
+          .borderRadius(0)
           .onClick(() => {
             this.goBattle()
           })
@@ -216,10 +241,11 @@ struct GameHub {
       Column() {
         Button('休闲')
           .width('100%')
-          .height(44)
-          .fontSize(16)
-          .fontColor(Color.White)
-          .backgroundColor('#533483')
+          .height(64)
+          .fontSize(20)
+          .fontColor($r('app.color.Card_text_color_main'))
+          .backgroundColor(Color.Transparent)
+          .borderRadius(0)
           .onClick(() => {
             this.goRelax()
           })
@@ -230,10 +256,11 @@ struct GameHub {
       Column() {
         Button('玩家')
           .width('100%')
-          .height(44)
-          .fontSize(16)
-          .fontColor(Color.White)
-          .backgroundColor('#16213e')
+          .height(64)
+          .fontSize(20)
+          .fontColor($r('app.color.Card_text_color_main'))
+          .backgroundColor(Color.Transparent)
+          .borderRadius(0)
           .onClick(() => {
             this.goPlayerPanel()
           })
@@ -242,18 +269,19 @@ struct GameHub {
       .padding({ left: 3, right: 3 })
     }
     .width('100%')
-    .padding({ left: 6, right: 6, top: 6, bottom: 16 })
+    .backgroundColor(Color.White)
   }
 
   build() {
     Column() {
       // 顶部一行两卡片
-      Row({ space: 8 }) {
+      Row() {
         this.buildTimeCard()
         this.buildBuffCard()
       }
       .width('100%')
-      .padding({ left: 8, right: 8, top: 8 })
+      .padding(20)
+      .justifyContent(FlexAlign.SpaceBetween)
 
       // 中央立绘区（公共主体，占主视区域）
       this.buildSpriteArea()
