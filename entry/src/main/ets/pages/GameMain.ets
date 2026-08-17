@@ -4,10 +4,11 @@ import { CurrentCommandArea } from '../components/gameMainComponents/CurrentComm
 import { ScenarioInteractionArea } from '../components/gameMainComponents/ScenarioInteractionArea'
 import { CommandPanel } from '../components/gameMainComponents/CommandPanel'
 import { CharacterManager } from '../managers/CharacterManager'
+import { BattleEngine } from '../managers/BattleEngine'
 import { CharacterInstance, LustProfile } from '../models/Character'
 import { TameDataManager } from '../managers/TameDataManager'
 import { GameStateManager } from '../models/GameState'
-import { EJAC_COOL_DURATION } from '../managers/CommandSystem'
+import { EJAC_COOL_DURATION } from '../configs/GameConfig'
 
 import fs from '@ohos.file.fs';
 
@@ -107,25 +108,16 @@ struct GameMain {
       return
     }
     const lp = this.character.lustProfile
-    const cap = lp.pleasureBarCap
     const before = this.pleasureBar
-    this.pleasureBar += gain
-    let timesFilled = 0
-    if (cap > 0) {
-      while (this.pleasureBar >= cap) {
-        this.pleasureBar -= cap
-        this.lustMultiplier += 0.1
-        timesFilled++
-        console.log(`[欢愉] 欢愉条打满！欢愉倍率提升到: ${this.lustMultiplier.toFixed(2)}`)
-      }
-    }
+    const r = BattleEngine.settleLustBar(this.pleasureBar, lp.pleasureBarCap, this.lustMultiplier, gain)
+    this.pleasureBar = r.bar
+    this.lustMultiplier = r.multiplier
     // 同步回角色（lustProfile 与 vitals 保持一致）
-    lp.pleasureBar = this.pleasureBar
-    lp.pleasureBarCap = this.pleasureBarCap
-    lp.lustMultiplier = this.lustMultiplier
-    this.character.vitals.pleasureBar = this.pleasureBar
-    this.character.vitals.pleasureBarCap = this.pleasureBarCap
-    console.log(`[约会对象] 欢愉结算：before=${before}, +本次=${gain.toFixed(4)}, 打满次数=${timesFilled}, after欢愉条=${this.pleasureBar.toFixed(2)}/${cap}, 欢愉倍率=${this.lustMultiplier.toFixed(2)}`)
+    lp.pleasureBar = r.bar
+    lp.lustMultiplier = r.multiplier
+    this.character.vitals.pleasureBar = r.bar
+    this.character.vitals.pleasureBarCap = lp.pleasureBarCap
+    console.log(`[约会对象] 欢愉结算：before=${before}, +本次=${gain.toFixed(4)}, 打满次数=${r.timesFilled}, after欢愉条=${r.bar.toFixed(2)}/${lp.pleasureBarCap}, 欢愉倍率=${r.multiplier.toFixed(2)}`)
   }
 
   // 精力值结算：每次指令累加精力值（上限 energyCap）。打满→射精：额外扣体力、精力归零、进入体位冷却
@@ -133,43 +125,25 @@ struct GameMain {
     if (!this.character || gain <= 0) {
       return
     }
-    this.energy += gain
-    if (this.energy >= this.energyCap) {
-      this.energy = 0
-      this.character.vitals.energy = 0
+    const r = BattleEngine.settleEnergy(this.energy, this.energyCap, gain, true)
+    this.energy = r.energy
+    this.character.vitals.energy = r.energy
+    if (r.ejac) {
       this.handleEjac()
-    } else {
-      this.character.vitals.energy = this.energy
     }
-    console.log(`[精力] 精力值 +${gain} → ${this.energy}/${this.energyCap}`)
+    console.log(`[精力] 精力值 +${gain} → ${r.energy}/${this.energyCap}`)
   }
 
   // 构造当前结算用的 LustProfile 快照（以 GameMain 的最新 lustMultiplier 为准）
   private effProfile(): LustProfile {
     const lp = this.character ? this.character.lustProfile : undefined
-    return {
-      lustBaseValue: lp ? lp.lustBaseValue : 10,
-      bodySensitivity: lp ? lp.bodySensitivity : {},
-      traitCommandBonus: lp ? lp.traitCommandBonus : 0,
-      traitBodyBonus: lp ? lp.traitBodyBonus : 0,
-      pleasureBar: lp ? lp.pleasureBar : 0,
-      pleasureBarCap: lp ? lp.pleasureBarCap : 100,
-      lustMultiplier: this.lustMultiplier
-    }
+    return BattleEngine.buildProfile(lp, { lustMultiplier: this.lustMultiplier })
   }
 
   // 玩家 LustProfile 快照（玩家独立数据）
   private playerEffProfile(): LustProfile {
     const p = this.playerRef ? this.playerRef.lustProfile : undefined
-    return {
-      lustBaseValue: p ? p.lustBaseValue : 10,
-      bodySensitivity: p ? p.bodySensitivity : {},
-      traitCommandBonus: p ? p.traitCommandBonus : 0,
-      traitBodyBonus: p ? p.traitBodyBonus : 0,
-      pleasureBar: p ? p.pleasureBar : 0,
-      pleasureBarCap: p ? p.pleasureBarCap : 100,
-      lustMultiplier: this.playerLustMultiplier
-    }
+    return BattleEngine.buildProfile(p, { lustMultiplier: this.playerLustMultiplier })
   }
 
   // 玩家性交内循环（欢愉条打满 → 玩家乘区+0.1）
@@ -179,32 +153,23 @@ struct GameMain {
     }
     const lp = this.playerRef.lustProfile
     const before = this.playerPleasureBar
-    this.playerPleasureBar += gain
-    let timesFilled = 0
-    if (lp.pleasureBarCap > 0) {
-      while (this.playerPleasureBar >= lp.pleasureBarCap) {
-        this.playerPleasureBar -= lp.pleasureBarCap
-        this.playerLustMultiplier += 0.1
-        timesFilled++
-        console.log(`[玩家] 欢愉条打满！玩家倍率 → ${this.playerLustMultiplier.toFixed(2)}`)
-      }
-    }
-    lp.pleasureBar = this.playerPleasureBar
-    this.playerRef.vitals.pleasureBar = this.playerPleasureBar
-    console.log(`[玩家] 欢愉结算：before=${before}, +本次=${gain.toFixed(4)}, 打满次数=${timesFilled}, after欢愉条=${this.playerPleasureBar.toFixed(2)}/${lp.pleasureBarCap}, 玩家倍率=${this.playerLustMultiplier.toFixed(2)}`)
+    const r = BattleEngine.settleLustBar(this.playerPleasureBar, lp.pleasureBarCap, this.playerLustMultiplier, gain)
+    this.playerPleasureBar = r.bar
+    this.playerLustMultiplier = r.multiplier
+    lp.pleasureBar = r.bar
+    this.playerRef.vitals.pleasureBar = r.bar
+    console.log(`[玩家] 欢愉结算：before=${before}, +本次=${gain.toFixed(4)}, 打满次数=${r.timesFilled}, after欢愉条=${r.bar.toFixed(2)}/${lp.pleasureBarCap}, 玩家倍率=${r.multiplier.toFixed(2)}`)
   }
 
-  // 玩家精力累计
+  // 玩家精力累计（封顶到 energyCap，不射精）
   handlePlayerEnergyGain(gain: number): void {
     if (!this.playerRef || gain <= 0) {
       return
     }
-    this.playerEnergy += gain
-    if (this.playerEnergy > this.playerEnergyCap) {
-      this.playerEnergy = this.playerEnergyCap
-    }
-    this.playerRef.vitals.energy = this.playerEnergy
-    console.log(`[玩家] 精力 +${gain} → ${this.playerEnergy}/${this.playerEnergyCap}`)
+    const r = BattleEngine.settleEnergy(this.playerEnergy, this.playerEnergyCap, gain, false)
+    this.playerEnergy = r.energy
+    this.playerRef.vitals.energy = r.energy
+    console.log(`[玩家] 精力 +${gain} → ${r.energy}/${this.playerEnergyCap}`)
   }
 
   // 玩家体力扣除（体位扣体 + 射精扣体；方法与约会对象一致，用玩家数据）
@@ -212,12 +177,10 @@ struct GameMain {
     if (!this.playerRef) {
       return
     }
-    this.playerStamina -= cost
-    if (this.playerStamina < 0) {
-      this.playerStamina = 0
-    }
-    this.playerRef.vitals.stamina = this.playerStamina
-    console.log(`[玩家] 体力 -${cost.toFixed(2)} → ${this.playerStamina.toFixed(2)}/${this.playerStaminaCap}`)
+    const r = BattleEngine.settleStamina(this.playerStamina, cost)
+    this.playerStamina = r.stamina
+    this.playerRef.vitals.stamina = r.stamina
+    console.log(`[玩家] 体力 ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.playerStaminaCap}`)
   }
 
   // 每次指令统一结算：体位扣体力、冷却递减、体力耗尽退出
@@ -230,12 +193,7 @@ struct GameMain {
     // 记录指令开始时的冷却（决定本次体位是否被允许）
     const wasPostureAllowed = this.character.ejacCools <= 0
     // 冷却递减（每确认一条指令减 1）
-    if (this.character.ejacCools > 0) {
-      this.character.ejacCools -= 1
-      if (this.character.ejacCools < 0) {
-        this.character.ejacCools = 0
-      }
-    }
+    this.character.ejacCools = BattleEngine.settleCooldown(this.character.ejacCools)
     this.ejacCools = this.character.ejacCools
     // 体位指令扣体力（非冷却期才扣除；冷却期体位已被 UI 置灰，这里是防御）
     if (isPosture && wasPostureAllowed) {
@@ -269,12 +227,10 @@ struct GameMain {
     if (!this.character) {
       return
     }
-    this.stamina -= cost
-    if (this.stamina < 0) {
-      this.stamina = 0
-    }
-    this.character.vitals.stamina = this.stamina
-    console.log(`[体力] ${label} -${cost.toFixed(2)} → ${this.stamina.toFixed(2)}/${this.staminaCap}`)
+    const r = BattleEngine.settleStamina(this.stamina, cost)
+    this.stamina = r.stamina
+    this.character.vitals.stamina = r.stamina
+    console.log(`[体力] ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.staminaCap}`)
   }
 
   // 体力耗尽：提示并返回 Hub

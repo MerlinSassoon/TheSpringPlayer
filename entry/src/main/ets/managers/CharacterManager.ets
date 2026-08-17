@@ -5,14 +5,11 @@
 import {
   CharacterInstance, CharacterTemplate, BodySensitivity, VitalStats, LustProfile
 } from '../models/Character'
-
-const DEFAULT_LUST_LEVEL_CAP = 3
-// 情欲专精基础值按等级取占位值（数值先固定占位，合理性当前不讨论）
-const LUST_BASE_BY_LEVEL: Record<number, number> = {
-  1: 10,
-  2: 15,
-  3: 20
-}
+import {
+  DEFAULT_LUST_LEVEL_CAP, LUST_BASE_BY_LEVEL, DEFAULT_LUST_LEVEL, DEFAULT_LUST_BASE_VALUE,
+  DEFAULT_PLEASURE_BAR_CAP, DEFAULT_ENERGY_CAP, DEFAULT_STAMINA_CAP,
+  DEFAULT_BODY_SENSITIVITY, DEFAULT_TRAIT_COMMAND_BONUS, DEFAULT_TRAIT_BODY_BONUS
+} from '../configs/GameConfig'
 
 export class CharacterManager {
   private static instance: CharacterManager
@@ -39,12 +36,12 @@ export class CharacterManager {
         personality: '清冷禁欲',
         profession: '教令院学者',
         traits: ['知识渊博', '理性分析', '肌肉爱好者'],
-        lustLevel: 1,
+        lustLevel: DEFAULT_LUST_LEVEL,
         lustLevelCap: DEFAULT_LUST_LEVEL_CAP,
-        lustBaseValue: this.lustBaseForLevel(1),
+        lustBaseValue: this.lustBaseForLevel(DEFAULT_LUST_LEVEL),
         baseVitals: this.createDefaultVitals(),
-        traitCommandBonus: 0.03,
-        traitBodyBonus: 0.03
+        traitCommandBonus: DEFAULT_TRAIT_COMMAND_BONUS,
+        traitBodyBonus: DEFAULT_TRAIT_BODY_BONUS
       },
       {
         id: 'secretary_001',
@@ -52,12 +49,12 @@ export class CharacterManager {
         personality: '清冷禁欲',
         profession: '月海亭秘书',
         traits: ['高效率', '完美主义', '擦枪走火'],
-        lustLevel: 1,
+        lustLevel: DEFAULT_LUST_LEVEL,
         lustLevelCap: DEFAULT_LUST_LEVEL_CAP,
-        lustBaseValue: this.lustBaseForLevel(1),
+        lustBaseValue: this.lustBaseForLevel(DEFAULT_LUST_LEVEL),
         baseVitals: this.createDefaultVitals(),
-        traitCommandBonus: 0.03,
-        traitBodyBonus: 0.03
+        traitCommandBonus: DEFAULT_TRAIT_COMMAND_BONUS,
+        traitBodyBonus: DEFAULT_TRAIT_BODY_BONUS
       }
     ]
 
@@ -70,11 +67,11 @@ export class CharacterManager {
   createDefaultVitals(custom?: Partial<VitalStats>): VitalStats {
     const base: VitalStats = {
       pleasureBar: 0,
-      pleasureBarCap: 100,
+      pleasureBarCap: DEFAULT_PLEASURE_BAR_CAP,
       energy: 0,
-      energyCap: 10,
-      stamina: 300, // 体力初始为满（= staminaCap）
-      staminaCap: 300
+      energyCap: DEFAULT_ENERGY_CAP,
+      stamina: DEFAULT_STAMINA_CAP, // 体力初始为满（= staminaCap）
+      staminaCap: DEFAULT_STAMINA_CAP
     }
     if (custom) {
       if (custom.pleasureBar !== undefined) base.pleasureBar = custom.pleasureBar
@@ -90,7 +87,7 @@ export class CharacterManager {
   // 情欲专精基础值按等级取值
   lustBaseForLevel(level: number): number {
     const v = LUST_BASE_BY_LEVEL[level]
-    return v !== undefined ? v : 10
+    return v !== undefined ? v : (LUST_BASE_BY_LEVEL[DEFAULT_LUST_LEVEL] ?? DEFAULT_LUST_BASE_VALUE)
   }
 
   // 20 部位敏感度默认值（本轮固定占位）
@@ -105,7 +102,7 @@ export class CharacterManager {
       if (custom && custom[part]) {
         bodySensitivity[part] = { base: custom[part].base, sync: custom[part].sync }
       } else {
-        bodySensitivity[part] = { base: 0.05, sync: 0.05 }
+        bodySensitivity[part] = { base: DEFAULT_BODY_SENSITIVITY, sync: DEFAULT_BODY_SENSITIVITY }
       }
     }
     return bodySensitivity
@@ -215,12 +212,12 @@ export class CharacterManager {
       personality,
       profession,
       traits,
-      lustLevel: 1,
+      lustLevel: DEFAULT_LUST_LEVEL,
       lustLevelCap: DEFAULT_LUST_LEVEL_CAP,
-      lustBaseValue: this.lustBaseForLevel(1),
+      lustBaseValue: this.lustBaseForLevel(DEFAULT_LUST_LEVEL),
       baseVitals: this.createDefaultVitals(),
-      traitCommandBonus: 0.03,
-      traitBodyBonus: 0.03
+      traitCommandBonus: DEFAULT_TRAIT_COMMAND_BONUS,
+      traitBodyBonus: DEFAULT_TRAIT_BODY_BONUS
     }
 
     this.templates.set(template.id, template)

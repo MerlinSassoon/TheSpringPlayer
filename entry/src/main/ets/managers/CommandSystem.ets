@@ -7,13 +7,8 @@
 import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
 import { LustProfile, BodySensitivity } from '../models/Character'
-
-// 射精后禁体位的冷却指令数
-export const EJAC_COOL_DURATION = 5
-// 体力相关词条增益（固定占位）
-export const TRAIT_STAMINA_BONUS = 0.05
-// 性交相关词条增益（固定占位）
-export const TRAIT_SEX_BONUS = 0.15
+import { EJAC_COOL_DURATION, TRAIT_STAMINA_BONUS, TRAIT_SEX_BONUS,
+  DEFAULT_LUST_BASE_VALUE, DEFAULT_TRAIT_COMMAND_BONUS, DEFAULT_TRAIT_BODY_BONUS, DEFAULT_PLEASURE_BAR_CAP } from '../configs/GameConfig'
 
 export type StringListDict = Record<string, string[]>;
 
@@ -174,12 +169,12 @@ export class CommandSystem {
     this.reachability = vocab.reachability;
 
     this.persona = persona ? persona : new LustProfileProvider({
-      lustBaseValue: 10,
+      lustBaseValue: DEFAULT_LUST_BASE_VALUE,
       bodySensitivity: {},
-      traitCommandBonus: 0.03,
-      traitBodyBonus: 0.03,
+      traitCommandBonus: DEFAULT_TRAIT_COMMAND_BONUS,
+      traitBodyBonus: DEFAULT_TRAIT_BODY_BONUS,
       pleasureBar: 0,
-      pleasureBarCap: 100,
+      pleasureBarCap: DEFAULT_PLEASURE_BAR_CAP,
       lustMultiplier: 0
     });
   }

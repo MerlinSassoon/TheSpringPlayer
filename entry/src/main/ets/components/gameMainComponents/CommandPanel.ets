@@ -1,6 +1,7 @@
 import { CategoryWheel } from './CategoryWheel';
 import { ConfirmButton } from './ConfirmButton';
 import { TameDataManager } from '../../managers/TameDataManager';
+import { BattleEngine } from '../../managers/BattleEngine';
 import { CharacterInstance, LustProfile } from '../../models/Character';
 
 @Component
@@ -39,15 +40,7 @@ export struct CommandPanel {
     // 计算并上报本次指令产生的欢愉值/精力值
     if (this.tameDataManager && this.character) {
       // 用最新的 lustMultiplier 覆盖结算用的 lustProfile（@Prop 深层不同步）
-      const effProfile: LustProfile = {
-        lustBaseValue: this.character.lustProfile.lustBaseValue,
-        bodySensitivity: this.character.lustProfile.bodySensitivity,
-        traitCommandBonus: this.character.lustProfile.traitCommandBonus,
-        traitBodyBonus: this.character.lustProfile.traitBodyBonus,
-        pleasureBar: this.character.lustProfile.pleasureBar,
-        pleasureBarCap: this.character.lustProfile.pleasureBarCap,
-        lustMultiplier: this.lustMultiplier
-      }
+      const effProfile: LustProfile = BattleEngine.buildProfile(this.character.lustProfile, { lustMultiplier: this.lustMultiplier })
       const lustGain: number = this.tameDataManager.calculateLustValueFor(
         'partner', this.tameDataManager.instantCommand, effProfile
       )
@@ -59,15 +52,7 @@ export struct CommandPanel {
     }
     // 玩家数值：用玩家 LustProfile 快照 + 玩家倍率，按玩家视角解析（如亲吻取嘴唇）
     if (this.tameDataManager && this.playerLustProfile) {
-      const pEff: LustProfile = {
-        lustBaseValue: this.playerLustProfile.lustBaseValue,
-        bodySensitivity: this.playerLustProfile.bodySensitivity,
-        traitCommandBonus: this.playerLustProfile.traitCommandBonus,
-        traitBodyBonus: this.playerLustProfile.traitBodyBonus,
-        pleasureBar: this.playerLustProfile.pleasureBar,
-        pleasureBarCap: this.playerLustProfile.pleasureBarCap,
-        lustMultiplier: this.playerLustMultiplier
-      }
+      const pEff: LustProfile = BattleEngine.buildProfile(this.playerLustProfile, { lustMultiplier: this.playerLustMultiplier })
       const pLust = this.tameDataManager.calculateLustValueFor('player', this.tameDataManager.instantCommand, pEff)
       this.onPlayerLustGain(pLust)
       const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', this.tameDataManager.instantCommand, pEff)

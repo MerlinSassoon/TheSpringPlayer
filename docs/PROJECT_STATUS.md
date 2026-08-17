@@ -1,0 +1,112 @@
+# 项目进度与规范化说明
+
+> 本文档用于在项目推进过程中理清「已实现机制」与「占位系统」，避免把未来系统的占位数值误当成真实设计，也避免规范化工作时遗忘「这只是一处占位」。
+
+## 0. 重要认知：魔法数值 = 未来系统的占位
+
+**当前代码里的多数「硬编码数值」并非真实平衡设计，而是「尚未实现的系统」留出的占位。** 规范化时请严格区分：
+
+| 占位数值 | 所属占位系统 | 当前表现 | 未来何时替换 |
+|---|---|---|---|
+| `traitCommandBonus` / `traitBodyBonus` = `0.03` | **词条系统** | 词条只是标签，不影响数值 | 词条系统实现后，按所选词条计算真实增伤 |
+| 20 部位敏感度默认 `0.05` | **人物系统/词条系统** | 所有部位同值占位 | 人物/词条定制敏感度后 |
+| `lustBaseValue` 等级表 `10/15/20` | **情欲专精系统** | 按等级取固定占位值 | 情欲专精成长规则确定后 |
+| `LUST_MULTIPLIER_PER_FILL = 0.1` | **性交内循环** | 打满一次 +0.1 | 数值平衡调参 |
+| `DEFAULT_ENERGY_CAP = 10` / `DEFAULT_STAMINA_CAP = 300` | **精力/体力系统** | 固定上限 | 精力/体力规则完善后 |
+| 玩家系统占位（`PlayerPanel`、玩家倍率等） | **玩家系统** | 玩家数据与约会对象同构，仅局部结算 | 玩家专属职业/词条/成长实现后 |
+| 时间系统 `Day1`/早中晚、Buff「运势」 | **时间系统 / Buff 系统** | 仅占位卡片 | 时间推进与运势 buff 实现后 |
+| 难度/文本速度 | **设置系统** | `Index`/`GameState` 有枚举定义但未逻辑生效 | 设置系统接入后 |
+| 战斗 / 休闲 / 玩家面板 入口 | **战斗 / 休闲 / 玩家面板系统** | 独立占位页 | 对应玩法实现后 |
+
+> ⚠️ **占位数值不是平衡参考**，仅保证机制链路能跑通。改动占位值没问题，但不要把「优化占位数值」当作「推进系统」。**推进系统的标志是：让对应系统从占位变成真实逻辑。**
+
+---
+
+## 1. 当前项目进度快照
+
+### 1.1 已实现的机制（真实逻辑，非占位）
+
+- **指令系统**：`CommandSystem.ets`
+  - 指令串作为唯一真源，解析/派生/校验/渲染闭环。
+  - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性。
+  - 文本生成（start/holding/end + `{target}` 占位替换）。
+- **双主体数值结算**：`CommandSystem` 的 `calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`。
+  - **约会对象（partner）** 与 **玩家（player）** 各用自己的 `LustProfile`、各自解析性器官敏感度。
+- **结算引擎抽象**：`BattleEngine.ets`（纯函数层）
+  - `settleLustBar`（欢愉条打满 → 倍率）、`settleEnergy`（精力打满 → 射精判定）、`settleStamina`（扣体+封底）、`settleCooldown`（射精冷却递减）、`buildProfile`（快照构造）。
+- **局内工作副本**：`CharacterManager.cloneCharacter()` —— 局内结算写副本，离开即丢弃，不污染主角对象。
+- **射精冷却**：`ejacCools` + `EJAC_COOL_DURATION`，冷却期屏蔽体位指令。
+- **三状态条 UI**：`HpBars` / `StatusBar`，欢愉/精力/体力独立进度条。
+- **大厅 Hub + 横滑轮盘**：`GameHub` + `PortraitCarousel`（对象列表 + 创建槽）、四入口导航。
+- **角色双模式创建**：`CharacterCreate` 的 `mode=player|date`。
+- **体力耗尽退出局内**：`GameMain.checkStaminaExit`。
+
+### 1.2 占位系统（未实现，只有骨架/占位）
+
+| 系统 | 位置 | 现状 |
+|---|---|---|
+| **词条系统** | `Character.traits` / `traitBonus` | 词条仅标签，增伤常量占位 |
+| **人物成长（情欲专精）** | `upgradeLustLevel` | 方法存在但无触发点 |
+| **玩家系统** | `PlayerPanel`、玩家结算 | 玩家与约会对象同构，无专属特性 |
+| **战斗 / 休闲** | `GameBattle` / `GameRelax` | 占位页 |
+| **时间系统** | `GameHub` 顶部卡片 | `Day`/时段仅可点，不推进 |
+| **Buff/运势** | `GameHub` 顶部卡片 | 纯占位 |
+| **设置系统** | `Index`、`GameState` 枚举 | 有 UI/枚举但未接入逻辑 |
+| **存档系统** | — | **未实现**（见 §4：不在已规范化范围）|
+| **难度/文本速度** | `GameState` | 枚举占位 |
+
+---
+
+## 2. 当前架构分层
+
+```
+pages/            @Entry 的页面（Index / CharacterCreate / GameHub / GameMain / 四个玩法占位页）
+components/       复用 UI 组件（gameMainComponents/*：CommandPanel、StatusBar、HpBars、
+                  CategoryWheel、ConfirmButton、CurrentCommandArea、ScenarioInteractionArea、
+                  PortraitCarousel）
+managers/         业务逻辑（单例 Manager）
+                  ├─ CharacterManager   —— 人物模板/创建/副本/升级
+                  ├─ TameDataManager    —— 数据加载门面，组合 CommandSystem
+                  ├─ CommandSystem      —— 指令+数值引擎
+                  └─ BattleEngine       —— 纯结算引擎（无 UI/无状态）
+models/           领域模型（Character、GameState）
+configs/          数值配置集中处（GameConfig）
+resources/        资源与配置数据（rawfile JSON、media 立绘、element）
+```
+
+**数据流（约定）**：
+`CommandPanel` 负责拼单 → 回调 `GameMain` → `GameMain` 调 `BattleEngine` 纯函数结算 → 拿到新值刷 `@State` → `StatusBar` 展示。`TameDataManager` 组合 `CommandSystem` 承担具体数值公式。
+
+---
+
+## 3. 已完成的主要规范化工作
+
+1. **结算逻辑收敛**：把散在 `GameMain` 的手写 handler 收敛到 `BattleEngine` 纯函数（无状态、可单测）。
+2. **快照构造收敛**：`effProfile`/`playerEffProfile` 改为 `BattleEngine.buildProfile`，消除多处重复拼 `LustProfile`。
+3. **魔法数值集中**：新增 `configs/GameConfig.ets`，把跨文件 magic number 集中为单一来源（当前静态常量，后续可平滑改 JSON）。
+4. **可观察性修复**：`itemsCache` 改 `@State`；`lustMultiplier`/`ejacCools` 等高频标量以 `@State` 顶层传入规避 `@Prop` 深层不同步。
+5. **代码/构建小步收敛**：每次重构保证可构建、行为零变化。
+
+---
+
+## 4. 规范化方向与下一步路线
+
+> **声明**：下列方向**不含「存档系统」**。存档系统（玩家/约会对象/上次选中跨局持久）**属于未来系统**，不在当前「已规范化范围」内，需另行立项。
+
+优先推进方向（按价值/依赖排序）：
+
+1. **词条系统落地** —— 让 `traits` 真正影响 `traitCommandBonus`/`traitBodyBonus`/部位敏感度，替换占位常量。这是「自由度」卖点的关键，也是当前占位最重的一块。
+2. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
+3. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
+4. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。
+5. **时间系统推进** —— `Day`/时段真正随玩法变化，作为后续系统（如运势）的时间基座。
+6. **玩家系统** —— 从「与约会对象同构」演进到独立玩家特性。
+
+**演进原则**：
+- 每步小步、可构建、行为可控。
+- 「推进一个系统」= 让占位变成真实逻辑，而非只调占位数值。
+- 每个未来系统接入时，优先替换其对应的 `GameConfig` 占位常量，并在 `§0` 表中登记移除。
+
+---
+
+*维护提示：每当有占位系统开始实现、或有占位数值被替换真实逻辑时，请同步更新本表（§0、§1.2），保持文档与代码一致。*

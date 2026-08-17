@@ -1,0 +1,43 @@
+// configs/GameConfig.ets
+// 集中数值配置（当前用静态常量；后续如需 JSON 化，仅改本模块取数来源，不影响调用方）。
+// 目的：收敛跨文件散落 magic number，便于统一调参与扩展。
+//
+// ⚠️ 重要：本模块大部分数值是「尚未实现的系统」的占位，并非真实平衡设计。
+//    归属辨析见 docs/PROJECT_STATUS.md 的「占位清单」。
+//    请勿把「调整占位值」当作「推进系统」；推进系统的标志是让对应系统从占位变成真实逻辑。
+
+// ===== 性交/射精 =====
+// 射精后体位冷却：需经过的指令(非体位)条数
+export const EJAC_COOL_DURATION = 5
+// 体位指令扣体力时的"体力相关词条增益"
+export const TRAIT_STAMINA_BONUS = 0.05
+// 射精扣体力时的"性交词条增益"
+export const TRAIT_SEX_BONUS = 0.15
+
+// ===== 情欲专精（全局独立属性） =====
+export const DEFAULT_LUST_LEVEL_CAP = 3
+// 情欲专精基础值按等级取值（数值先固定占位，合理性当前不讨论）
+export const LUST_BASE_BY_LEVEL: Record<number, number> = {
+  1: 10,
+  2: 15,
+  3: 20
+}
+export const DEFAULT_LUST_LEVEL = 1
+// 情欲专精基础值默认（无 profile 兜底）
+export const DEFAULT_LUST_BASE_VALUE = 10
+
+// ===== 三状态条默认值 =====
+export const DEFAULT_PLEASURE_BAR_CAP = 100
+export const DEFAULT_ENERGY_CAP = 10
+export const DEFAULT_STAMINA_CAP = 300
+
+// ===== 20 部位敏感度默认值（base/sync） =====
+export const DEFAULT_BODY_SENSITIVITY = 0.05
+
+// ===== 性交内循环 =====
+// 欢愉条每打满一次提升的欢愉倍率
+export const LUST_MULTIPLIER_PER_FILL = 0.1
+
+// ===== 词条增伤默认占位 =====
+export const DEFAULT_TRAIT_COMMAND_BONUS = 0.03
+export const DEFAULT_TRAIT_BODY_BONUS = 0.03
