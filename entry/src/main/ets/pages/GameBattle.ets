@@ -1,7 +1,5 @@
 // pages/GameBattle.ets
 // 战斗系统占位页。
-import router from '@ohos.router'
-
 @Entry
 @Component
 struct GameBattle {
@@ -21,7 +19,7 @@ struct GameBattle {
           .fontColor(Color.White)
           .backgroundColor('#e94560')
           .onClick(() => {
-            router.back()
+            this.getUIContext().getRouter().back()
           })
       }
       .width('100%')

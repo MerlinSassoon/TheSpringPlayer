@@ -1,6 +1,5 @@
 // pages/Index.ets
 import { GameStateManager, GamePhase } from '../models/GameState'
-import { promptAction } from '@kit.ArkUI';
 
 @Entry
 @Component
@@ -366,7 +365,7 @@ struct Index {
       console.error('错误堆栈:', err.stack);
 
       // 用户提示
-      promptAction.showToast({
+      this.getUIContext().getPromptAction().showToast({
         message: '页面加载失败，请稍后重试',
         duration: 3000
       });
@@ -383,10 +382,10 @@ struct Index {
         console.error('错误信息:', err.message);
         console.error('错误名称:', err.name);
         console.error('错误堆栈:', err.stack);
-        promptAction.showToast({ message: '页面加载失败，请稍后重试', duration: 3000 });
+        this.getUIContext().getPromptAction().showToast({ message: '页面加载失败，请稍后重试', duration: 3000 });
       })
     } else {
-      AlertDialog.show({
+      this.getUIContext().showAlertDialog({
         title: '提示',
         message: '没有找到玩家，请开始新游戏',
         autoCancel: true,
@@ -409,7 +408,7 @@ struct Index {
       console.error('错误堆栈:', err.stack);
 
       // 用户提示
-      promptAction.showToast({
+      this.getUIContext().getPromptAction().showToast({
         message: '页面加载失败，请稍后重试',
         duration: 3000
       });

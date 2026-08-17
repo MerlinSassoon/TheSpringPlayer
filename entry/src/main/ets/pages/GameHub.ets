@@ -6,7 +6,6 @@
 // 底部为一行四等分导航按钮，点击跳转到各自独立页面：
 //   约会 → GameMain | 战斗 → GameBattle | 休闲 → GameRelax | 玩家 → PlayerPanel
 // 无子视图、无选中高亮态。
-import router from '@ohos.router'
 import { GameStateManager } from '../models/GameState'
 
 const TIMES = ['早', '中', '晚']
@@ -99,7 +98,7 @@ struct GameHub {
   }
 
   private createDateObject(): void {
-    router.pushUrl({ url: 'pages/CharacterCreate', params: { mode: 'date' } }).catch((err: Error) => {
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/CharacterCreate', params: { mode: 'date' } }).catch((err: Error) => {
       console.error('跳转创建约会对象失败:', err.message)
     })
   }
@@ -155,24 +154,24 @@ struct GameHub {
 
   // ===== 底部导航 =====
   private goBattle(): void {
-    router.pushUrl({ url: 'pages/GameBattle' }).catch((err: Error) => {
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/GameBattle' }).catch((err: Error) => {
       console.error('[GameHub] 跳转战斗失败:', err.message)
     })
   }
   private goRelax(): void {
-    router.pushUrl({ url: 'pages/GameRelax' }).catch((err: Error) => {
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/GameRelax' }).catch((err: Error) => {
       console.error('[GameHub] 跳转休闲失败:', err.message)
     })
   }
   private goPlayerPanel(): void {
-    router.pushUrl({ url: 'pages/PlayerPanel' }).catch((err: Error) => {
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/PlayerPanel' }).catch((err: Error) => {
       console.error('[GameHub] 跳转玩家面板失败:', err.message)
     })
   }
   private goDate(): void {
     const cur = this.gameStateManager.getState().currentCharacter
     if (!cur) return
-    router.pushUrl({
+    this.getUIContext().getRouter().pushUrl({
       url: 'pages/GameMain',
       params: { characterId: cur.instanceId }
     }).catch((err: Error) => {

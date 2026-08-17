@@ -3,8 +3,6 @@ import { StatusBar } from '../components/gameMainComponents/StatusBar'
 import { CurrentCommandArea } from '../components/gameMainComponents/CurrentCommandArea'
 import { ScenarioInteractionArea } from '../components/gameMainComponents/ScenarioInteractionArea'
 import { CommandPanel } from '../components/gameMainComponents/CommandPanel'
-
-import router from '@ohos.router'
 import { CharacterManager } from '../managers/CharacterManager'
 import { CharacterInstance } from '../models/Character'
 
@@ -15,6 +13,7 @@ import fs from '@ohos.file.fs';
 struct GameMain {
   @State character: CharacterInstance | undefined = undefined
   private characterManager: CharacterManager = CharacterManager.getInstance()
+  private hostContext?: Context
 
   @State textList: string[] = [];
   @State textParagraph: string = ''
@@ -39,7 +38,8 @@ struct GameMain {
   @State playerStaminaCap: number = 100
 
   async aboutToAppear() {
-    const params = router.getParams() as Record<string, string>
+    this.hostContext = this.getUIContext().getHostContext()
+    const params = this.getUIContext().getRouter().getParams() as Record<string, string>
     console.log('[GameMain] 路由参数原始值:', JSON.stringify(params))
     if (params && params['characterId']) {
       const characterId = params['characterId']
@@ -132,9 +132,12 @@ struct GameMain {
             this.textParagraph = textParagraph
             this.textList.push(textParagraph)
             if (textParagraph === '两人一起射精') {
-              (async () => {
-                await writeToTxt(getContext(this), getContext(this).filesDir + '/novel.txt', this.textList)
-              })();
+              const ctx = this.hostContext
+              if (ctx) {
+                (async () => {
+                  await writeToTxt(ctx, ctx.filesDir + '/novel.txt', this.textList)
+                })();
+              }
             }
           },
           onChange: (commandText) => { this.commandText = commandText },

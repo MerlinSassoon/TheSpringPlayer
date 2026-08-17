@@ -104,7 +104,7 @@ export struct CategoryWheel {
             let direction: number = totalOffset > 0 ? 1 : -1;
             this.animOffset = direction * this.itemHeight - totalOffset;
 
-            animateTo({
+            this.getUIContext().animateTo({
               duration: 250,
               curve: Curve.FastOutSlowIn
             }, () => {});
@@ -119,7 +119,7 @@ export struct CategoryWheel {
               this.onChange(newIndex, length); // 更新选项默认值
             }, 260);
           } else {
-            animateTo({
+            this.getUIContext().animateTo({
               duration: 200,
               curve: Curve.EaseOut
             }, () => {

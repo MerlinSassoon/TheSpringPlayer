@@ -1,7 +1,5 @@
 // pages/PlayerPanel.ets
 // 玩家面板占位页。
-import router from '@ohos.router'
-
 @Entry
 @Component
 struct PlayerPanel {
@@ -21,7 +19,7 @@ struct PlayerPanel {
           .fontColor(Color.White)
           .backgroundColor('#16213e')
           .onClick(() => {
-            router.back()
+            this.getUIContext().getRouter().back()
           })
       }
       .width('100%')

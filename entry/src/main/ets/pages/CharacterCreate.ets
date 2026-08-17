@@ -1,5 +1,4 @@
 // pages/CharacterCreate.ets
-import router from '@ohos.router'
 import { CharacterManager } from '../managers/CharacterManager'
 import { GameStateManager } from '../models/GameState'
 
@@ -19,6 +18,7 @@ struct CharacterCreate {
   private gameStateManager: GameStateManager = GameStateManager.getInstance()
 
   aboutToAppear(): void {
+    const router = this.getUIContext().getRouter()
     const params = router.getParams() as Record<string, string>
     if (params && params['mode']) {
       this.createMode = params['mode']
@@ -318,7 +318,7 @@ struct CharacterCreate {
 
   createCharacter(): void {
     if (!this.selectedPersonality || !this.selectedProfession) {
-      AlertDialog.show({
+      this.getUIContext().showAlertDialog({
         title: '提示',
         message: '请至少选择性格和职业',
         autoCancel: true,
@@ -342,15 +342,15 @@ struct CharacterCreate {
       if (this.createMode === 'date') {
         // 创建约会对象：存为当前约会对象，返回大厅（立绘点亮）
         this.gameStateManager.setCurrentCharacter(character)
-        router.back()
+        this.getUIContext().getRouter().back()
       } else {
         // 创建玩家：存为玩家，进入大厅/Hub
         this.gameStateManager.setPlayer(character)
-        router.pushUrl({ url: 'pages/GameHub' })
+        this.getUIContext().getRouter().pushUrl({ url: 'pages/GameHub' })
       }
     } catch (error) {
       console.error('Character creation failed:', error)
-      AlertDialog.show({
+      this.getUIContext().showAlertDialog({
         title: '错误',
         message: '角色创建失败，请重试',
         autoCancel: true,

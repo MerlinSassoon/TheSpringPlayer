@@ -1,7 +1,5 @@
 // pages/GameRelax.ets
 // 休闲系统占位页。
-import router from '@ohos.router'
-
 @Entry
 @Component
 struct GameRelax {
@@ -21,7 +19,7 @@ struct GameRelax {
           .fontColor(Color.White)
           .backgroundColor('#533483')
           .onClick(() => {
-            router.back()
+            this.getUIContext().getRouter().back()
           })
       }
       .width('100%')
