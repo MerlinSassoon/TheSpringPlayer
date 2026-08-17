@@ -147,6 +147,10 @@ export class TameDataManager {
   parseInstantCommand(instantCommand: string): CommandParseResult | null {
     return this.cs.parseInstantCommand(instantCommand);
   }
+  // 重置指令状态（每局开始调用，避免跨页面残留）
+  resetCommandState(): void {
+    this.cs.resetCommandState();
+  }
 
   // ===== 数值系统（兼容旧调用 calculateLustValue(cmd, lustProfile?)） =====
   calculateLustValue(cmd: string, lustProfile?: LustProfile): number {

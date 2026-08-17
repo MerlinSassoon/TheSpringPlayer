@@ -46,21 +46,27 @@ struct GameMain {
     this.hostContext = this.getUIContext().getHostContext()
     if (this.hostContext) {
       this.tameDataManager = await TameDataManager.getInstance(this.hostContext as Context)
+      // 每局开始重置指令状态，避免跨页面残留
+      this.tameDataManager.resetCommandState()
     }
     const params = this.getUIContext().getRouter().getParams() as Record<string, string>
     console.log('[GameMain] 路由参数原始值:', JSON.stringify(params))
+    let src: CharacterInstance | undefined = undefined
     if (params && params['characterId']) {
       const characterId = params['characterId']
-      this.character = this.characterManager.getCharacter(characterId)
-      console.log('[GameMain] 角色实例获取结果:', this.character ? `成功，角色名: ${this.character.name}` : '失败，未找到角色')
+      src = this.characterManager.getCharacter(characterId)
+      console.log('[GameMain] 角色实例获取结果:', src ? `成功，角色名: ${src.name}` : '失败，未找到角色')
     } else {
       console.warn('[GameMain] 未获取到有效的characterId参数')
     }
 
-    if (!this.character) {
+    if (!src) {
       // 创建默认角色
-      this.character = this.characterManager.createCharacter('scholar_001')
+      src = this.characterManager.createCharacter('scholar_001')
     }
+
+    // 封闭局内状态：复制一份“局内工作副本”，局内结算写副本，离开即丢弃，不影响主角对象
+    this.character = this.characterManager.cloneCharacter(src)
 
     // 初始化三状态条
     if (this.character) {

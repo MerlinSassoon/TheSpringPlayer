@@ -158,6 +158,50 @@ export class CharacterManager {
     return instance
   }
 
+  /**
+   * 深拷贝现有角色为“局内工作副本”，不注册到 characters（一次性，局内使用）。
+   * 用于封闭局内状态：局内结算写副本，离开即丢弃，不污染主角对象。
+   */
+  cloneCharacter(src: CharacterInstance): CharacterInstance {
+    const clone: CharacterInstance = {
+      id: src.id,
+      name: src.name,
+      personality: src.personality,
+      profession: src.profession,
+      traits: [...src.traits],
+      lustLevel: src.lustLevel,
+      lustLevelCap: src.lustLevelCap,
+      lustBaseValue: src.lustBaseValue,
+      baseVitals: this.cloneVitals(src.baseVitals),
+      traitCommandBonus: src.traitCommandBonus,
+      traitBodyBonus: src.traitBodyBonus,
+
+      instanceId: src.instanceId + '_work',
+      currentPhase: src.currentPhase,
+      // 深拷贝 lustProfile（含 20 部位敏感度）
+      lustProfile: {
+        lustBaseValue: src.lustProfile.lustBaseValue,
+        bodySensitivity: this.cloneSensitivity(src.lustProfile.bodySensitivity),
+        traitCommandBonus: src.lustProfile.traitCommandBonus,
+        traitBodyBonus: src.lustProfile.traitBodyBonus,
+        pleasureBar: src.lustProfile.pleasureBar,
+        pleasureBarCap: src.lustProfile.pleasureBarCap,
+        lustMultiplier: src.lustProfile.lustMultiplier
+      },
+      vitals: this.cloneVitals(src.vitals),
+      ejacCools: src.ejacCools
+    }
+    return clone
+  }
+
+  private cloneSensitivity(src: Record<string, BodySensitivity>): Record<string, BodySensitivity> {
+    const out: Record<string, BodySensitivity> = {}
+    for (const k of Object.keys(src)) {
+      out[k] = { base: src[k].base, sync: src[k].sync }
+    }
+    return out
+  }
+
   // 自定义角色创建
   createCustomCharacter(
     name: string,

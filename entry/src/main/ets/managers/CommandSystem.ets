@@ -539,9 +539,9 @@ export class CommandSystem {
     let paragraph = ''
     if (this.instantCommand === '拔出') {
       paragraph = this.getEndParagraph(this.sustainCommand);
-      this.resetCommands();
+      this.resetCommandState();
     } else if (this.instantCommand === '射精') {
-      this.resetCommands();
+      this.resetCommandState();
       paragraph = '两人一起射精';
     } else {
       if (!this.instantCommand) {
@@ -561,7 +561,8 @@ export class CommandSystem {
     return this.replaceTargetPlaceholder(paragraph, replaceText);
   }
 
-  private resetCommands(): void {
+  // 公开的指令状态重置（供每局开始调用，避免指令状态跨页面残留）
+  resetCommandState(): void {
     this.sustainCommand = '';
     this.instantCommand = '';
   }
