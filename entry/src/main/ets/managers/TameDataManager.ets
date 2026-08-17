@@ -137,6 +137,10 @@ export class TameDataManager {
   getCurrentCommand(categoryIndex: number, categoryItem: string, optionParts: string): void {
     this.cs.getCurrentCommand(categoryIndex, categoryItem, optionParts);
   }
+  // 供 UI 预判当前部位按键可否派生出合法指令
+  canDerive(categoryIndex: number, categoryItem: string, optionParts: string): boolean {
+    return this.cs.canDerive(categoryIndex, categoryItem, optionParts);
+  }
   organizeLanguage(currentCategoryIndex: number, replaceText: string): string {
     return this.cs.organizeLanguage(currentCategoryIndex, replaceText);
   }

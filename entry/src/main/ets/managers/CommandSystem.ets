@@ -374,19 +374,19 @@ export class CommandSystem {
   /**
    * 复合派生：复合指令的"重点动作"= 末段动作（最新执行的动作）。
    * 规则：
-   *   - 目标须在当前体位对应动作层词集内，否则保持。
+   *   - 目标须在当前体位对应动作层词集内，否则返回 null（非法）。
    *   - 无段 → 新增动作段。
-   *   - 新操作 == 末段动作（重点动作）→ 延伸末段（start→optionParts，可达时）。单段同动作同理。
+   *   - 新操作 == 末段动作（重点动作）→ 延伸末段（start→optionParts，可达时）；不可达 → 重置为单段新动作。
    *   - 新操作 != 末段动作（异动作）→
    *       仅1段 → 追加为新的末段（部位不重复）。
    *       已达2段 → 顶掉非末段段（index0），新动作置末段（部位不重复 vs 保留段）。
    * 约束：最多两段；一个部位只被动作一次；仅末段可延伸（前段无延伸）。
    */
-  private deriveActionState(state: CommandState, action: string, optionParts: string): CommandState {
+  private deriveActionState(state: CommandState, action: string, optionParts: string): CommandState | null {
     // 目标合法性
     if (!this.isTargetIn(state.posture, action, optionParts)) {
       console.warn(`[CommandSystem] ${action}目标不在词集内: ${optionParts}`);
-      return state;
+      return null;
     }
 
     const next: CommandState = { posture: state.posture, segments: [] };
@@ -401,11 +401,19 @@ export class CommandSystem {
     }
 
     const last = next.segments[count - 1];
-    // 同动作（重点动作）→ 延伸末段
+    // 同动作（重点动作）：从"停留点"(末段终点 end 优先，否则起点 start) 继续延伸
     if (last.action === action) {
-      if (last.start !== optionParts && this.canReach(last.start, optionParts)) {
-        last.end = optionParts;
-      } // 同部位或不可达 → 保持
+      const stay = last.end !== '' ? last.end : last.start;
+      if (optionParts === stay) {
+        return null; // 原地，无法派生新指令
+      }
+      if (this.canReach(stay, optionParts)) {
+        // 新段 = 亲吻[停留点]到[新目标]。如 亲吻额头到耳廓 + 亲吻额头 → 亲吻耳廓到额头
+        next.segments[count - 1] = { action: action, start: stay, end: optionParts };
+        return next;
+      }
+      // 不可达 → 重置为单段新动作
+      next.segments = [{ action: action, start: optionParts, end: '' }];
       return next;
     }
 
@@ -413,7 +421,7 @@ export class CommandSystem {
     if (count < 2) {
       // 追加为新末段；被前置的原段必须收敛为单目标（去延伸，取其落点）
       if (this.segmentTargetOverlaps(next.segments, optionParts)) {
-        return state;
+        return null;
       }
       const only = next.segments[0];
       const collapsed = this.collapseToSingle(only);
@@ -425,7 +433,7 @@ export class CommandSystem {
     // 已达 2 段：顶掉非末段段（index 0），新动作置末段
     const kept = next.segments[count - 1];
     if (this.segmentHasPart(kept, optionParts)) {
-      return state;
+      return null;
     }
     // 保留的末段将变成前段，须收敛为单目标（去延伸，取其落点）
     const collapsedKept = this.collapseToSingle(kept);
@@ -454,45 +462,35 @@ export class CommandSystem {
     return false;
   }
 
-  // 深度校验 + 提交
-  private commitIfLegal(candidate: string): void {
+  // 纯校验：候选指令串在硬约束下是否合法（体位/词集/延伸/部位唯一）。纯查询无副作用。
+  private candidateLegal(candidate: string): boolean {
     const state = this.parseState(candidate);
-    // 体位合法
-    if (state.posture && state.posture.indexOf('到') < 0 && this.validPostures.indexOf(state.posture) < 0) {
-      console.warn('[CommandSystem] 非法体位，拒绝:', candidate);
-      return;
+    // 体位合法（转换态直接取B，纯体位需在词表）
+    if (state.posture.indexOf('到') < 0 && state.posture !== '' && this.validPostures.indexOf(state.posture) < 0) {
+      return false;
     }
     // 各段目标合法 + 延伸可达
     for (const seg of state.segments) {
       if (!this.isTargetIn(state.posture, seg.action, seg.start)) {
-        console.warn('[CommandSystem] 非法目标，拒绝:', candidate);
-        return;
+        return false;
       }
       if (seg.end !== '' && (this.isTargetIn(state.posture, seg.action, seg.end) === false
         || !this.canReach(seg.start, seg.end))) {
-        console.warn('[CommandSystem] 非法延伸，拒绝:', candidate);
-        return;
+        return false;
       }
     }
-    // 段间部位不重复
+    // 一个部位只被动作一次
     const used = new Set<string>();
     for (const seg of state.segments) {
       const parts = [seg.start, seg.end].filter(p => p !== '');
       for (const p of parts) {
         if (used.has(p)) {
-          console.warn('[CommandSystem] 部位重复，拒绝:', candidate);
-          return;
+          return false;
         }
         used.add(p);
       }
     }
-
-    if (!this.scenarioInteraction[candidate]) {
-      console.warn(`[CommandSystem] 指令合法但文本库未覆盖: ${candidate}`);
-    }
-
-    this.instantCommand = candidate;
-    this.afterCommit();
+    return true;
   }
 
   private syncSustainCommand(): void {
@@ -502,6 +500,11 @@ export class CommandSystem {
 
   private afterCommit(): void {
     this.syncSustainCommand();
+    // 合法指令但场景文本库暂无对应文本时提示（不否决）
+    if (this.instantCommand && this.instantCommand !== '拔出' && this.instantCommand !== '射精'
+      && !this.scenarioInteraction[this.instantCommand]) {
+      console.warn(`[CommandSystem] 指令合法但文本库未覆盖: ${this.instantCommand}`);
+    }
     console.log(`[CommandSystem] 已更新 // instant: ${this.instantCommand}  sustain: ${this.sustainCommand}`);
   }
 

@@ -16,6 +16,7 @@ export struct CommandPanel {
   @State categoryList: string[] = [];
   @State categoryParts: string[][] = [];
   @State optionPartsData: Record<string, Record<string, string[]>[]> = {};
+  @State enabledMap: Record<string, boolean> = {}; // 各选项当前是否可派生（用于置灰）
   private tameDataManager: TameDataManager | null = null
 
   onConfirmCommand(){
@@ -27,6 +28,8 @@ export struct CommandPanel {
       )
       this.onLustGain(lustGain)
     }
+    // 指令已变更，刷新可派生置灰状态
+    this.refreshEnabled()
     return this.tameDataManager?.organizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
   }
 
@@ -54,6 +57,7 @@ export struct CommandPanel {
     const commandText: string = `${this.categoryList[this.currentCategoryIndex]} ${['主动', '被动', '停止'].includes(this.selectedCategoryItem) ? this.selectedCategoryItem : ''} ${this.selectedOptionParts}`
     this.onConfirm(textParagraph)
     this.onChange(commandText)
+    this.refreshEnabled()
     console.log(`[CommandPanel] 4. categoryList: ${this.categoryList}`);
   }
 
@@ -75,6 +79,7 @@ export struct CommandPanel {
                   this.selectedCategoryItem = item;
                   this.selectedOptionParts = this.getDefaultOptionPart();
                   this.onChange(this.onChangeCommand())
+                  this.refreshEnabled()
                 })
             })
           }
@@ -107,6 +112,8 @@ export struct CommandPanel {
                     color: this.selectedOptionParts === part ? '#f85149' : '#FFCBA4'
                   })
                   .borderRadius(6)
+                  .enabled(this.enabledMap[part] ?? true)
+                  .opacity((this.enabledMap[part] ?? true) ? 1.0 : 0.35)
                   .onClick(() => {
                     this.selectedOptionParts = part;
                     this.onChange(this.onChangeCommand())
@@ -138,6 +145,7 @@ export struct CommandPanel {
           this.selectedCategoryItem = this.categoryParts[this.currentCategoryIndex][0];
           this.selectedOptionParts = this.getDefaultOptionPart();
           this.onChange(this.onChangeCommand())
+          this.refreshEnabled()
         },
       })
 
@@ -152,7 +160,11 @@ export struct CommandPanel {
   }
 
   private getCurrentOptions(): string[] {
-    const partsData = this.optionPartsData[this.tameDataManager?.sustainCommand ?? ''];//这种问题需要找解决方案
+    // 亲吻/爱抚/操干类别均以 option_parts[''](全部位表/动作表) 作为候选来源，
+    // 各部位在当前体位下是否可达(可派生)由 canDerive 置灰判断。
+    // 若空键缺失则回退到当前体位键。
+    const allTable = this.optionPartsData[''];
+    const partsData = allTable ? allTable : this.optionPartsData[this.tameDataManager?.sustainCommand ?? ''];
     if (!partsData) {
       return [];
     }
@@ -161,19 +173,50 @@ export struct CommandPanel {
       return [];
     }
     const options = categoryData[this.selectedCategoryItem];
-    //console.log(`[CommandPanel getCurrentOptions 116] options: ${options}`)
     return options ?? ['你好'];
   }
 
   private getDefaultOptionPart(): string {
-    const partsData = this.optionPartsData[this.tameDataManager?.sustainCommand ?? ''];
+    const allTable = this.optionPartsData[''];
+    const partsData = allTable ? allTable : this.optionPartsData[this.tameDataManager?.sustainCommand ?? ''];
     if (partsData && partsData[this.currentCategoryIndex]) {
       const categoryData = partsData[this.currentCategoryIndex];
       const options = categoryData[this.selectedCategoryItem];
       if (options && options.length > 0) {
-        return options[0];
+        // 选第一个可派生的选项，避免默认值本身非法
+        for (const opt of options) {
+          if (this.isOptionDerivable(opt)) {
+            return opt;
+          }
+        }
       }
     }
     return '';
+  }
+
+  // 该部位在当前状态下可否派生出合法指令（不可派生则按钮置灰）
+  private isOptionDerivable(part: string): boolean {
+    return this.tameDataManager
+      ? this.tameDataManager.canDerive(this.currentCategoryIndex, this.selectedCategoryItem, part)
+      : true;
+  }
+
+  // 重新计算当前选项集的可派生性并写入 @State enabledMap（驱动按钮置灰即时刷新）
+  private refreshEnabled(): void {
+    const opts = this.getCurrentOptions();
+    const map: Record<string, boolean> = {};
+    for (const opt of opts) {
+      map[opt] = this.isOptionDerivable(opt);
+    }
+    this.enabledMap = map;
+
+    // 若当前默认选中项已被置灰(不可派生)，自动切到第一个可派生项，避免点确认报非法
+    if (!(map[this.selectedOptionParts] ?? false)) {
+      const fallback = opts.find(o => map[o]);
+      if (fallback && fallback !== this.selectedOptionParts) {
+        this.selectedOptionParts = fallback;
+        this.onChange(this.onChangeCommand());
+      }
+    }
   }
 }
