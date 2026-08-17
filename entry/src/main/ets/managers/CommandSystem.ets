@@ -1,0 +1,672 @@
+// managers/CommandSystem.ets
+// 指令系统 + 数值系统 合并模块。
+// 确定指令即确定数值：一条指令串可解析出 [基础动作/体位、同调动作、部位]，进而算出欢愉值。
+// 指令串是唯一真源(instantCommand/sustainCommand)，派生/数值/文本用时经 parseState 解析。
+// 为未来 人物系统/词条系统 预留可插拔 PersonaProvider 接口。
+
+import util from '@ohos.util';
+import resourceManager from '@ohos.resourceManager';
+import { LustProfile, BodySensitivity } from '../models/Character'
+
+export type StringListDict = Record<string, string[]>;
+
+export interface CommandParseResult {
+  subjectMain_1?: string;
+  subjectBracket_1?: string;
+  subjectMain_2?: string;
+  subjectBracket_2?: string;
+  action?: string;
+  targetA?: string;
+  targetB?: string;
+}
+
+export interface ScenarioSustain {
+  type: 'sustain'
+  start: ScenarioPart
+  holding: ScenarioPart[]
+  end: ScenarioPart
+}
+export interface ScenarioInstant {
+  type: 'instant'
+  start: ScenarioPart
+}
+export interface ScenarioPart {
+  action: string
+  body: string
+  result: string
+}
+export type ScenarioMap = ScenarioSustain | ScenarioInstant
+
+// 动作可达规则：键=起点目标词，值=允许延伸到的终点目标词数组
+export type ReachabilityTable = Record<string, string[]>;
+
+// 指令派生所需的三类合法词表
+export interface CommandVocabulary {
+  validPostures: string[];   // 合法体位，如 传教士位（主动）
+  validTargets: string[];    // 合法动作目标词（亲吻/爱抚可到达的部位）
+  reachability: ReachabilityTable; // 动作 X到Y 延伸可达性
+}
+
+// 单个动作段：亲吻X / 亲吻X到Y / 爱抚X / 爱抚X到Y
+export interface LustSegment {
+  action: string // 亲吻 | 爱抚
+  start: string  // 起点部位
+  end: string    // 终点部位（'' 表示单目标无延伸）
+}
+
+// 复合状态：体位 + 动作段列表（亲吻/爱抚各最多一个）
+export interface CommandState {
+  posture: string // 体位名（含标记）或 ''（无体位）
+  segments: LustSegment[] // 0-2 段（亲吻/爱抚各最多一个）
+}
+
+// 动作类别（亲吻/爱抚）基础倍率与同调倍率
+export interface CategoryRate {
+  base: number
+  sync: number
+}
+
+// 指令系统数值（来自 lust_stats.json）
+export interface LustRates {
+  categories: Record<string, CategoryRate>
+  postures: Record<string, number>
+  stop: Record<string, number>
+}
+
+// 由指令串解析出的、供欢愉值公式使用的结构化信息
+export interface LustCommandInfo {
+  baseKind: string
+  baseRate: number
+  syncRate: number
+  baseBody: string
+  syncBodies: string[]
+}
+
+/**
+ * 人物参数提供者（可插拔接口，为未来人物系统预留）。
+ */
+export interface PersonaProvider {
+  getLustBaseValue(): number;
+  getBodySensitivity(body: string): BodySensitivity;
+  getTraitCommandBonus(): number;
+  getTraitBodyBonus(): number;
+  getLustMultiplier(): number;
+  getPleasureBarCap(): number;
+}
+
+export class LustProfileProvider implements PersonaProvider {
+  private profile: LustProfile;
+  constructor(profile: LustProfile) {
+    this.profile = profile;
+  }
+  getLustBaseValue(): number {
+    return this.profile ? this.profile.lustBaseValue : 0;
+  }
+  getBodySensitivity(body: string): BodySensitivity {
+    const s = this.profile && this.profile.bodySensitivity ? this.profile.bodySensitivity[body] : undefined;
+    return s ? s : { base: 0, sync: 0 };
+  }
+  getTraitCommandBonus(): number {
+    return this.profile ? this.profile.traitCommandBonus : 0;
+  }
+  getTraitBodyBonus(): number {
+    return this.profile ? this.profile.traitBodyBonus : 0;
+  }
+  getLustMultiplier(): number {
+    return this.profile ? this.profile.lustMultiplier : 0;
+  }
+  getPleasureBarCap(): number {
+    return this.profile ? this.profile.pleasureBarCap : 100;
+  }
+}
+
+// 指令引擎外部数据上下文
+export interface CommandSystemContext {
+  optionPartsData: Record<string, StringListDict[]>;
+  categoryList: string[];
+  categoryParts: string[][];
+  scenarioInteraction: Record<string, ScenarioMap>;
+  reachability: ReachabilityTable;
+  lustRates: LustRates;
+}
+
+const KISS = '亲吻';
+const STROKE = '爱抚';
+const MARK = '并';
+
+export class CommandSystem {
+  readonly optionPartsData: Record<string, StringListDict[]> = {}
+  readonly categoryList: string[] = []
+  readonly categoryParts: string[][] = []
+  readonly scenarioInteraction: Record<string, ScenarioMap> = {}
+  readonly lustRates: LustRates = { categories: {}, postures: {}, stop: {} }
+
+  private readonly validPostures: string[] = []
+  private readonly validTargets: string[] = []
+  private readonly reachability: ReachabilityTable = {}
+
+  instantCommand: string = ''
+  sustainCommand: string = ''
+
+  private persona: PersonaProvider;
+
+  constructor(context: CommandSystemContext, persona?: PersonaProvider) {
+    this.optionPartsData = context.optionPartsData;
+    this.categoryList = context.categoryList;
+    this.categoryParts = context.categoryParts;
+    this.scenarioInteraction = context.scenarioInteraction;
+    this.lustRates = context.lustRates;
+
+    const vocab = CommandSystem.buildVocabulary(context.optionPartsData, context.reachability);
+    this.validPostures = vocab.validPostures;
+    this.validTargets = vocab.validTargets;
+    this.reachability = vocab.reachability;
+
+    this.persona = persona ? persona : new LustProfileProvider({
+      lustBaseValue: 10,
+      bodySensitivity: {},
+      traitCommandBonus: 0.03,
+      traitBodyBonus: 0.03,
+      pleasureBar: 0,
+      pleasureBarCap: 100,
+      lustMultiplier: 0
+    });
+  }
+
+  // Persona 接入点（人物/词条系统替换）
+  setPersona(persona: PersonaProvider): void {
+    this.persona = persona;
+  }
+
+  private static buildVocabulary(
+    optionPartsData: Record<string, StringListDict[]>,
+    reachTable: ReachabilityTable
+  ): CommandVocabulary {
+    const postureSet: Set<string> = new Set();
+    for (const key of Object.keys(optionPartsData)) {
+      if (key.trim()) postureSet.add(key);
+    }
+    const targetSet: Set<string> = new Set();
+    const categoryKeys: string[] = ['面庞', '身躯', '手足', '阳物', '头部', '躯干', '四肢'];
+    for (const key of Object.keys(optionPartsData)) {
+      const layers: StringListDict[] = optionPartsData[key];
+      if (!Array.isArray(layers)) continue;
+      for (const layer of layers) {
+        if (!layer || typeof layer !== 'object') continue;
+        for (const catKey of categoryKeys) {
+          const words: string[] = layer[catKey];
+          if (Array.isArray(words)) {
+            for (const w of words) targetSet.add(w);
+          }
+        }
+      }
+    }
+    const filteredReach: ReachabilityTable = {};
+    for (const from of Object.keys(reachTable)) {
+      if (targetSet.has(from)) {
+        filteredReach[from] = reachTable[from].filter(w => targetSet.has(w));
+      }
+    }
+    return {
+      validPostures: Array.from(postureSet),
+      validTargets: Array.from(targetSet),
+      reachability: filteredReach
+    };
+  }
+
+  getCategoryList(): string[] {
+    return this.categoryList;
+  }
+  getCategoryParts(): string[][] {
+    return this.categoryParts;
+  }
+  getOptionPartsData(): Record<string, StringListDict[]> {
+    return this.optionPartsData;
+  }
+  getScenarioInteraction(): Record<string, ScenarioMap> {
+    return this.scenarioInteraction;
+  }
+
+  // ===== 词集访问 =====
+  private postureWords(posture: string, action: string): Set<string> {
+    const key = posture === '' ? '' : posture;
+    const layers = this.optionPartsData[key];
+    const out: Set<string> = new Set();
+    if (!layers) return out;
+    const layerIndex = action === KISS ? 0 : 1;
+    const layer = layers[layerIndex];
+    if (!layer) return out;
+    const cats = ['面庞', '身躯', '手足', '阳物', '头部', '躯干', '四肢'];
+    for (const c of cats) {
+      const words = layer[c];
+      if (Array.isArray(words)) {
+        for (const w of words) out.add(w);
+      }
+    }
+    return out;
+  }
+
+  private canReach(from: string, to: string): boolean {
+    const targets = this.reachability[from];
+    return !!targets && targets.indexOf(to) >= 0;
+  }
+
+  private isTargetIn(posture: string, action: string, target: string): boolean {
+    return this.postureWords(posture, action).has(target);
+  }
+
+  // ===== 复合状态：解析 / 派生 / 渲染 =====
+  parseState(cmd: string): CommandState {
+    const state: CommandState = { posture: '', segments: [] };
+    if (!cmd || cmd === '拔出' || cmd === '射精') {
+      return state;
+    }
+    // 体位转换: 体位A（标记）到体位B（标记） → 用 B
+    const trans = /^(.+?)（(.+?)）到(.+?)（(.+?)）$/.exec(cmd);
+    if (trans && trans.length >= 5) {
+      state.posture = `${trans[3]}（${trans[4]}）`;
+      return state;
+    }
+    const youIdx = cmd.indexOf('你');
+    if (youIdx < 0) {
+      if (this.validPostures.indexOf(cmd) >= 0) {
+        // 纯体位（无动作）
+        state.posture = cmd;
+      } else {
+        // 无体位动作（亲吻X / 亲吻X到Y / 亲吻X并爱抚Y 等）
+        state.posture = '';
+        this.parseSegmentsInto(cmd, state);
+      }
+      return state;
+    }
+    state.posture = cmd.substring(0, youIdx);
+    this.parseSegmentsInto(cmd.substring(youIdx + 1), state);
+    return state;
+  }
+
+  private parseSegmentsInto(actionPart: string, state: CommandState): void {
+    const segRe = /^(亲吻|爱抚)(.+?)(?:到(.+))?$/;
+    for (const s of actionPart.split(MARK)) {
+      const m = segRe.exec(s.trim());
+      if (m) {
+        state.segments.push({ action: m[1], start: m[2], end: m[3] ?? '' });
+      }
+    }
+  }
+
+  renderState(state: CommandState): string {
+    const segTexts: string[] = [];
+    for (const s of state.segments) {
+      segTexts.push(s.end !== '' ? `${s.action}${s.start}到${s.end}` : `${s.action}${s.start}`);
+    }
+    const body = segTexts.join(MARK);
+    if (state.posture) {
+      return body ? `${state.posture}你${body}` : state.posture;
+    }
+    return body;
+  }
+
+  // ===== 指令派生（复合状态机） =====
+  getCurrentCommand(categoryIndex: number, categoryItem: string, optionParts: string): void {
+    if (optionParts === '拔出') {
+      this.instantCommand = '拔出';
+      this.afterCommit();
+      return;
+    }
+    if (optionParts === '射精') {
+      this.instantCommand = '射精';
+      this.afterCommit();
+      return;
+    }
+
+    const candidate = this.deriveCandidate(categoryIndex, categoryItem, optionParts);
+    if (candidate === null) {
+      console.warn(`[CommandSystem] 非法指令，已拒绝: ${this.categoryList[categoryIndex]} ${categoryItem} ${optionParts}`);
+      return;
+    }
+    this.instantCommand = candidate;
+    this.afterCommit();
+  }
+
+  // 供 UI 预判（置灰不可派生/非法选项）：选中该部位可否派生出合法指令
+  canDerive(categoryIndex: number, categoryItem: string, optionParts: string): boolean {
+    if (optionParts === '拔出' || optionParts === '射精') {
+      return true;
+    }
+    return this.deriveCandidate(categoryIndex, categoryItem, optionParts) !== null;
+  }
+
+  // 统一纯函数：派生 + 校验。返回合法候选指令串，非法返回 null。
+  private deriveCandidate(categoryIndex: number, categoryItem: string, optionParts: string): string | null {
+    const category = this.categoryList[categoryIndex];
+    const cur = this.parseState(this.instantCommand);
+
+    let nextState: CommandState | null;
+    if (category === '操干') {
+      nextState = this.derivePostureState(cur, optionParts, categoryItem);
+    } else if (category === KISS || category === STROKE) {
+      nextState = this.deriveActionState(cur, category, optionParts);
+    } else {
+      console.warn('[CommandSystem] 未知指令类别:', category);
+      return null;
+    }
+    if (nextState === null) {
+      return null;
+    }
+
+    const candidate = this.renderState(nextState);
+    if (!this.candidateLegal(candidate)) {
+      return null;
+    }
+    return candidate;
+  }
+
+  private derivePostureState(state: CommandState, optionParts: string, categoryItem: string): CommandState {
+    const newPosture = `${optionParts}（${categoryItem}）`;
+    // 移位：体位变更重置动作段
+    const next: CommandState = { posture: newPosture, segments: [] };
+    if (state.posture && state.posture !== newPosture) {
+      return { posture: `${state.posture}到${newPosture}`, segments: [] };
+    }
+    return next;
+  }
+
+  /**
+   * 复合派生：复合指令的"重点动作"= 末段动作（最新执行的动作）。
+   * 规则：
+   *   - 目标须在当前体位对应动作层词集内，否则保持。
+   *   - 无段 → 新增动作段。
+   *   - 新操作 == 末段动作（重点动作）→ 延伸末段（start→optionParts，可达时）。单段同动作同理。
+   *   - 新操作 != 末段动作（异动作）→
+   *       仅1段 → 追加为新的末段（部位不重复）。
+   *       已达2段 → 顶掉非末段段（index0），新动作置末段（部位不重复 vs 保留段）。
+   * 约束：最多两段；一个部位只被动作一次；仅末段可延伸（前段无延伸）。
+   */
+  private deriveActionState(state: CommandState, action: string, optionParts: string): CommandState {
+    // 目标合法性
+    if (!this.isTargetIn(state.posture, action, optionParts)) {
+      console.warn(`[CommandSystem] ${action}目标不在词集内: ${optionParts}`);
+      return state;
+    }
+
+    const next: CommandState = { posture: state.posture, segments: [] };
+    for (const s of state.segments) {
+      next.segments.push({ action: s.action, start: s.start, end: s.end });
+    }
+
+    const count = next.segments.length;
+    if (count === 0) {
+      next.segments.push({ action: action, start: optionParts, end: '' });
+      return next;
+    }
+
+    const last = next.segments[count - 1];
+    // 同动作（重点动作）→ 延伸末段
+    if (last.action === action) {
+      if (last.start !== optionParts && this.canReach(last.start, optionParts)) {
+        last.end = optionParts;
+      } // 同部位或不可达 → 保持
+      return next;
+    }
+
+    // 异动作
+    if (count < 2) {
+      // 追加为新末段；被前置的原段必须收敛为单目标（去延伸，取其落点）
+      if (this.segmentTargetOverlaps(next.segments, optionParts)) {
+        return state;
+      }
+      const only = next.segments[0];
+      const collapsed = this.collapseToSingle(only);
+      next.segments = [collapsed];
+      next.segments.push({ action: action, start: optionParts, end: '' });
+      return next;
+    }
+
+    // 已达 2 段：顶掉非末段段（index 0），新动作置末段
+    const kept = next.segments[count - 1];
+    if (this.segmentHasPart(kept, optionParts)) {
+      return state;
+    }
+    // 保留的末段将变成前段，须收敛为单目标（去延伸，取其落点）
+    const collapsedKept = this.collapseToSingle(kept);
+    next.segments = [collapsedKept, { action: action, start: optionParts, end: '' }];
+    return next;
+  }
+
+  // 将动作段收敛为单目标：若有延伸(亲吻X到Y)则取其落点Y作为单目标
+  private collapseToSingle(seg: LustSegment): LustSegment {
+    if (seg.end !== '') {
+      return { action: seg.action, start: seg.end, end: '' };
+    }
+    return { action: seg.action, start: seg.start, end: '' };
+  }
+
+  private segmentHasPart(seg: LustSegment, part: string): boolean {
+    return seg.start === part || seg.end === part;
+  }
+
+  private segmentTargetOverlaps(segs: LustSegment[], part: string): boolean {
+    for (const s of segs) {
+      if (this.segmentHasPart(s, part)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // 深度校验 + 提交
+  private commitIfLegal(candidate: string): void {
+    const state = this.parseState(candidate);
+    // 体位合法
+    if (state.posture && state.posture.indexOf('到') < 0 && this.validPostures.indexOf(state.posture) < 0) {
+      console.warn('[CommandSystem] 非法体位，拒绝:', candidate);
+      return;
+    }
+    // 各段目标合法 + 延伸可达
+    for (const seg of state.segments) {
+      if (!this.isTargetIn(state.posture, seg.action, seg.start)) {
+        console.warn('[CommandSystem] 非法目标，拒绝:', candidate);
+        return;
+      }
+      if (seg.end !== '' && (this.isTargetIn(state.posture, seg.action, seg.end) === false
+        || !this.canReach(seg.start, seg.end))) {
+        console.warn('[CommandSystem] 非法延伸，拒绝:', candidate);
+        return;
+      }
+    }
+    // 段间部位不重复
+    const used = new Set<string>();
+    for (const seg of state.segments) {
+      const parts = [seg.start, seg.end].filter(p => p !== '');
+      for (const p of parts) {
+        if (used.has(p)) {
+          console.warn('[CommandSystem] 部位重复，拒绝:', candidate);
+          return;
+        }
+        used.add(p);
+      }
+    }
+
+    if (!this.scenarioInteraction[candidate]) {
+      console.warn(`[CommandSystem] 指令合法但文本库未覆盖: ${candidate}`);
+    }
+
+    this.instantCommand = candidate;
+    this.afterCommit();
+  }
+
+  private syncSustainCommand(): void {
+    const state = this.parseState(this.instantCommand);
+    this.sustainCommand = state.posture;
+  }
+
+  private afterCommit(): void {
+    this.syncSustainCommand();
+    console.log(`[CommandSystem] 已更新 // instant: ${this.instantCommand}  sustain: ${this.sustainCommand}`);
+  }
+
+  parseInstantCommand(instantCommand: string): CommandParseResult | null {
+    const commandState = this.parseState(instantCommand);
+    if (commandState.posture && commandState.segments.length === 0) {
+      return null;
+    }
+    // 兼容旧结构：返回第一段动作信息（若有）
+    const seg = commandState.segments[0];
+    if (!seg) {
+      return null;
+    }
+    return {
+      subjectMain_1: commandState.posture ? commandState.posture.split('（')[0] : undefined,
+      subjectBracket_1: commandState.posture ? commandState.posture.split('（')[1]?.replace('）', '') : undefined,
+      action: seg.action,
+      targetA: seg.start,
+      targetB: seg.end !== '' ? seg.end : undefined
+    };
+  }
+
+  // ===== 文本生成 =====
+  organizeLanguage(_currentCategoryIndex: number, replaceText: string): string {
+    let paragraph = ''
+    if (this.instantCommand === '拔出') {
+      paragraph = this.getEndParagraph(this.sustainCommand);
+      this.resetCommands();
+    } else if (this.instantCommand === '射精') {
+      this.resetCommands();
+      paragraph = '两人一起射精';
+    } else {
+      if (!this.instantCommand) {
+        paragraph = `准备开始调教{target}...`;
+      } else {
+        const start = this.getStartParagraph(this.instantCommand);
+        const holding = this.getHoldingParagraph(this.sustainCommand);
+        if (start) {
+          if (!holding) {
+            paragraph = `${start.action}，${start.body}，${start.result}。\n`
+          } else {
+            paragraph = `${holding.action}，${start.action}，${start.body}，${start.result}。\n`
+          }
+        }
+      }
+    }
+    return this.replaceTargetPlaceholder(paragraph, replaceText);
+  }
+
+  private resetCommands(): void {
+    this.sustainCommand = '';
+    this.instantCommand = '';
+  }
+
+  getEndParagraph(sustainCommand: string): string {
+    if (!sustainCommand) return '';
+    const s = this.scenarioInteraction[sustainCommand];
+    if (!s) return '';
+    const end = (s as ScenarioSustain).end;
+    return `${end.action}，${end.body}，${end.result}。\n`;
+  }
+
+  getStartParagraph(instantCommand: string): ScenarioPart | null {
+    if (!instantCommand) return null;
+    const s = this.scenarioInteraction[instantCommand];
+    if (!s) return null;
+    return s.start;
+  }
+
+  getHoldingParagraph(sustainCommand: string): ScenarioPart | null {
+    if (!sustainCommand) return null;
+    const s = this.scenarioInteraction[sustainCommand];
+    if (!s) return null;
+    const holding = (s as ScenarioSustain).holding;
+    if (!holding || holding.length === 0) return null;
+    const r = Math.floor(Math.random() * holding.length);
+    return holding[r];
+  }
+
+  replaceTargetPlaceholder(text: string, replaceText: string): string {
+    return text.replace(/{target}/g, replaceText);
+  }
+
+  // ===== 数值计算 =====
+  parseLustInfo(cmd: string): LustCommandInfo {
+    const emptyInfo: LustCommandInfo = { baseKind: '', baseRate: 0, syncRate: 0, baseBody: '', syncBodies: [] }
+    if (!cmd) return emptyInfo
+
+    const stopBase = this.lustRates.stop[cmd] ?? -1
+    if (stopBase >= 0) {
+      return { baseKind: cmd, baseRate: stopBase, syncRate: 0, baseBody: '', syncBodies: [] }
+    }
+    const trans = /^(.+?)（(.+?)）到(.+?)（(.+?)）$/.exec(cmd)
+    if (trans && trans.length >= 5) {
+      const toP = `${trans[3]}（${trans[4]}）`
+      return { baseKind: toP, baseRate: this.postureBaseRate(toP), syncRate: 0, baseBody: '', syncBodies: [] }
+    }
+    if (this.lustRates.postures[cmd] !== undefined) {
+      return { baseKind: cmd, baseRate: this.postureBaseRate(cmd), syncRate: 0, baseBody: '', syncBodies: [] }
+    }
+
+    const state = this.parseState(cmd)
+    if (state.segments.length === 0) return emptyInfo
+
+    // 基础动作/体位
+    const hasPosture = state.posture !== '' && this.lustRates.postures[state.posture] !== undefined
+    let baseKind: string, baseRate: number
+    if (hasPosture) {
+      baseKind = state.posture
+      baseRate = this.postureBaseRate(state.posture)
+    } else {
+      baseKind = state.segments[0].action
+      baseRate = this.categoryBaseRate(baseKind)
+    }
+
+    // 同调倍率：段1之后的动作的同调之和
+    let syncRate = 0
+    let baseBody = ''
+    const syncBodies: string[] = []
+    baseBody = state.segments[0].start
+    if (state.segments.length >= 2) {
+      syncRate += this.categorySyncRate(state.segments[1].action)
+      if (state.segments[1].start) syncBodies.push(state.segments[1].start)
+      if (state.segments[1].end) syncBodies.push(state.segments[1].end)
+    } else if (state.segments[0].end !== '') {
+      syncRate += this.categorySyncRate(state.segments[0].action)
+      syncBodies.push(state.segments[0].end)
+    }
+
+    return { baseKind, baseRate, syncRate, baseBody, syncBodies }
+  }
+
+  private categoryBaseRate(action: string): number {
+    const c = this.lustRates.categories[action]
+    return c ? c.base : 0
+  }
+  private categorySyncRate(action: string): number {
+    const c = this.lustRates.categories[action]
+    return c ? c.sync : 0
+  }
+  private postureBaseRate(posture: string): number {
+    const v = this.lustRates.postures[posture]
+    return v !== undefined ? v : 0
+  }
+
+  calculateLustValue(cmd: string): number {
+    return this.calc(cmd, this.persona)
+  }
+  calculateLustValueByProvider(cmd: string, provider: PersonaProvider): number {
+    return this.calc(cmd, provider)
+  }
+  private calc(cmd: string, persona: PersonaProvider): number {
+    const info = this.parseLustInfo(cmd)
+    if (!info.baseKind) return 0
+    const cmdTerm = 1 + info.baseRate * (1 + info.syncRate + persona.getTraitCommandBonus())
+    let bodyTerm = 1
+    if (info.baseBody || info.syncBodies.length > 0) {
+      const baseSens = info.baseBody ? persona.getBodySensitivity(info.baseBody).base : 0
+      let syncSens = 0
+      for (const b of info.syncBodies) {
+        syncSens += persona.getBodySensitivity(b).sync
+      }
+      bodyTerm = 1 + baseSens * (1 + syncSens + persona.getTraitBodyBonus())
+    }
+    const multiTerm = 1 + persona.getLustMultiplier()
+    return persona.getLustBaseValue() * cmdTerm * bodyTerm * multiTerm
+  }
+}
