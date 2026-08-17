@@ -5,7 +5,7 @@
 import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
 import {
-  CommandSystem, CommandSystemContext, CommandParseResult,
+  CommandSystem, CommandSystemContext, CommandParseResult, CalcTarget,
   ScenarioMap, ReachabilityTable, StringListDict, LustRates, PersonaProvider, LustProfileProvider
 } from './CommandSystem';
 import { LustProfile } from '../models/Character'
@@ -152,22 +152,7 @@ export class TameDataManager {
     this.cs.resetCommandState();
   }
 
-  // ===== 数值系统（兼容旧调用 calculateLustValue(cmd, lustProfile?)） =====
-  calculateLustValue(cmd: string, lustProfile?: LustProfile): number {
-    if (lustProfile) {
-      const provider = new LustProfileProvider(lustProfile);
-      return this.cs.calculateLustValueByProvider(cmd, provider);
-    }
-    return this.cs.calculateLustValue(cmd);
-  }
-
-  // ===== 精力值计算 =====
-  calculateEnergyValue(cmd: string, lustProfile: LustProfile): number {
-    const provider = new LustProfileProvider(lustProfile);
-    return this.cs.calculateEnergyValue(cmd, provider);
-  }
-
-  // ===== 体力/射精 =====
+  // ===== 体位体力（体位通用，不区分 target；传入各自身份的 LustProfile） =====
   isPostureCommand(cmd: string): boolean {
     return this.cs.isPostureCommand(cmd);
   }
@@ -178,8 +163,15 @@ export class TameDataManager {
     const provider = new LustProfileProvider(lustProfile);
     return this.cs.staminaCostByPosture(cmd, provider);
   }
-  calculateEjacStaminaCost(cmd: string, lustProfile: LustProfile): number {
-    const provider = new LustProfileProvider(lustProfile);
-    return this.cs.ejacStaminaCost(cmd, provider);
+
+  // ===== 双主体（partner/player）计算，各自传入对应 LustProfile =====
+  calculateLustValueFor(target: CalcTarget, cmd: string, lustProfile: LustProfile): number {
+    return this.cs.calculateLustValueFor(target, cmd, new LustProfileProvider(lustProfile));
+  }
+  calculateEnergyValueFor(target: CalcTarget, cmd: string, lustProfile: LustProfile): number {
+    return this.cs.calculateEnergyValueFor(target, cmd, new LustProfileProvider(lustProfile));
+  }
+  calculateEjacStaminaCostFor(target: CalcTarget, cmd: string, lustProfile: LustProfile): number {
+    return this.cs.ejacStaminaCostFor(target, cmd, new LustProfileProvider(lustProfile));
   }
 }

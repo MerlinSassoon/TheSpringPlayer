@@ -17,6 +17,9 @@ export const TRAIT_SEX_BONUS = 0.15
 
 export type StringListDict = Record<string, string[]>;
 
+// 数值结算主体：约会对象 or 玩家
+export type CalcTarget = 'partner' | 'player';
+
 export interface CommandParseResult {
   subjectMain_1?: string;
   subjectBracket_1?: string;
@@ -87,6 +90,7 @@ export interface LustCommandInfo {
   syncRate: number
   baseBody: string
   syncBodies: string[]
+  syncActions: string[] // 与 syncBodies 一一对应：各同调段的动作类型（亲吻/爱抚）
 }
 
 /**
@@ -598,20 +602,20 @@ export class CommandSystem {
 
   // ===== 数值计算 =====
   parseLustInfo(cmd: string): LustCommandInfo {
-    const emptyInfo: LustCommandInfo = { baseKind: '', baseRate: 0, syncRate: 0, baseBody: '', syncBodies: [] }
+    const emptyInfo: LustCommandInfo = { baseKind: '', baseRate: 0, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     if (!cmd) return emptyInfo
 
     const stopBase = this.lustRates.stop[cmd] ?? -1
     if (stopBase >= 0) {
-      return { baseKind: cmd, baseRate: stopBase, syncRate: 0, baseBody: '', syncBodies: [] }
+      return { baseKind: cmd, baseRate: stopBase, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     }
     const trans = /^(.+?)（(.+?)）到(.+?)（(.+?)）$/.exec(cmd)
     if (trans && trans.length >= 5) {
       const toP = `${trans[3]}（${trans[4]}）`
-      return { baseKind: toP, baseRate: this.postureBaseRate(toP), syncRate: 0, baseBody: '', syncBodies: [] }
+      return { baseKind: toP, baseRate: this.postureBaseRate(toP), syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     }
     if (this.lustRates.postures[cmd] !== undefined) {
-      return { baseKind: cmd, baseRate: this.postureBaseRate(cmd), syncRate: 0, baseBody: '', syncBodies: [] }
+      return { baseKind: cmd, baseRate: this.postureBaseRate(cmd), syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     }
 
     const state = this.parseState(cmd)
@@ -632,17 +636,20 @@ export class CommandSystem {
     let syncRate = 0
     let baseBody = ''
     const syncBodies: string[] = []
+    const syncActions: string[] = []
     baseBody = state.segments[0].start
     if (state.segments.length >= 2) {
       syncRate += this.categorySyncRate(state.segments[1].action)
+      syncActions.push(state.segments[1].action)
       if (state.segments[1].start) syncBodies.push(state.segments[1].start)
       if (state.segments[1].end) syncBodies.push(state.segments[1].end)
     } else if (state.segments[0].end !== '') {
       syncRate += this.categorySyncRate(state.segments[0].action)
+      syncActions.push(state.segments[0].action)
       syncBodies.push(state.segments[0].end)
     }
 
-    return { baseKind, baseRate, syncRate, baseBody, syncBodies }
+    return { baseKind, baseRate, syncRate, baseBody, syncBodies, syncActions }
   }
 
   private categoryBaseRate(action: string): number {
@@ -658,27 +665,124 @@ export class CommandSystem {
     return v !== undefined ? v : 0
   }
 
-  calculateLustValue(cmd: string): number {
-    return this.calc(cmd, this.persona)
+  // ===== 双主体（约会对象 partner / 玩家 player）解析与计算 =====
+  // 双方共用指令基础倍率(lust_stats)，但敏感度部位与 LustProfile 数据各自独立。
+
+  // 解析某 target 的"敏感度部位"（欢愉值主体器官）：
+  //   亲吻：partner=目标部位，player=嘴唇
+  //   爱抚：partner=目标部位，player=手指
+  //   主动体位：partner=后穴，player=鸡巴
+  //   被动体位：partner=鸡巴，player=后穴
+  private resolveLustBody(target: CalcTarget, info: LustCommandInfo): string {
+    const posture = info.baseKind
+    const isPosture = this.lustRates.postures[posture] !== undefined
+    if (isPosture) {
+      const active = posture.includes('（主动）')
+      if (target === 'player') return active ? '鸡巴' : '后穴'
+      return active ? '后穴' : '鸡巴'
+    }
+    const action = info.baseKind // 亲吻/爱抚
+    if (target === 'player') {
+      return action === '爱抚' ? '手指' : '嘴唇'
+    }
+    return info.baseBody
   }
-  calculateLustValueByProvider(cmd: string, provider: PersonaProvider): number {
-    return this.calc(cmd, provider)
+
+  // 解析某 target 的同调敏感度部位（与 syncBodies 一一对应；player 按同调段动作换器官）
+  private resolveSyncBodies(target: CalcTarget, info: LustCommandInfo): string[] {
+    if (target === 'partner') {
+      return info.syncBodies
+    }
+    const out: string[] = []
+    for (let i = 0; i < info.syncActions.length; i++) {
+      out.push(info.syncActions[i] === '爱抚' ? '手指' : '嘴唇')
+    }
+    return out
   }
-  private calc(cmd: string, persona: PersonaProvider): number {
+
+  // 解析某 target 的精力值性器官（亲吻/爱抚对玩家无性器官→返回''，敏感度置0计算；体位：主动/被动决定鸡巴/后穴）
+  private resolveEnergyOrgan(target: CalcTarget, info: LustCommandInfo): string {
+    const isPosture = this.lustRates.postures[info.baseKind] !== undefined
+    if (isPosture) {
+      const active = info.baseKind.includes('（主动）')
+      if (target === 'player') return active ? '鸡巴' : '后穴'
+      return active ? '后穴' : '鸡巴'
+    }
+    if (target === 'player') {
+      return ''
+    }
+    const body = info.baseBody
+    if (body === '鸡巴' || body === '后穴') {
+      return body
+    }
+    return ''
+  }
+
+  // 双主体欢愉值：公式同 calc，但敏感度部位按 target 解析，且各自用各自 persona
+  calculateLustValueFor(target: CalcTarget, cmd: string, persona: PersonaProvider): number {
     const info = this.parseLustInfo(cmd)
-    if (!info.baseKind) return 0
+    const tag = target === 'player' ? '玩家' : '约会对象'
+    if (!info.baseKind) {
+      console.log(`[数值/欢愉][${tag}] 指令无效或空，返回0 cmd=${cmd}`)
+      return 0
+    }
     const cmdTerm = 1 + info.baseRate * (1 + info.syncRate + persona.getTraitCommandBonus())
+    const baseBodyNode = this.resolveLustBody(target, info)
+    const syncNodes = this.resolveSyncBodies(target, info)
     let bodyTerm = 1
-    if (info.baseBody || info.syncBodies.length > 0) {
-      const baseSens = info.baseBody ? persona.getBodySensitivity(info.baseBody).base : 0
-      let syncSens = 0
-      for (const b of info.syncBodies) {
+    let baseSens = 0
+    let syncSens = 0
+    if (baseBodyNode || syncNodes.length > 0) {
+      baseSens = baseBodyNode ? persona.getBodySensitivity(baseBodyNode).base : 0
+      for (const b of syncNodes) {
         syncSens += persona.getBodySensitivity(b).sync
       }
       bodyTerm = 1 + baseSens * (1 + syncSens + persona.getTraitBodyBonus())
     }
     const multiTerm = 1 + persona.getLustMultiplier()
-    return persona.getLustBaseValue() * cmdTerm * bodyTerm * multiTerm
+    const lustBase = persona.getLustBaseValue()
+    const result = lustBase * cmdTerm * bodyTerm * multiTerm
+    // ===== 计算过程日志 =====
+    console.log(`[数值/欢愉][${tag}] 指令=${cmd}`)
+    console.log(`  基础类别/体位=${info.baseKind}，基础倍率baseRate=${info.baseRate.toFixed(4)}，同调倍率syncRate=${info.syncRate.toFixed(4)}，词条指令增伤=${persona.getTraitCommandBonus().toFixed(4)}`)
+    console.log(`  指令乘区 cmdTerm = 1 + baseRate*(1+syncRate+词条) = 1 + ${info.baseRate}*(1+${info.syncRate}+${persona.getTraitCommandBonus()}) = ${cmdTerm.toFixed(4)}`)
+    console.log(`  敏感度部位=${baseBodyNode || '(无)'}，base敏感度=${baseSens}；同调部位=${syncNodes.join(',') || '(无)'}，sync敏感度合计=${syncSens}`)
+    console.log(`  词条部位增伤=${persona.getTraitBodyBonus().toFixed(4)}，身体乘区 bodyTerm = 1 + baseSens*(1+syncSens+词条) = 1 + ${baseSens}*(1+${syncSens}+${persona.getTraitBodyBonus()}) = ${bodyTerm.toFixed(4)}`)
+    console.log(`  情欲基础值lustBase=${lustBase}，欢愉倍率=${persona.getLustMultiplier()}，倍率乘区 multiTerm = 1+${persona.getLustMultiplier()} = ${multiTerm.toFixed(4)}`)
+    console.log(`  欢愉值 = lustBase*cmdTerm*bodyTerm*multiTerm = ${lustBase}*${cmdTerm.toFixed(4)}*${bodyTerm.toFixed(4)}*${multiTerm.toFixed(4)} = ${result.toFixed(4)}`)
+    return result
+  }
+
+  // 双主体精力值：敏感度 = target 的性器官；亲吻/爱抚对玩家没有性器官 → 敏感度自然为 0（仍走完整公式，便于日志可追溯）
+  calculateEnergyValueFor(target: CalcTarget, cmd: string, persona: PersonaProvider): number {
+    const info = this.parseLustInfo(cmd)
+    const tag = target === 'player' ? '玩家' : '约会对象'
+    if (!info.baseKind) {
+      return 0
+    }
+    const organ = this.resolveEnergyOrgan(target, info)
+    const sens = organ ? persona.getBodySensitivity(organ).base : 0
+    const value = sens * (1 + info.baseRate) * (1 + persona.getLustMultiplier())
+    this.energySettleCount++
+    // ===== 计算过程日志 =====
+    console.log(`[数值/精力][${tag}] 指令=${cmd}，精力敏感度部位=${organ || '(无)'}，性器官敏感度.base=${sens}（亲吻/爱抚无性器官→置0）`)
+    console.log(`  基础倍率baseRate=${info.baseRate}（来源：${this.lustRates.postures[info.baseKind] !== undefined ? '体位[' + info.baseKind + ']' : '类别[' + info.baseKind + ']'}），欢愉倍率=${persona.getLustMultiplier()}`)
+    console.log(`  精力值 = 敏感度*(1+baseRate)*(1+欢愉倍率) = ${sens}*(1+${info.baseRate})*(1+${persona.getLustMultiplier()}) = ${value.toFixed(4)}`)
+    return value
+  }
+
+  // 双主体射精扣体力：性器官敏感度 × (1 + 欢愉倍率 + 性交词条)
+  ejacStaminaCostFor(target: CalcTarget, cmd: string, persona: PersonaProvider): number {
+    const info = this.parseLustInfo(cmd)
+    const tag = target === 'player' ? '玩家' : '约会对象'
+    if (!info.baseKind) return 0
+    const organ = this.resolveEnergyOrgan(target, info)
+    const sens = organ ? persona.getBodySensitivity(organ).base : 0
+    const cost = sens * (1 + persona.getLustMultiplier() + TRAIT_SEX_BONUS)
+    // ===== 计算过程日志 =====
+    console.log(`[数值/射精体力][${tag}] 指令=${cmd}，性器官=${organ || '(无)'}，敏感度.base=${sens}，欢愉倍率=${persona.getLustMultiplier()}，性交词条=${TRAIT_SEX_BONUS}`)
+    console.log(`  射精扣体力 = 敏感度*(1+欢愉倍率+性交词条) = ${sens}*(1+${persona.getLustMultiplier()}+${TRAIT_SEX_BONUS}) = ${cost.toFixed(4)}`)
+    return cost
   }
 
   // ===== 精力值计算 =====
@@ -690,43 +794,6 @@ export class CommandSystem {
 
   // 精力值结算次数（供日志观察）
   energySettleCount: number = 0
-
-  // 返回该指令用于精力值计算的“性器官”名称；无数值则返回 ''
-  energyOrganName(cmd: string): string {
-    const info = this.parseLustInfo(cmd)
-    if (!info.baseKind) return ''
-    const posture = info.baseKind
-    // 是否为性交体位（基础倍率来源为体位）——体位名形如“传教士位（主动）”
-    const isPosture = this.lustRates.postures[posture] !== undefined
-    if (isPosture) {
-      // 主动=玩家插入约会对象后穴；被动=约会对象鸡巴受刺激
-      if (posture.includes('（主动）')) {
-        return '后穴'
-      }
-      return '鸡巴' // 被动
-    }
-    // 无体位：取段0目标部位
-    const body = info.baseBody
-    if (body === '鸡巴' || body === '后穴') {
-      return body
-    }
-    return ''
-  }
-
-  // 计算精力值（每次指令结算一次）
-  calculateEnergyValue(cmd: string, persona: PersonaProvider): number {
-    const info = this.parseLustInfo(cmd)
-    if (!info.baseKind) {
-      return 0
-    }
-    const baseRate = info.baseRate
-    const organ = this.energyOrganName(cmd)
-    const sens = organ ? persona.getBodySensitivity(organ).base : 0
-    const multiTerm = 1 + persona.getLustMultiplier()
-    const value = sens * (1 + baseRate) * multiTerm
-    this.energySettleCount++
-    return value
-  }
 
   // ===== 体力值计算 =====
   // 是否性交体位指令（used for 体位扣体 / 冷却禁体位）
@@ -753,13 +820,10 @@ export class CommandSystem {
   staminaCostByPosture(cmd: string, persona: PersonaProvider): number {
     if (!this.isPostureCommand(cmd)) return 0
     const rate = this.postureRateOf(cmd)
-    return rate * (1 + persona.getLustMultiplier() + TRAIT_STAMINA_BONUS)
-  }
-
-  // 射精额外扣除体力：当前指令下性器官基础敏感度 × (1 + 欢愉倍率 + 性交相关词条增益)
-  ejacStaminaCost(cmd: string, persona: PersonaProvider): number {
-    const organ = this.energyOrganName(cmd)
-    const sens = organ ? persona.getBodySensitivity(organ).base : 0
-    return sens * (1 + persona.getLustMultiplier() + TRAIT_SEX_BONUS)
+    const cost = rate * (1 + persona.getLustMultiplier() + TRAIT_STAMINA_BONUS)
+    console.log(`[数值/体位体力] 指令=${cmd}，体位倍率=${rate}（来源lust_stats.postures），欢愉倍率=${persona.getLustMultiplier()}，体力词条=${TRAIT_STAMINA_BONUS}`)
+    console.log(`  体位扣体力 = rate*(1+欢愉倍率+体力词条) = ${rate}*(1+${persona.getLustMultiplier()}+${TRAIT_STAMINA_BONUS}) = ${cost.toFixed(4)}`)
+    return cost
   }
 }
+

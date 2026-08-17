@@ -6,6 +6,7 @@ import { CommandPanel } from '../components/gameMainComponents/CommandPanel'
 import { CharacterManager } from '../managers/CharacterManager'
 import { CharacterInstance, LustProfile } from '../models/Character'
 import { TameDataManager } from '../managers/TameDataManager'
+import { GameStateManager } from '../models/GameState'
 import { EJAC_COOL_DURATION } from '../managers/CommandSystem'
 
 import fs from '@ohos.file.fs';
@@ -34,12 +35,14 @@ struct GameMain {
   @State stamina: number = 100
   @State staminaCap: number = 100
   @State ejacCools: number = 0
-  // 玩家三状态条（玩家系统未实现，占位0）
+  // 玩家三状态条（玩家数据独立于约会对象，各自 LustProfile）
+  @State playerRef: CharacterInstance | undefined = undefined
   @State playerPleasureBar: number = 0
   @State playerPleasureBarCap: number = 100
+  @State playerLustMultiplier: number = 0
   @State playerEnergy: number = 0
-  @State playerEnergyCap: number = 100
-  @State playerStamina: number = 0
+  @State playerEnergyCap: number = 10
+  @State playerStamina: number = 100
   @State playerStaminaCap: number = 100
 
   async aboutToAppear() {
@@ -68,6 +71,19 @@ struct GameMain {
     // 封闭局内状态：复制一份“局内工作副本”，局内结算写副本，离开即丢弃，不影响主角对象
     this.character = this.characterManager.cloneCharacter(src)
 
+    // 玩家：取全局玩家数据（若无则创建默认玩家），复制局内副本
+    const pSrc = GameStateManager.getInstance().getPlayer()
+    this.playerRef = pSrc ? this.characterManager.cloneCharacter(pSrc) : this.characterManager.createCharacter('scholar_001')
+    if (this.playerRef) {
+      this.playerPleasureBar = this.playerRef.lustProfile.pleasureBar
+      this.playerPleasureBarCap = this.playerRef.lustProfile.pleasureBarCap
+      this.playerLustMultiplier = this.playerRef.lustProfile.lustMultiplier
+      this.playerEnergy = this.playerRef.vitals.energy
+      this.playerEnergyCap = this.playerRef.vitals.energyCap
+      this.playerStamina = this.playerRef.vitals.stamina
+      this.playerStaminaCap = this.playerRef.vitals.staminaCap
+    }
+
     // 初始化三状态条
     if (this.character) {
       const lp = this.character.lustProfile
@@ -92,12 +108,15 @@ struct GameMain {
     }
     const lp = this.character.lustProfile
     const cap = lp.pleasureBarCap
+    const before = this.pleasureBar
     this.pleasureBar += gain
+    let timesFilled = 0
     if (cap > 0) {
       while (this.pleasureBar >= cap) {
         this.pleasureBar -= cap
         this.lustMultiplier += 0.1
-        console.log(`[欢愉] 欢愉条打满！欢愉倍率提升到: ${this.lustMultiplier}`)
+        timesFilled++
+        console.log(`[欢愉] 欢愉条打满！欢愉倍率提升到: ${this.lustMultiplier.toFixed(2)}`)
       }
     }
     // 同步回角色（lustProfile 与 vitals 保持一致）
@@ -106,6 +125,7 @@ struct GameMain {
     lp.lustMultiplier = this.lustMultiplier
     this.character.vitals.pleasureBar = this.pleasureBar
     this.character.vitals.pleasureBarCap = this.pleasureBarCap
+    console.log(`[约会对象] 欢愉结算：before=${before}, +本次=${gain.toFixed(4)}, 打满次数=${timesFilled}, after欢愉条=${this.pleasureBar.toFixed(2)}/${cap}, 欢愉倍率=${this.lustMultiplier.toFixed(2)}`)
   }
 
   // 精力值结算：每次指令累加精力值（上限 energyCap）。打满→射精：额外扣体力、精力归零、进入体位冷却
@@ -138,6 +158,68 @@ struct GameMain {
     }
   }
 
+  // 玩家 LustProfile 快照（玩家独立数据）
+  private playerEffProfile(): LustProfile {
+    const p = this.playerRef ? this.playerRef.lustProfile : undefined
+    return {
+      lustBaseValue: p ? p.lustBaseValue : 10,
+      bodySensitivity: p ? p.bodySensitivity : {},
+      traitCommandBonus: p ? p.traitCommandBonus : 0,
+      traitBodyBonus: p ? p.traitBodyBonus : 0,
+      pleasureBar: p ? p.pleasureBar : 0,
+      pleasureBarCap: p ? p.pleasureBarCap : 100,
+      lustMultiplier: this.playerLustMultiplier
+    }
+  }
+
+  // 玩家性交内循环（欢愉条打满 → 玩家乘区+0.1）
+  handlePlayerLustGain(gain: number): void {
+    if (!this.playerRef || gain <= 0) {
+      return
+    }
+    const lp = this.playerRef.lustProfile
+    const before = this.playerPleasureBar
+    this.playerPleasureBar += gain
+    let timesFilled = 0
+    if (lp.pleasureBarCap > 0) {
+      while (this.playerPleasureBar >= lp.pleasureBarCap) {
+        this.playerPleasureBar -= lp.pleasureBarCap
+        this.playerLustMultiplier += 0.1
+        timesFilled++
+        console.log(`[玩家] 欢愉条打满！玩家倍率 → ${this.playerLustMultiplier.toFixed(2)}`)
+      }
+    }
+    lp.pleasureBar = this.playerPleasureBar
+    this.playerRef.vitals.pleasureBar = this.playerPleasureBar
+    console.log(`[玩家] 欢愉结算：before=${before}, +本次=${gain.toFixed(4)}, 打满次数=${timesFilled}, after欢愉条=${this.playerPleasureBar.toFixed(2)}/${lp.pleasureBarCap}, 玩家倍率=${this.playerLustMultiplier.toFixed(2)}`)
+  }
+
+  // 玩家精力累计
+  handlePlayerEnergyGain(gain: number): void {
+    if (!this.playerRef || gain <= 0) {
+      return
+    }
+    this.playerEnergy += gain
+    if (this.playerEnergy > this.playerEnergyCap) {
+      this.playerEnergy = this.playerEnergyCap
+    }
+    this.playerRef.vitals.energy = this.playerEnergy
+    console.log(`[玩家] 精力 +${gain} → ${this.playerEnergy}/${this.playerEnergyCap}`)
+  }
+
+  // 玩家体力扣除（体位扣体 + 射精扣体；方法与约会对象一致，用玩家数据）
+  private handlePlayerStaminaDeduct(cost: number, label: string): void {
+    if (!this.playerRef) {
+      return
+    }
+    this.playerStamina -= cost
+    if (this.playerStamina < 0) {
+      this.playerStamina = 0
+    }
+    this.playerRef.vitals.stamina = this.playerStamina
+    console.log(`[玩家] 体力 -${cost.toFixed(2)} → ${this.playerStamina.toFixed(2)}/${this.playerStaminaCap}`)
+  }
+
   // 每次指令统一结算：体位扣体力、冷却递减、体力耗尽退出
   private handleStatsSettle(cmd: string): void {
     if (!this.character || !this.tameDataManager) {
@@ -159,6 +241,9 @@ struct GameMain {
     if (isPosture && wasPostureAllowed) {
       const cost = this.tameDataManager.calculateStaminaCostByPosture(cmd, this.effProfile())
       this.handleStaminaDeduct(cost, '体位')
+      // 玩家体力同扣（用玩家数据）
+      const pCost = this.tameDataManager.calculateStaminaCostByPosture(cmd, this.playerEffProfile())
+      this.handlePlayerStaminaDeduct(pCost, '体位')
     }
     this.checkStaminaExit()
   }
@@ -168,8 +253,11 @@ struct GameMain {
     if (!this.character || !this.tameDataManager) {
       return
     }
-    const cost = this.tameDataManager.calculateEjacStaminaCost(this.lastCommand || '', this.effProfile())
+    const cost = this.tameDataManager.calculateEjacStaminaCostFor('partner', this.lastCommand || '', this.effProfile())
     this.handleStaminaDeduct(cost, '射精')
+    // 玩家体力同扣（用玩家数据）
+    const pCost = this.tameDataManager.calculateEjacStaminaCostFor('player', this.lastCommand || '', this.playerEffProfile())
+    this.handlePlayerStaminaDeduct(pCost, '射精')
     this.character.ejacCools = EJAC_COOL_DURATION
     this.ejacCools = EJAC_COOL_DURATION
     console.log(`[射精] 触发！额外扣除体力 → 进入 ${EJAC_COOL_DURATION} 条体位冷却`)
@@ -210,9 +298,9 @@ struct GameMain {
   build() {
     Stack() {
       Column() {
-        // 玩家状态栏（占位三状态条）
+        // 玩家状态栏（玩家三状态条：独立于约会对象）
         StatusBar({
-          character: this.character,
+          character: this.playerRef,
           role: 'player',
           pleasureBar: this.playerPleasureBar,
           pleasureBarCap: this.playerPleasureBarCap,
@@ -244,6 +332,8 @@ struct GameMain {
           character: this.character,
           lustMultiplier: this.lustMultiplier,
           ejacCools: this.ejacCools,
+          playerLustProfile: this.playerEffProfile(),
+          playerLustMultiplier: this.playerLustMultiplier,
           onConfirm: (textParagraph) => {
             this.textParagraph = textParagraph
             this.textList.push(textParagraph)
@@ -259,6 +349,8 @@ struct GameMain {
           onChange: (commandText) => { this.commandText = commandText },
           onLustGain: (gain: number) => { this.handleLustGain(gain) },
           onEnergyGain: (gain: number) => { this.handleEnergyGain(gain) },
+          onPlayerLustGain: (gain: number) => { this.handlePlayerLustGain(gain) },
+          onPlayerEnergyGain: (gain: number) => { this.handlePlayerEnergyGain(gain) },
           onStatsSettle: (cmd: string) => { this.handleStatsSettle(cmd) }
         })
       }

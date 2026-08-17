@@ -10,10 +10,15 @@ export struct CommandPanel {
   // （@Prop 对 character.lustProfile.lustMultiplier 的深层变更不同步，故单独传入基础值）
   @Prop lustMultiplier: number = 0;
   @Prop ejacCools: number = 0;
+  // 玩家结算数据（由 GameMain 传快照，玩家 LustProfile + 玩家自身倍率）
+  @Prop playerLustProfile: LustProfile | undefined = undefined;
+  @Prop playerLustMultiplier: number = 0;
   onConfirm: (textParagraph: string) => void = () => {};
   onChange: (commandText: string) => void = () => {};
   onLustGain: (gain: number) => void = () => {};
   onEnergyGain: (gain: number) => void = () => {};
+  onPlayerLustGain: (gain: number) => void = () => {};
+  onPlayerEnergyGain: (gain: number) => void = () => {};
   onStatsSettle: (cmd: string) => void = () => {};
 
   @State currentCategoryIndex: number = 0;
@@ -43,14 +48,30 @@ export struct CommandPanel {
         pleasureBarCap: this.character.lustProfile.pleasureBarCap,
         lustMultiplier: this.lustMultiplier
       }
-      const lustGain: number = this.tameDataManager.calculateLustValue(
-        this.tameDataManager.instantCommand, effProfile
+      const lustGain: number = this.tameDataManager.calculateLustValueFor(
+        'partner', this.tameDataManager.instantCommand, effProfile
       )
       this.onLustGain(lustGain)
-      const energyGain: number = this.tameDataManager.calculateEnergyValue(
-        this.tameDataManager.instantCommand, effProfile
+      const energyGain: number = this.tameDataManager.calculateEnergyValueFor(
+        'partner', this.tameDataManager.instantCommand, effProfile
       )
       this.onEnergyGain(energyGain)
+    }
+    // 玩家数值：用玩家 LustProfile 快照 + 玩家倍率，按玩家视角解析（如亲吻取嘴唇）
+    if (this.tameDataManager && this.playerLustProfile) {
+      const pEff: LustProfile = {
+        lustBaseValue: this.playerLustProfile.lustBaseValue,
+        bodySensitivity: this.playerLustProfile.bodySensitivity,
+        traitCommandBonus: this.playerLustProfile.traitCommandBonus,
+        traitBodyBonus: this.playerLustProfile.traitBodyBonus,
+        pleasureBar: this.playerLustProfile.pleasureBar,
+        pleasureBarCap: this.playerLustProfile.pleasureBarCap,
+        lustMultiplier: this.playerLustMultiplier
+      }
+      const pLust = this.tameDataManager.calculateLustValueFor('player', this.tameDataManager.instantCommand, pEff)
+      this.onPlayerLustGain(pLust)
+      const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', this.tameDataManager.instantCommand, pEff)
+      this.onPlayerEnergyGain(pEnergy)
     }
     // 指令已变更，刷新可派生置灰状态
     this.refreshEnabled()
