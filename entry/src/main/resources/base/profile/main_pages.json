@@ -2,6 +2,10 @@
   "src": [
     "pages/Index",
     "pages/CharacterCreate",
-    "pages/GameMain"
+    "pages/GameHub",
+    "pages/GameMain",
+    "pages/GameBattle",
+    "pages/GameRelax",
+    "pages/PlayerPanel"
   ]
 }

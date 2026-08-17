@@ -3,7 +3,8 @@ import { CharacterInstance } from './Character'
 
 export interface GameState {
   gameId: string
-  currentCharacter: CharacterInstance | null
+  player: CharacterInstance | null // 玩家（弹奏者）
+  currentCharacter: CharacterInstance | null // 当前约会对象（异界旅客）
   gamePhase: GamePhase
 }
 
@@ -49,6 +50,7 @@ export class GameStateManager {
   private createDefaultState(): GameState {
     return {
       gameId: this.generateGameId(),
+      player: null,
       currentCharacter: null,
       gamePhase: GamePhase.MENU
     }
@@ -64,6 +66,14 @@ export class GameStateManager {
 
   setCurrentCharacter(character: CharacterInstance): void {
     this.currentState.currentCharacter = character
+  }
+
+  setPlayer(player: CharacterInstance): void {
+    this.currentState.player = player
+  }
+
+  getPlayer(): CharacterInstance | null {
+    return this.currentState.player
   }
 
   private generateGameId(): string {

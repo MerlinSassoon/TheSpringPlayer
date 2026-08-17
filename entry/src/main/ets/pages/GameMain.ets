@@ -108,10 +108,10 @@ struct GameMain {
           staminaCap: this.playerStaminaCap
         })
 
+        // 当前指令区域
+        CurrentCommandArea({ displayText: this.commandText })
         // 对话显示区域
         ScenarioInteractionArea({ textParagraph: this.textParagraph })
-
-        CurrentCommandArea({ displayText: this.commandText })
 
         // 当前人物状态栏（三状态条）
         StatusBar({

@@ -1,5 +1,5 @@
 // pages/Index.ets
-import { GameStateManager, GamePhase, DifficultyLevel } from '../models/GameState'
+import { GameStateManager, GamePhase } from '../models/GameState'
 import { promptAction } from '@kit.ArkUI';
 
 @Entry
@@ -86,7 +86,7 @@ struct Index {
             this.continueGame()
           })
 
-        Button('角色创建')
+        Button('创建新玩家')
           .width('70%')
           .height(50)
           .fontSize(18)
@@ -374,32 +374,21 @@ struct Index {
   }
 
   continueGame(): void {
-    // 加载存档
+    // 继续游戏：玩家已存在则进入大厅/Hub
     const state = this.gameStateManager.getState()
-    if (state.currentCharacter) {
+    if (state.player) {
       const router = this.getUIContext().getRouter()
-      router.pushUrl({
-        url: 'pages/GameMain',
-        params: {
-          characterId: state.currentCharacter.instanceId
-        }
-      }).catch((err: Error) => {
-        // 详细错误日志
+      router.pushUrl({ url: 'pages/GameHub' }).catch((err: Error) => {
         console.error('========== 页面跳转失败 ==========');
         console.error('错误信息:', err.message);
         console.error('错误名称:', err.name);
         console.error('错误堆栈:', err.stack);
-
-        // 用户提示
-        promptAction.showToast({
-          message: '页面加载失败，请稍后重试',
-          duration: 3000
-        });
+        promptAction.showToast({ message: '页面加载失败，请稍后重试', duration: 3000 });
       })
     } else {
       AlertDialog.show({
         title: '提示',
-        message: '没有找到存档，请开始新游戏',
+        message: '没有找到玩家，请开始新游戏',
         autoCancel: true,
         alignment: DialogAlignment.Center,
         confirm: {

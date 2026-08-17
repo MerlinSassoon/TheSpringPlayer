@@ -1,7 +1,7 @@
 // pages/CharacterCreate.ets
 import router from '@ohos.router'
 import { CharacterManager } from '../managers/CharacterManager'
-import { CharacterInstance } from '../models/Character'
+import { GameStateManager } from '../models/GameState'
 
 @Entry
 @Component
@@ -12,8 +12,20 @@ struct CharacterCreate {
   @State selectedTraits: string[] = []
   @State customTraits: string = ''
   @State characterPreview: string = ''
+  // 创建模式：'player'（创建玩家）| 'date'（创建约会对象）
+  private createMode: string = 'player'
 
   private characterManager: CharacterManager = CharacterManager.getInstance()
+  private gameStateManager: GameStateManager = GameStateManager.getInstance()
+
+  aboutToAppear(): void {
+    const params = router.getParams() as Record<string, string>
+    if (params && params['mode']) {
+      this.createMode = params['mode']
+    }
+    // 模式标题提示
+    console.log(`[CharacterCreate] 创建模式: ${this.createMode}`)
+  }
 
   // 性格大类选项
   private personalityOptions: string[] = [
@@ -327,13 +339,15 @@ struct CharacterCreate {
         this.selectedTraits
       )
 
-      // 跳转到游戏主页面
-      router.pushUrl({
-        url: 'pages/GameMain',
-        params: {
-          characterId: character.instanceId
-        }
-      })
+      if (this.createMode === 'date') {
+        // 创建约会对象：存为当前约会对象，返回大厅（立绘点亮）
+        this.gameStateManager.setCurrentCharacter(character)
+        router.back()
+      } else {
+        // 创建玩家：存为玩家，进入大厅/Hub
+        this.gameStateManager.setPlayer(character)
+        router.pushUrl({ url: 'pages/GameHub' })
+      }
     } catch (error) {
       console.error('Character creation failed:', error)
       AlertDialog.show({
