@@ -3,6 +3,10 @@
 // 职责：
 //   - 进度存档列表的读/写/删（一玩家可多进度，均为独立完整快照）
 //   - 存档内容 = 玩家快照 + 约会对象列表快照 + 预留时间/运势接口
+//   - 槽位固定模型：3 个固定角色槽(PLAYER_SLOT_KEYS) × 每槽固定 4 个存档格(cellIndex 0-3)，
+//     位置绝对固定、删除留空洞、不等重排，满足「12空4」「空空3空」这类稀疏占用。
+//   - 认领规则：空角色槽对任意角色开放可认领，认领后整槽归该角色（含空格）；有主槽仅归属角色可写；
+//     一角色可认领多个空槽（最多 3）；容量 = 每角色槽≤4 格 & 不同角色总数≤3。
 // 存储底座已收敛到 utils/DataStore.ets，本模块只关心「进度存档」领域逻辑。
 import { JsonStore } from '../utils/DataStore'
 import { SaveSlot } from '../models/SaveSlot'
@@ -13,12 +17,17 @@ const STORE_NAME = 'stringplayer_saves'
 const KEY_SLOTS = 'save_slots'
 
 // 存档容量约束（全局不变式，统一收敛于此，供各页面做预检/拦截）
-const MAX_SLOTS_PER_PLAYER = 4 // 每个玩家最多 4 个存档栏
-const MAX_PLAYERS = 3 // 最多创建 3 个玩家（按玩家身份 id 去重）
+export const MAX_SLOTS_PER_PLAYER = 4 // 每个玩家最多 4 个存档栏
+export const MAX_PLAYERS = 3 // 最多创建 3 个玩家（按玩家身份 id 去重）
+// 固定玩家槽锚点（内置特殊标识）：决定存档固定在哪个玩家区，位置不随数量/顺序变动
+export const PLAYER_SLOT_KEYS: string[] = ['player_1', 'player_2', 'player_3']
 
 export class SaveManager {
   private static instance: SaveManager | null = null
   private store?: JsonStore
+  // 内存权威缓存：一经 loadSlots 填充后，读写都走它，避免 Preferences 读改写竞态导致
+  // 「覆盖/删除后需退出重进才显示」的陈旧问题。磁盘仅作为备份/冷启动来源。
+  private slotsCache: SaveSlot[] | null = null
 
   private constructor() {
   }
@@ -35,12 +44,28 @@ export class SaveManager {
     this.store = await JsonStore.open(context, STORE_NAME)
   }
 
-  // ===== 读取 =====
+  // ===== 诊断日志（需求1排查用）：打印存档列表的关键状态 =====
+  // 便于核对覆盖/删除前后数据层是否真的变化，与 UI 层刷新的差异。
+  private logSlots(tag: string, slots: SaveSlot[]): void {
+    const digest = slots.map(s => `${s.slotId}@${s.playerName}/slot=${s.playerSlot}/cell=${s.cellIndex}/u=${s.updatedAt}`)
+    console.info(`[存档][${tag}] count=${slots.length} :: ${digest.join(' | ')}`)
+  }
+
+  // ===== 读取（内存缓存优先；首次从磁盘载入） =====
   async getSlots(): Promise<SaveSlot[]> {
-    if (!this.store) {
-      return []
+    if (this.slotsCache === null) {
+      this.slotsCache = this.store ? await this.store.getJson<SaveSlot[]>(KEY_SLOTS, []) : []
     }
-    return this.store.getJson<SaveSlot[]>(KEY_SLOTS, [])
+    // 返回浅拷贝数组（元素引用共享），防止调用方增删影响缓存长度；字段读改写由 saveSlot 统一落盘
+    return this.slotsCache.slice()
+  }
+
+  // 仅供本类的内部读取：直接触达缓存，不做浅拷贝
+  private async cache(): Promise<SaveSlot[]> {
+    if (this.slotsCache === null) {
+      await this.getSlots()
+    }
+    return this.slotsCache!
   }
 
   async getSlot(slotId: string): Promise<SaveSlot | undefined> {
@@ -51,6 +76,7 @@ export class SaveManager {
   // ===== 写入（新建 slotId 或覆盖同 slotId） =====
   // 覆盖/更新现有槽位：不增加槽位数，仅校验归属一致性（覆盖需保持同一玩家身份）。
   // 新建槽位：校验「该玩家 ≤ 4 栏」与「全玩家总数 ≤ 3」。
+  // 槽位固定：新槽分配 playerSlot（空区认领/复用已有）与 cellIndex（区内首个空格）。
   // @returns true=已保存；false=被容量/唯一性约束拦截（未写入）
   async saveSlot(slot: SaveSlot): Promise<boolean> {
     if (!this.store) {
@@ -59,7 +85,9 @@ export class SaveManager {
     // 玩家身份统一以 player.instanceId 为准（快照深拷贝会保留 instanceId，稳定可识别）
     const playerId = this.playerIdOf(slot)
 
-    const slots = await this.getSlots()
+    const slots = await this.cache()
+    console.info(`[存档][saveSlot·前] op=save id=${slot.slotId} player=${playerId} 传入cell=${slot.cellIndex}`)
+    this.logSlots('saveSlot·前', slots)
     const existingIdx = slots.findIndex(s => s.slotId === slot.slotId)
 
     if (existingIdx >= 0) {
@@ -69,35 +97,87 @@ export class SaveManager {
         console.warn(`[存档] 覆盖失败：不能覆盖其他玩家的存档 (${targetPlayerId} != ${playerId})`)
         return false
       }
-      // 覆盖不增加槽位数，直接写入
+      // 覆盖不增加槽位数，直接写入（沿用原有 playerSlot / cellIndex，保持槽位固定）
       const snapshot: SaveSlot = this.toSnapshot(slot)
       snapshot.updatedAt = Date.now()
       slots[existingIdx] = snapshot
       await this.store.putJson(KEY_SLOTS, slots)
+      console.info(`[存档][saveSlot·后·覆盖] 已写回, updatedAt=${snapshot.updatedAt}`)
+      this.logSlots('saveSlot·后·覆盖', slots)
       return true
     }
 
-    // 新建槽位：归属玩家槽位数上限
-    const playerSlots = slots.filter(s => this.playerIdOf(s) === playerId).length
-    if (playerSlots >= MAX_SLOTS_PER_PLAYER) {
-      console.warn(`[存档] 新建失败：玩家已满 ${MAX_SLOTS_PER_PLAYER} 个存档栏`)
+    // 新建槽位
+    // 分配目标角色槽锚点：页面已传(认领空槽/有主槽)；未传时(如角色创建初始建档)自动取空闲槽/复用本人槽
+    if (!slot.playerSlot) {
+      slot.playerSlot = this.assignAnchorForNewPlayer(slots, playerId)
+    }
+    if (!slot.playerSlot) {
+      return false // 无可用角色槽（3 个角色槽已用尽）
+    }
+    // 容量校验1：目标角色槽内已占存档数 <4（每个角色槽最多 4 个存档格）
+    const zoneSlots = slots.filter(s => s.playerSlot === slot.playerSlot)
+    if (zoneSlots.length >= MAX_SLOTS_PER_PLAYER) {
+      console.warn(`[存档] 新建失败：角色槽 ${slot.playerSlot} 已满 ${MAX_SLOTS_PER_PLAYER} 个存档`)
       return false
     }
-    // 新建槽位：若是个新玩家（此前无其存档），执行全玩家总数上限
+    // 容量校验2：若这是个全新的角色（此前无其任何存档），执行不同角色总数上限 ≤3
     const isNewPlayer = !slots.some(s => this.playerIdOf(s) === playerId)
     if (isNewPlayer) {
       const distinctPlayers = this.distinctPlayerCount(slots)
       if (distinctPlayers >= MAX_PLAYERS) {
-        console.warn(`[存档] 新建失败：已达 ${MAX_PLAYERS} 名玩家上限`)
+        console.warn(`[存档] 新建失败：已达 ${MAX_PLAYERS} 名角色上限`)
         return false
       }
+    }
+    // 分配角色槽内的固定数据格位（取该槽内首个空格；页面已传 cellIndex 则沿用）
+    if (slot.cellIndex === undefined) {
+      slot.cellIndex = this.assignCellIndex(zoneSlots)
     }
 
     const snapshot: SaveSlot = this.toSnapshot(slot)
     snapshot.updatedAt = Date.now()
     slots.push(snapshot)
     await this.store.putJson(KEY_SLOTS, slots)
+    console.info(`[存档][saveSlot·后·新建] 已入槽 slot=${snapshot.slotId}/playerSlot=${snapshot.playerSlot}/cell=${snapshot.cellIndex}`)
+    this.logSlots('saveSlot·后·新建', slots)
     return true
+  }
+
+  // 为新玩家分配首个空闲玩家区锚点；若该玩家已有存档则沿用其既有锚点
+  private assignAnchorForNewPlayer(slots: SaveSlot[], playerId: string): string {
+    const existing = slots.find(s => this.playerIdOf(s) === playerId && s.playerSlot)
+    if (existing && existing.playerSlot) {
+      return existing.playerSlot
+    }
+    const used = new Set<string>()
+    for (const s of slots) {
+      if (s.playerSlot) {
+        used.add(s.playerSlot)
+      }
+    }
+    for (const key of PLAYER_SLOT_KEYS) {
+      if (!used.has(key)) {
+        return key
+      }
+    }
+    return '' // 无空闲锚点（正常情况下不会发生，已被 MAX_PLAYERS 拦截）
+  }
+
+  // 为「指定区内已有存档」分配首个空闲数据格位（0..MAX_SLOTS_PER_PLAYER-1）
+  private assignCellIndex(existingInSameZone: SaveSlot[]): number {
+    const used = new Set<number>()
+    for (const s of existingInSameZone) {
+      if (s.cellIndex !== undefined) {
+        used.add(s.cellIndex)
+      }
+    }
+    for (let i = 0; i < MAX_SLOTS_PER_PLAYER; i++) {
+      if (!used.has(i)) {
+        return i
+      }
+    }
+    return -1 // 区内已满（应被 PlayerSlots 上限拦截，正常不会发生）
   }
 
   // 玩家身份标识：一律以 player.instanceId 为准（不依赖姓名）
@@ -107,7 +187,7 @@ export class SaveManager {
 
   // 统计全存档中的不同玩家数（按身份 id 去重）
   distinctPlayerCount(slots?: SaveSlot[]): number {
-    const list = slots ? slots : []
+    const list = slots ? slots : this.slotsCache ?? []
     const seen = new Set<string>()
     for (const s of list) {
       seen.add(this.playerIdOf(s))
@@ -145,6 +225,8 @@ export class SaveManager {
     return {
       slotId: slot.slotId,
       playerName: slot.playerName,
+      playerSlot: slot.playerSlot,
+      cellIndex: slot.cellIndex,
       createdAt: slot.createdAt,
       updatedAt: slot.updatedAt,
       note: slot.note,
@@ -160,8 +242,12 @@ export class SaveManager {
     if (!this.store) {
       return
     }
-    const rest = (await this.getSlots()).filter(s => s.slotId !== slotId)
-    await this.store.putJson(KEY_SLOTS, rest)
+    console.info(`[存档][deleteSlot·前] 删除 id=${slotId}`)
+    this.logSlots('deleteSlot·前', await this.cache())
+    this.slotsCache = (await this.cache()).filter(s => s.slotId !== slotId)
+    await this.store.putJson(KEY_SLOTS, this.slotsCache)
+    console.info(`[存档][deleteSlot·后] 已删除, 剩余 ${this.slotsCache.length}`)
+    this.logSlots('deleteSlot·后', this.slotsCache)
   }
 
   // ===== 辅助 =====
