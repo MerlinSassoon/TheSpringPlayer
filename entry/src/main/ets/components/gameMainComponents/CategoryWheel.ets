@@ -6,7 +6,7 @@ export struct CategoryWheel {
   @State private dragOffset: number = 0;
   @State private animOffset: number = 0;
   @State private isAnimating: boolean = false;
-  private itemHeight: number = 35;
+  private itemHeight: number = 28;
   private switchThreshold: number = 15;
 
   onChange: (newIndex: number, length: number) => void = () => {};
@@ -38,20 +38,20 @@ export struct CategoryWheel {
   build() {
     Stack() {
       Circle()
-        .width(75)
-        .height(75)
+        .width(60)
+        .height(60)
         .fill($r('app.color.Card_base_color'))
 
       Circle()
-        .width(70)
-        .height(70)
+        .width(55)
+        .height(55)
         .fill(Color.Transparent)
         .stroke($r('app.color.Card_border_color'))
-        .strokeWidth(3)
+        .strokeWidth(2.5)
 
       Column() {
         Text(this.getTextAtOffset(-1))
-          .fontSize(24)
+          .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.Card_text_color_orange'))
           .height(this.itemHeight)
@@ -61,7 +61,7 @@ export struct CategoryWheel {
           .opacity(this.getTextOpacity(-1))
 
         Text(this.getTextAtOffset(0))
-          .fontSize(24)
+          .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.Card_text_color_orange'))
           .height(this.itemHeight)
@@ -71,7 +71,7 @@ export struct CategoryWheel {
           .opacity(this.getTextOpacity(0))
 
         Text(this.getTextAtOffset(1))
-          .fontSize(24)
+          .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.Card_text_color_orange'))
           .height(this.itemHeight)
@@ -80,12 +80,12 @@ export struct CategoryWheel {
           .translate({ y: this.getDisplayOffset() })
           .opacity(this.getTextOpacity(1))
       }
-      .width(75)
+      .width(60)
       .height(this.itemHeight)
       .clip(true)
     }
-    .width(75)
-    .height(75)
+    .width(60)
+    .height(60)
     .gesture(
       PanGesture({ direction: PanDirection.Vertical })
         .onActionUpdate((event: GestureEvent) => {

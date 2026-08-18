@@ -90,7 +90,6 @@ export struct StatusBar {
       }
     }
     .width('100%')
-    .height('15%')
     .padding(10)
   }
 }

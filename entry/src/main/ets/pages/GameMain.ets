@@ -1,6 +1,5 @@
 // pages/GameMain.ets
 import { StatusBar } from '../components/gameMainComponents/StatusBar'
-import { CurrentCommandArea } from '../components/gameMainComponents/CurrentCommandArea'
 import { ScenarioInteractionArea } from '../components/gameMainComponents/ScenarioInteractionArea'
 import { CommandPanel } from '../components/gameMainComponents/CommandPanel'
 import { CharacterManager } from '../managers/CharacterManager'
@@ -305,7 +304,7 @@ struct GameMain {
         })
 
         // 当前指令区域
-        CurrentCommandArea({ displayText: this.commandText })
+        this.CurrentCommandArea()
         // 对话显示区域
         ScenarioInteractionArea({ textParagraph: this.textParagraph })
 
@@ -355,6 +354,18 @@ struct GameMain {
       if (!this.LoadedData) {
         this.LoadingData()
       }
+    }
+  }
+
+  @Builder
+  CurrentCommandArea(){
+    Column() {
+      Text(this.commandText)
+        .fontSize(18)
+        .fontColor($r('app.color.Card_text_color_orange'))
+        .fontWeight('bold')
+        .padding(5)
+        .backgroundColor(Color.Transparent)
     }
   }
 
