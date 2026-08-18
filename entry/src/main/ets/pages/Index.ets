@@ -379,29 +379,13 @@ struct Index {
   }
 
   continueGame(): void {
-    // 继续游戏：玩家已存在则进入大厅/Hub
-    const state = this.gameStateManager.getState()
-    if (state.player) {
-      const router = this.getUIContext().getRouter()
-      router.pushUrl({ url: 'pages/GameHub' }).catch((err: Error) => {
-        console.error('========== 页面跳转失败 ==========');
-        console.error('错误信息:', err.message);
-        console.error('错误名称:', err.name);
-        console.error('错误堆栈:', err.stack);
-        this.getUIContext().getPromptAction().showToast({ message: '页面加载失败，请稍后重试', duration: 3000 });
-      })
-    } else {
-      this.getUIContext().showAlertDialog({
-        title: '提示',
-        message: '没有找到玩家，请开始新游戏',
-        autoCancel: true,
-        alignment: DialogAlignment.Center,
-        confirm: {
-          value: '确定',
-          action: () => {}
-        }
-      })
-    }
+    // 继续游戏：进入存档选择界面，选择进度存档后进入大厅
+    const router = this.getUIContext().getRouter()
+    router.pushUrl({ url: 'pages/SaveSlotSelect' }).catch((err: Error) => {
+      console.error('========== 页面跳转失败 ==========');
+      console.error('错误信息:', err.message);
+      this.getUIContext().getPromptAction().showToast({ message: '页面加载失败，请稍后重试', duration: 3000 });
+    })
   }
 
   goToCharacterCreation(): void {

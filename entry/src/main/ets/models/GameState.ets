@@ -79,6 +79,13 @@ export class GameStateManager {
     return this.currentState.dateList
   }
 
+  // 整体替换约会对象列表（存档加载用）
+  setDateList(list: CharacterInstance[]): void {
+    this.currentState.dateList = list
+    // 若列表非空，默认选中第一个作为当前约会对象
+    this.currentState.currentCharacter = list.length > 0 ? list[0] : null
+  }
+
   setPlayer(player: CharacterInstance): void {
     this.currentState.player = player
   }

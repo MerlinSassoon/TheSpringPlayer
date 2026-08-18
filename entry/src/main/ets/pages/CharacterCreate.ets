@@ -1,6 +1,9 @@
 // pages/CharacterCreate.ets
 import { CharacterManager } from '../managers/CharacterManager'
 import { GameStateManager } from '../models/GameState'
+import { CharacterInstance } from '../models/Character'
+import { SaveManager } from '../managers/SaveManager'
+import { SaveSlot } from '../models/SaveSlot'
 import { AppExit } from '../utils/AppExit'
 
 @Entry
@@ -440,8 +443,9 @@ struct CharacterCreate {
         this.gameStateManager.setCurrentCharacter(character)
         this.getUIContext().getRouter().back()
       } else {
-        // 创建玩家：存为玩家，进入大厅/Hub
+        // 创建玩家：存为玩家，自动建立初始进度存档，进入大厅/Hub
         this.gameStateManager.setPlayer(character)
+        this.createInitialSave(character)
         this.getUIContext().getRouter().pushUrl({ url: 'pages/GameHub' })
       }
     } catch (error) {
@@ -456,6 +460,26 @@ struct CharacterCreate {
           action: () => {}
         }
       })
+    }
+  }
+
+  // 创建玩家后自动建立初始进度存档（dateList 初始为空，后续在游戏中逐步追加旅客）
+  private async createInitialSave(player: CharacterInstance): Promise<void> {
+    try {
+      const ctx = this.getUIContext().getHostContext() as Context
+      const sm = await SaveManager.getInstance(ctx)
+      const slot: SaveSlot = {
+        slotId: sm.generateSlotId(),
+        playerName: player.name,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        player,
+        dateList: []
+      }
+      await sm.saveSlot(slot)
+      console.log(`[存档] 已为玩家 ${player.name} 建立初始进度存档`)
+    } catch (e) {
+      console.error('[存档] 创建初始进度失败:', e)
     }
   }
 }

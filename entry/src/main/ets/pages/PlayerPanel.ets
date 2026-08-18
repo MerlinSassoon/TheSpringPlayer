@@ -112,6 +112,7 @@ struct PlayerPanel {
 
       // 设置（仅玩家面板显示；置于底部）
       if (this.mode === 'player') {
+        this.buildSaveEntrance()
         this.buildSettingsArea()
       }
     }
@@ -274,6 +275,60 @@ struct PlayerPanel {
       return ts
     }
     return ts.slice(0, this.collapsedTraitCount())
+  }
+
+  // 存档区块（仅玩家面板，置于设置上方）：加载存档 + 新建进度 两行
+  @Builder
+  buildSaveEntrance() {
+    Column() {
+      // 加载存档 → 存档选择界面
+      Row() {
+        Text('加载存档')
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_main'))
+        Blank()
+        Text('›')
+          .fontSize(14)
+          .fontColor($r('app.color.Card_text_color_secondary'))
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16 })
+      .height(44)
+      .backgroundColor($r('app.color.Card_base_color'))
+      .borderColor($r('app.color.Card_border_color'))
+      .borderWidth({ top: 1 })
+      .onClick(() => {
+        this.getUIContext().getRouter().pushUrl({ url: 'pages/SaveSlotSelect' })
+          .catch((err: Error) => {
+            console.error('[PlayerPanel] 跳转存档选择失败:', err.message)
+          })
+      })
+
+      // 新建进度 → 新建进度表单
+      Row() {
+        Text('新建进度')
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_main'))
+        Blank()
+        Text('›')
+          .fontSize(14)
+          .fontColor($r('app.color.Card_text_color_secondary'))
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16 })
+      .height(44)
+      .backgroundColor($r('app.color.Card_base_color'))
+      .borderColor($r('app.color.Card_border_color'))
+      .borderWidth({ top: 1 })
+      .onClick(() => {
+        this.getUIContext().getRouter().pushUrl({ url: 'pages/SaveCreate' })
+          .catch((err: Error) => {
+            console.error('[PlayerPanel] 跳转新建进度失败:', err.message)
+          })
+      })
+    }
+    .width('100%')
+    .backgroundColor($r('app.color.Card_base_color'))
   }
 
   // 设置区：点击展开/收拢设置栏位（仅玩家面板）

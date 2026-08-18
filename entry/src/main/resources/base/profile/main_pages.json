@@ -6,6 +6,8 @@
     "pages/GameMain",
     "pages/GameBattle",
     "pages/GameRelax",
-    "pages/PlayerPanel"
+    "pages/PlayerPanel",
+    "pages/SaveSlotSelect",
+    "pages/SaveCreate"
   ]
 }
