@@ -22,6 +22,7 @@ export struct PortraitCarousel {
   @Link curIndex: number // 当前中央项的索引（轮转数组下标）
   onIndexChange: (index: number) => void = () => {}
   onCreateTap: () => void = () => {}
+  onItemTap: (index: number) => void = () => {}
 
   private threshold: number = 60 // 切换阈值（px）
   private sideScale: number = 0.6 // 相邻项缩放（<1 缩小，可调）
@@ -150,6 +151,11 @@ export struct PortraitCarousel {
           .borderRadius(10)
           .border({ width: 1, color: '#D9A98E' })
           .objectFit(ImageFit.Cover)
+          .onClick(() => {
+            if (rel === 0) {
+              this.onItemTap(this.clampIndex())
+            }
+          })
         Text(this.nameOf(rel))
           .fontSize(16)
           .fontColor($r('app.color.Card_text_color_main'))

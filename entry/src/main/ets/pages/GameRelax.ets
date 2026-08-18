@@ -1,8 +1,15 @@
 // pages/GameRelax.ets
 // 休闲系统占位页。
+import { AppExit } from '../utils/AppExit'
+
 @Entry
 @Component
 struct GameRelax {
+  // 拦截系统返回键：弹出退出确认框
+  onBackPress(): boolean {
+    return AppExit.onBackPress(this.getUIContext())
+  }
+
   build() {
     Column({ space: 20 }) {
       Text('休闲')

@@ -1,6 +1,7 @@
 // pages/CharacterCreate.ets
 import { CharacterManager } from '../managers/CharacterManager'
 import { GameStateManager } from '../models/GameState'
+import { AppExit } from '../utils/AppExit'
 
 @Entry
 @Component
@@ -11,8 +12,15 @@ struct CharacterCreate {
   @State selectedTraits: string[] = []
   @State customTraits: string = ''
   @State characterPreview: string = ''
+  // 三网格折叠态：默认显示两行，超两行才显示下拉展开按钮
+  @State personalityExpanded: boolean = false
+  @State professionExpanded: boolean = false
+  @State traitExpanded: boolean = false
   // 创建模式：'player'（创建玩家）| 'date'（创建约会对象）
   private createMode: string = 'player'
+  // 网格默认折叠行数
+  private readonly maxCollapsedRows: number = 2
+  private readonly gridCols: number = 3
 
   private characterManager: CharacterManager = CharacterManager.getInstance()
   private gameStateManager: GameStateManager = GameStateManager.getInstance()
@@ -25,6 +33,11 @@ struct CharacterCreate {
     }
     // 模式标题提示
     console.log(`[CharacterCreate] 创建模式: ${this.createMode}`)
+  }
+
+  // 拦截系统返回键：弹出退出确认框（返回 true 阻止 pop 页面栈）
+  onBackPress(): boolean {
+    return AppExit.onBackPress(this.getUIContext())
   }
 
   // 性格大类选项
@@ -56,7 +69,6 @@ struct CharacterCreate {
     '肌肉爱好者',
     '擦枪走火',
     '知识渊博',
-    '完美主义',
     '坚韧不拔',
     '精神强韧',
     '情感丰富',
@@ -92,23 +104,25 @@ struct CharacterCreate {
 
           // 词条选择
           this.buildTraitSelector()
-
-          // 创建按钮
-          Button(this.createMode === 'player' ? "捏塑完成" : "确认捕获")
-            .width('80%')
-            .height(50)
-            .fontSize(18)
-            .fontColor($r('app.color.Card_text_color_main'))
-            .backgroundColor($r('app.color.Card_text_color_orange'))
-            .margin({ top: 30, bottom: 20 })
-            .onClick(() => {
-              this.createCharacter()
-            })
         }
         .width('100%')
-        .padding({ left: 20, right: 20 })
+        .padding(15)
       }
       .layoutWeight(1)
+      .align(Alignment.TopStart)
+      .scrollBar(BarState.Off)
+
+      // 创建按钮
+      Button(this.createMode === 'player' ? "捏塑完成" : "确认捕获")
+        .width('80%')
+        .height(50)
+        .fontSize(18)
+        .fontColor($r('app.color.Card_text_color_main'))
+        .backgroundColor($r('app.color.Card_text_color_orange'))
+        .margin({ bottom: 20 })
+        .onClick(() => {
+          this.createCharacter()
+        })
     }
     .width('100%')
     .height('100%')
@@ -163,23 +177,45 @@ struct CharacterCreate {
   @Builder
   buildPersonalitySelector() {
     Column() {
-      Text('性格')
-        .fontSize(16)
-        .fontColor($r('app.color.Card_text_color_orange'))
-        .fontWeight(FontWeight.Bold)
-        .margin({ bottom: 10 })
+      Row(){
+        Text('性格')
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_orange'))
+          .fontWeight(FontWeight.Bold)
+          .margin({ bottom: 10 })
+
+        Row(){
+          // 折叠/展开下拉按钮（仅内容超两行时显示）
+          if (this.needCollapse(this.personalityOptions)) {
+            Button(this.personalityExpanded ? '收起 ▲' : '展开 ▼')
+              .fontSize(12)
+              .fontColor($r('app.color.Card_text_color_secondary'))
+              .stateEffect(false)
+              .backgroundColor(Color.Transparent)
+              .padding({ bottom: 15, right: 15 })
+              .onClick(() => {
+                this.personalityExpanded = !this.personalityExpanded
+              })
+          }
+        }
+        .position({x: '100%', y: 0 })
+        .translate({x: '-100%', y: 0})
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
 
       Grid() {
-        ForEach(this.personalityOptions, (personality: string) => {
+        ForEach(this.visibleOptions(this.personalityOptions, this.personalityExpanded), (personality: string) => {
           GridItem() {
             Button(personality)
               .width('100%')
               .height(30)
-              .fontSize(12)
+              .fontSize(13)
               .backgroundColor($r('app.color.Card_base_color'))
               .borderColor($r('app.color.Card_border_color'))
               .borderWidth(this.selectedPersonality === personality ? 2 : 0.8)
               .fontColor($r('app.color.Card_text_color_main'))
+              .borderRadius(6)
               .onClick(() => {
                 this.selectedPersonality = personality
                 this.updatePreview()
@@ -187,7 +223,7 @@ struct CharacterCreate {
           }
         })
       }
-      .columnsTemplate('1fr 1fr 1fr 1fr')
+      .columnsTemplate('1fr 1fr 1fr')
       .columnsGap(5)
       .rowsGap(5)
       .width('100%')
@@ -198,23 +234,45 @@ struct CharacterCreate {
   @Builder
   buildProfessionSelector() {
     Column() {
-      Text('职业')
-        .fontSize(16)
-        .fontColor($r('app.color.Card_text_color_orange'))
-        .fontWeight(FontWeight.Bold)
-        .margin({ bottom: 10 })
+      Row(){
+        Text('职业')
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_orange'))
+          .fontWeight(FontWeight.Bold)
+          .margin({ bottom: 10 })
+
+        Row(){
+          // 折叠/展开下拉按钮（仅内容超两行时显示）
+          if (this.needCollapse(this.professionOptions)) {
+            Button(this.professionExpanded ? '收起 ▲' : '展开 ▼')
+              .fontSize(12)
+              .fontColor($r('app.color.Card_text_color_secondary'))
+              .stateEffect(false)
+              .backgroundColor(Color.Transparent)
+              .padding({ bottom: 15, right: 15 })
+              .onClick(() => {
+                this.professionExpanded = !this.professionExpanded
+              })
+          }
+        }
+        .position({x: '100%', y: 0 })
+        .translate({x: '-100%', y: 0})
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
 
       Grid() {
-        ForEach(this.professionOptions, (profession: string) => {
+        ForEach(this.visibleOptions(this.professionOptions, this.professionExpanded), (profession: string) => {
           GridItem() {
             Button(profession)
               .width('100%')
               .height(30)
-              .fontSize(12)
+              .fontSize(13)
               .backgroundColor($r('app.color.Card_base_color'))
               .borderColor($r('app.color.Card_border_color'))
               .borderWidth(this.selectedProfession === profession ? 2 : 0.8)
               .fontColor($r('app.color.Card_text_color_main'))
+              .borderRadius(6)
               .onClick(() => {
                 this.selectedProfession = profession
                 this.updatePreview()
@@ -222,7 +280,7 @@ struct CharacterCreate {
           }
         })
       }
-      .columnsTemplate('1fr 1fr 1fr 1fr')
+      .columnsTemplate('1fr 1fr 1fr')
       .columnsGap(5)
       .rowsGap(5)
       .width('100%')
@@ -233,23 +291,45 @@ struct CharacterCreate {
   @Builder
   buildTraitSelector() {
     Column() {
-      Text('词条')
-        .fontSize(16)
-        .fontColor($r('app.color.Card_text_color_orange'))
-        .fontWeight(FontWeight.Bold)
-        .margin({ bottom: 10 })
+      Row(){
+        Text('词条')
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_orange'))
+          .fontWeight(FontWeight.Bold)
+          .margin({ bottom: 10 })
+
+        Row(){
+          // 词条折叠/展开下拉按钮（词条超过两行时显示）
+          if (this.needCollapse(this.traitOptions)) {
+            Button(this.traitExpanded ? '收起 ▲' : '展开 ▼')
+              .fontSize(12)
+              .fontColor($r('app.color.Card_text_color_secondary'))
+              .stateEffect(false)
+              .backgroundColor(Color.Transparent)
+              .padding({ bottom: 15, right: 15})
+              .onClick(() => {
+                this.traitExpanded = !this.traitExpanded
+              })
+          }
+        }
+        .position({ x: '100%', y: 0 })
+        .translate({ x: '-100%', y: 0 })
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
 
       Grid() {
-        ForEach(this.traitOptions, (trait: string) => {
+        ForEach(this.visibleOptions(this.traitOptions, this.traitExpanded), (trait: string) => {
           GridItem() {
             Button(trait)
               .width('100%')
               .height(35)
-              .fontSize(11)
+              .fontSize(13)
               .backgroundColor($r('app.color.Card_base_color'))
               .borderColor($r('app.color.Card_border_color'))
               .borderWidth(this.selectedTraits.includes(trait) ? 2 : 0.8)
               .fontColor($r('app.color.Card_text_color_main'))
+              .borderRadius(6)
               .onClick(() => {
                 this.toggleTrait(trait)
                 this.updatePreview()
@@ -257,7 +337,7 @@ struct CharacterCreate {
           }
         })
       }
-      .columnsTemplate('1fr 1fr 1fr 1fr')
+      .columnsTemplate('1fr 1fr 1fr')
       .columnsGap(5)
       .rowsGap(5)
       .width('100%')
@@ -302,6 +382,24 @@ struct CharacterCreate {
     } else {
       this.selectedTraits.push(trait)
     }
+  }
+
+  // 折叠显示时的最大项数（行数 × 列数）
+  private collapsedCount(): number {
+    return this.maxCollapsedRows * this.gridCols
+  }
+
+  // 根据折叠态返回可见选项：内容超过两行时默认只显示前 collapsedCount 项
+  private visibleOptions(options: string[], expanded: boolean): string[] {
+    if (expanded || options.length <= this.collapsedCount()) {
+      return options
+    }
+    return options.slice(0, this.collapsedCount())
+  }
+
+  // 是否需要显示下拉展开按钮（内容超过两行才需要）
+  private needCollapse(options: string[]): boolean {
+    return options.length > this.collapsedCount()
   }
 
   getCharacterPreview(): string {

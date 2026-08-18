@@ -9,6 +9,7 @@ import { CharacterInstance, LustProfile } from '../models/Character'
 import { TameDataManager } from '../managers/TameDataManager'
 import { GameStateManager } from '../models/GameState'
 import { EJAC_COOL_DURATION } from '../configs/GameConfig'
+import { AppExit } from '../utils/AppExit'
 
 import fs from '@ohos.file.fs';
 
@@ -99,6 +100,11 @@ struct GameMain {
     }
 
     this.LoadedData = true;
+  }
+
+  // 拦截系统返回键：弹出退出确认框（返回 true 阻止 pop 页面栈）
+  onBackPress(): boolean {
+    return AppExit.onBackPress(this.getUIContext())
   }
 
   // 性交内循环：指令产生欢愉值 → 累加欢愉条 → 打满则 lustMultiplier+0.1 并归零。

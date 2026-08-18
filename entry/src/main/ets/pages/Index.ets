@@ -1,5 +1,6 @@
 // pages/Index.ets
 import { GameStateManager, GamePhase } from '../models/GameState'
+import { AppExit } from '../utils/AppExit'
 
 @Entry
 @Component
@@ -13,6 +14,11 @@ struct Index {
   @State selectedSpeed: number = 1 // 文本速度
 
   private gameStateManager: GameStateManager = GameStateManager.getInstance()
+
+  // 拦截系统返回键：弹出退出确认框（返回 true 阻止 pop 页面栈）
+  onBackPress(): boolean {
+    return AppExit.onBackPress(this.getUIContext())
+  }
 
   build() {
     Column() {

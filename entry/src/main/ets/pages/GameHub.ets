@@ -10,6 +10,7 @@ import { GameStateManager } from '../models/GameState'
 import { CharacterInstance } from '../models/Character'
 import { PortraitCarousel, PortraitItem } from '../components/gameMainComponents/PortraitCarousel'
 import { display } from '@kit.ArkUI'
+import { AppExit } from '../utils/AppExit'
 
 const TIMES = ['早', '中', '晚']
 
@@ -44,6 +45,11 @@ struct GameHub {
   onPageShow(): void {
     // 从创建页/各玩法页返回时刷新列表，并定位到“当前选中对象”
     this.refreshDateList()
+  }
+
+  // 拦截系统返回键：弹出退出确认框（返回 true 阻止 pop 页面栈）
+  onBackPress(): boolean {
+    return AppExit.onBackPress(this.getUIContext())
   }
 
   private refreshDateList(): void {
@@ -89,6 +95,21 @@ struct GameHub {
     this.createDateObject()
   }
 
+  // 点击中央立绘（约会对象）→ 进入旅客面板
+  private goTravelerPanel(index: number): void {
+    if (index >= this.dateList.length) {
+      return // 点中的是创建槽，不进入
+    }
+    const sel = this.dateList[index]
+    if (!sel) {
+      return
+    }
+    this.gameStateManager.setCurrentCharacter(sel)
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/PlayerPanel', params: { mode: 'traveler' } }).catch((err: Error) => {
+      console.error('[GameHub] 跳转旅客面板失败:', err.message)
+    })
+  }
+
   // ===== 中央立绘区（横向轮盘） =====
   @Builder
   buildSpriteArea() {
@@ -98,7 +119,8 @@ struct GameHub {
         itemWidth: this.portraitWidth,
         curIndex: $carouselIndex,
         onIndexChange: (index: number) => { this.onCarouselIndexChange(index) },
-        onCreateTap: () => { this.onCreateTap() }
+        onCreateTap: () => { this.onCreateTap() },
+        onItemTap: (index: number) => { this.goTravelerPanel(index) }
       })
     }
     .width('100%')
@@ -185,7 +207,7 @@ struct GameHub {
     })
   }
   private goPlayerPanel(): void {
-    this.getUIContext().getRouter().pushUrl({ url: 'pages/PlayerPanel' }).catch((err: Error) => {
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/PlayerPanel', params: { mode: 'player' } }).catch((err: Error) => {
       console.error('[GameHub] 跳转玩家面板失败:', err.message)
     })
   }
@@ -270,6 +292,8 @@ struct GameHub {
     }
     .width('100%')
     .backgroundColor(Color.White)
+    .borderColor($r('app.color.Card_border_color'))
+    .borderWidth({ top: 1 })
   }
 
   build() {
