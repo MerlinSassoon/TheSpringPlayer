@@ -82,8 +82,7 @@
 | 玩家 / 旅客面板 | `pages/PlayerPanel.ets` | 仿个人页风格，展示姓名/三状态条/性格/职业/词条；含编辑词条 + 存档入口与设置栏（仅玩家面板） |
 | 挂载词条 | `pages/TraitMount.ets` | 把已定义词条挂载/卸载到玩家（上限 6），写回 `traits` 与 `lustProfile.traits`，同步存档 |
 | 编辑词条 | `pages/TraitEditor.ets` | 编辑词条的全部分值与维度（亲吻/爱抚/体位 10/身体 20/精力/体位扣体/射精扣体），支持新建词条，运行时写入覆盖层持久 |
-| 存档选择 | `pages/SaveSlotSelect.ets` | 按玩家分组展示进度，展开折叠、载入（设 GameState 进入 Hub）、删除 |
-| 新建进度 | `pages/SaveCreate.ets` | 把当前玩家 + 约会对象列表快照存为一条新进度 |
+| 存档选择/新建 | `pages/SaveSlotSelect.ets` | 读档/存档整合页：底部两按钮切换；固定 3 玩家槽 × 每槽 4 数据档（展开/收起）；读档载入进 Hub，存档可就地编辑备注并覆盖/新建；容量每位玩家 ≤4 档、全玩家 ≤3 |
 | 战斗占位 | `pages/GameBattle.ets` | 「战斗系统（开发中）」占位页 |
 | 休闲占位 | `pages/GameRelax.ets` | 「休闲系统（开发中）」占位页 |
 
@@ -125,7 +124,7 @@
   - `lust_stats.json`：类别倍率 / 体位倍率 / 停止倍率。
   - `scenarios_interaction.json`：场景文本库（约 290 KB，字库最大）。
 - `tools/`：`gen_legal_commands.py` 根据数据文件枚举全部合法指令，输出到 `legal_commands.txt`。
-- `components/gameMainComponents/`：`StatusBar`、`HpBars`、`CurrentCommandArea`、`ScenarioInteractionArea`、`CommandPanel`、`CategoryWheel`、`ConfirmButton`、`PortraitCarousel`。
+- `components/gameMainComponents/`：`StatusBar`、`HpBars`、`CurrentCommandArea`、`ScenarioInteractionArea`、`CommandPanel`、`CategoryWheel`、`PortraitCarousel`。
 
 ---
 
@@ -147,7 +146,7 @@ CommandPanel 拼单
 
 ```
 pages/         @Entry 页面（Index / CharacterCreate / GameHub / GameMain /
-               GameBattle / GameRelax / PlayerPanel / SaveSlotSelect / SaveCreate /
+               GameBattle / GameRelax / PlayerPanel / SaveSlotSelect /
                 TraitMount / TraitEditor）
 components/     复用 UI 组件（gameMainComponents/*）
 managers/       业务逻辑（CharacterManager / CommandSystem / TameDataManager /

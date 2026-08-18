@@ -72,7 +72,7 @@
 
 ```
 pages/            @Entry 的页面（Index / CharacterCreate / GameHub / GameMain /
-                   GameBattle / GameRelax / PlayerPanel / SaveSlotSelect / SaveCreate /
+                   GameBattle / GameRelax / PlayerPanel / SaveSlotSelect /
                    TraitMount / TraitEditor）
 components/       复用 UI 组件（gameMainComponents/*：CommandPanel、StatusBar、HpBars、
                   CategoryWheel、ConfirmButton、CurrentCommandArea、ScenarioInteractionArea、

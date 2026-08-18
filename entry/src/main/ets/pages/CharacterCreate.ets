@@ -487,8 +487,23 @@ struct CharacterCreate {
       } else {
         // 创建玩家：存为玩家，自动建立初始进度存档，进入大厅/Hub
         this.gameStateManager.setPlayer(character)
-        this.createInitialSave(character)
-        this.getUIContext().getRouter().pushUrl({ url: 'pages/GameHub' })
+        // 玩家总数上限拦截：最多 3 名玩家，超限则不建立新档也不进入大厅
+        this.createInitialSave(character).then((ok: boolean) => {
+          if (ok) {
+            this.getUIContext().getRouter().pushUrl({ url: 'pages/GameHub' })
+          } else {
+            this.getUIContext().showAlertDialog({
+              title: '无法创建',
+              message: '最多只能创建 3 名玩家，已达到上限。',
+              autoCancel: true,
+              alignment: DialogAlignment.Center,
+              confirm: {
+                value: '确定',
+                action: () => {}
+              }
+            })
+          }
+        })
       }
     } catch (error) {
       console.error('Character creation failed:', error)
@@ -506,7 +521,8 @@ struct CharacterCreate {
   }
 
   // 创建玩家后自动建立初始进度存档（dateList 初始为空，后续在游戏中逐步追加旅客）
-  private async createInitialSave(player: CharacterInstance): Promise<void> {
+  // @returns true=建档成功；false=被上限拦截（如已达 3 名玩家上限）
+  private async createInitialSave(player: CharacterInstance): Promise<boolean> {
     try {
       const ctx = Runtime.contextOf(this.getUIContext())
       const sm = await SaveManager.getInstance(ctx)
@@ -518,10 +534,12 @@ struct CharacterCreate {
         player,
         dateList: []
       }
-      await sm.saveSlot(slot)
-      console.log(`[存档] 已为玩家 ${player.name} 建立初始进度存档`)
+      const ok = await sm.saveSlot(slot)
+      console.log(`[存档] 为玩家 ${player.name} 建立初始进度存档: ${ok}`)
+      return ok
     } catch (e) {
       console.error('[存档] 创建初始进度失败:', e)
+      return false
     }
   }
 }

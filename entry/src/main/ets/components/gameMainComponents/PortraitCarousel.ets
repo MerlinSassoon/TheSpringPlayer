@@ -151,15 +151,17 @@ export struct PortraitCarousel {
           .borderRadius(10)
           .border({ width: 1, color: '#D9A98E' })
           .objectFit(ImageFit.Cover)
+        // 旅客面板入口迁移到立绘下方的姓名文本上（点击立绘不再进入旅客面板）
+        Text(this.nameOf(rel))
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_main'))
+          .fontWeight(FontWeight.Bold)
+          .margin({ top: 4 })
           .onClick(() => {
             if (rel === 0) {
               this.onItemTap(this.clampIndex())
             }
           })
-        Text(this.nameOf(rel))
-          .fontSize(16)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .margin({ top: 4 })
       }
       .width(this.itemWidth)
       .height(this.itemHeight())

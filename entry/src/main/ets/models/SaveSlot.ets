@@ -9,7 +9,7 @@ import { CharacterInstance } from './Character'
 
 export interface SaveSlot {
   slotId: string
-  playerName: string // 所属玩家名（存档选择界面的分组标题用）
+  playerName: string // 归属玩家名（存档选择界面的分组/展示用）
   createdAt: number
   updatedAt: number
   note?: string // 备注（可选），存档选择时显示

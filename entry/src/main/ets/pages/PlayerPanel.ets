@@ -373,7 +373,7 @@ struct PlayerPanel {
       .borderColor($r('app.color.Card_border_color'))
       .borderWidth({ top: 1 })
       .onClick(() => {
-        this.getUIContext().getRouter().pushUrl({ url: 'pages/SaveCreate' })
+        this.getUIContext().getRouter().pushUrl({ url: 'pages/SaveSlotSelect', params: { mode: 'save' } })
           .catch((err: Error) => {
             console.error('[PlayerPanel] 跳转新建进度失败:', err.message)
           })

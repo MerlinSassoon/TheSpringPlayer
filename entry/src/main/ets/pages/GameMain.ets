@@ -161,7 +161,8 @@ struct GameMain {
 
   // 体力耗尽：提示并返回 Hub
   private checkStaminaExit(): void {
-    AlertDialog.show({
+    // getUIContext().showAlertDialog 替代已废弃的 AlertDialog.show（API 18 起废弃）
+    this.getUIContext().showAlertDialog({
       title: '体力耗尽',
       message: '约会对象的体力已耗尽，本次性交结束。',
       autoCancel: false,
@@ -175,9 +176,25 @@ struct GameMain {
     })
   }
 
-  // 中断性交场景、返回 Hub 页面（由 ScenarioInteractionArea 的「中止」按钮触发）
+  // 中断性交场景、返回 Hub 页面（由 ScenarioInteractionArea 的「离开」按钮触发）
   private returnToHub(): void {
-    this.getUIContext().getRouter().back()
+    // 离开前二次确认，避免误触中断性交场景
+    this.getUIContext().showAlertDialog({
+      title: '离开',
+      message: '是否离开本次场景并返回大厅？',
+      autoCancel: true,
+      alignment: DialogAlignment.Center,
+      primaryButton: {
+        value: '取消',
+        action: () => {}
+      },
+      secondaryButton: {
+        value: '确定离开',
+        action: () => {
+          this.getUIContext().getRouter().back()
+        }
+      }
+    })
   }
 
   build() {
