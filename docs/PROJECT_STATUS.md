@@ -71,17 +71,34 @@
 ## 2. 当前架构分层
 
 ```
-pages/            @Entry 的页面（Index / CharacterCreate / GameHub / GameMain / 四个玩法占位页）
+pages/            @Entry 的页面（Index / CharacterCreate / GameHub / GameMain /
+                   GameBattle / GameRelax / PlayerPanel / SaveSlotSelect / SaveCreate /
+                   TraitMount / TraitEditor）
 components/       复用 UI 组件（gameMainComponents/*：CommandPanel、StatusBar、HpBars、
                   CategoryWheel、ConfirmButton、CurrentCommandArea、ScenarioInteractionArea、
                   PortraitCarousel）
 managers/         业务逻辑（单例 Manager）
-                  ├─ CharacterManager   —— 人物模板/创建/副本/升级
-                  ├─ TameDataManager    —— 数据加载门面，组合 CommandSystem
-                  ├─ CommandSystem      —— 指令+数值引擎
-                  └─ BattleEngine       —— 纯结算引擎（无 UI/无状态）
-models/           领域模型（Character、GameState）
-configs/          数值配置集中处（GameConfig）
+                  ├─ CharacterManager       —— 人物模板/创建/深拷贝/升级
+                   ├─ CommandSystem          —— 指令+数值引擎
+                   ├─ TameDataManager        —— 指令/数值门面，组合 CommandSystem
+                   ├─ GameDataLoader         —— 数据加载（rawfile → CommandSystemContext）
+                   ├─ BattleEngine           —— 纯结算引擎（无 UI/无状态）
+                   ├─ SaveManager            —— 存档读/写/删
+                   ├─ GameStateManager       —— 会话状态管理
+                   ├─ TraitResolver          —— 词条聚合/清理（纯函数）
+                   └─ TraitDefinitionManager —— 词条定义覆盖管理
+                  ├─ CommandSystem          —— 指令+数值引擎
+                   ├─ TameDataManager        —— 指令/数值门面，组合 CommandSystem
+                   ├─ GameDataLoader         —— 数据加载（rawfile → CommandSystemContext）
+                  ├─ CommandSystem
+                  ├─ BattleEngine           —— 纯结算引擎（无 UI/无状态）
+                   ├─ SaveManager            —— 存档读/写/删
+                   ├─ GameStateManager       —— 会话状态管理
+                   ├─ TraitResolver          —— 词条聚合/清理（纯函数）
+                   └─ TraitDefinitionManager —— 词条定义覆盖管理
+models/           领域模型纯类型（Character、GameState、SaveSlot）
+configs/          纯数值/定义常量（GameConfig、TraitConfig）
+utils/            跨层通用工具（DataStore、NovelExporter、Runtime、AppExit）
 resources/        资源与配置数据（rawfile JSON、media 立绘、element）
 ```
 

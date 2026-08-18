@@ -1,14 +1,13 @@
 // pages/GameMain.ets
+// 约会主界面：专注「编排」——拿 session 快照 → 刷 @State → 展示 UI。
+// 双主体结算 / 冷却 / 射精等业务逻辑已抽离到 managers/DateSessionManager.ets。
+// CommandPanel 不再直接依赖 TameDataManager，所有数据经本页注入、操作经回调上抛。
 import { StatusBar } from '../components/gameMainComponents/StatusBar'
 import { ScenarioInteractionArea } from '../components/gameMainComponents/ScenarioInteractionArea'
 import { CommandPanel } from '../components/gameMainComponents/CommandPanel'
+import { DateSessionManager, DateSessionSnapshot } from '../managers/DateSessionManager'
 import { CharacterManager } from '../managers/CharacterManager'
-import { BattleEngine } from '../managers/BattleEngine'
-import { CharacterInstance, LustProfile } from '../models/Character'
-import { TameDataManager } from '../managers/TameDataManager'
-import { GameStateManager } from '../managers/GameStateManager'
-import { EJAC_COOL_DURATION } from '../configs/GameConfig'
-import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
+import { CharacterInstance } from '../models/Character'
 import { AppExit } from '../utils/AppExit'
 import { Runtime } from '../utils/Runtime'
 import { NovelExporter } from '../utils/NovelExporter'
@@ -16,28 +15,28 @@ import { NovelExporter } from '../utils/NovelExporter'
 @Entry
 @Component
 struct GameMain {
-  @State character: CharacterInstance | undefined = undefined
+  // ===== 会话管理层（方案A：业务编排收敛到 Manager） =====
+  private session: DateSessionManager | null = null
   private characterManager: CharacterManager = CharacterManager.getInstance()
-  private tameDataManager: TameDataManager | null = null
   private hostContext?: Context
-  private lastCommand: string = ''
 
   @State textList: string[] = [];
   @State textParagraph: string = ''
   @State commandText: string = ''
   @State LoadedData: boolean = false;
 
-  // 人物三状态条（@State 驱动 StatusBar 实时刷新）
+  // ===== UI 状态（仅展示用途，由 session 快照刷新） =====
+  // 约会对象
+  @State character: CharacterInstance | undefined = undefined
   @State pleasureBar: number = 0
   @State pleasureBarCap: number = 100
   @State lustMultiplier: number = 0
-  // 精力 / 体力（体力随体位指令/射精扣除）
   @State energy: number = 0
   @State energyCap: number = 10
   @State stamina: number = 100
   @State staminaCap: number = 100
   @State ejacCools: number = 0
-  // 玩家三状态条（玩家数据独立于约会对象，各自 LustProfile）
+  // 玩家
   @State playerRef: CharacterInstance | undefined = undefined
   @State playerPleasureBar: number = 0
   @State playerPleasureBarCap: number = 100
@@ -47,71 +46,37 @@ struct GameMain {
   @State playerStamina: number = 100
   @State playerStaminaCap: number = 100
 
+  // ===== CommandPanel 数据注入（从 session/数据门面获取一次后注入组件） =====
+  @State categoryList: string[] = []
+  @State categoryParts: string[][] = []
+  @State optionPartsData: Record<string, Record<string, string[]>[]> = {}
+
   async aboutToAppear() {
     this.hostContext = Runtime.contextOf(this.getUIContext())
-    if (this.hostContext) {
-      this.tameDataManager = await TameDataManager.getInstance(this.hostContext as Context)
-      // 每局开始重置指令状态，避免跨页面残留
-      this.tameDataManager.resetCommandState()
-    }
     const params = this.getUIContext().getRouter().getParams() as Record<string, string>
     console.log('[GameMain] 路由参数原始值:', JSON.stringify(params))
-    const gsm = GameStateManager.getInstance()
-    let src: CharacterInstance | undefined = undefined
-    if (params && params['characterId']) {
-      // 查找回退链（内存表 → 当前约会对象 → dateList）收敛到 GameStateManager
-      src = gsm.resolveDateCharacter(params['characterId'],
+
+    if (this.hostContext) {
+      const characterId = params && params['characterId'] ? params['characterId'] : ''
+      // 方案A：由 DateSessionManager 统一完成初始化与双主体业务编排
+      this.session = await DateSessionManager.create(
+        this.hostContext as Context,
+        characterId,
         (id: string) => this.characterManager.getCharacter(id)
       )
-      console.log('[GameMain] 角色实例获取结果:', src ? `成功，角色名: ${src.name}` : '失败，未找到角色')
-    } else {
-      // 无参数：尝试用当前选中约会对象；否则警告并兜底
-      src = gsm.getState().currentCharacter ?? undefined
-      if (!src) {
-        console.warn('[GameMain] 未获取到有效的characterId参数，且无当前约会对象')
-      }
-    }
 
-    if (!src) {
-      // 创建默认角色
-      src = this.characterManager.createCharacter('scholar_001')
-    }
+      // 从 session 取角色引用（用于 UI 展示）
+      this.character = this.session.getPartner()
+      this.playerRef = this.session.getPlayer()
 
-    // 封闭局内状态：复制一份“局内工作副本”，局内结算写副本，离开即丢弃，不影响主角对象
-    this.character = this.characterManager.cloneCharacter(src)
+      // 注入 CommandPanel 所需数据（方案C：数据由父级注入，组件不直接 getInstance）
+      const tdm = this.session.getTameDataManager()
+      this.categoryList = tdm.getCategoryList()
+      this.categoryParts = tdm.getCategoryParts()
+      this.optionPartsData = tdm.getOptionPartsData()
 
-    // 玩家：取全局玩家数据（若无则创建默认玩家），复制局内副本
-    const pSrc = gsm.getPlayer()
-    this.playerRef = pSrc ? this.characterManager.cloneCharacter(pSrc) : this.characterManager.createCharacter('scholar_001')
-    if (this.playerRef) {
-      this.playerPleasureBar = this.playerRef.lustProfile.pleasureBar
-      this.playerPleasureBarCap = this.playerRef.lustProfile.pleasureBarCap
-      this.playerLustMultiplier = this.playerRef.lustProfile.lustMultiplier
-      this.playerEnergy = this.playerRef.vitals.energy
-      this.playerEnergyCap = this.playerRef.vitals.energyCap
-      this.playerStamina = this.playerRef.vitals.stamina
-      this.playerStaminaCap = this.playerRef.vitals.staminaCap
-    }
-
-    // 载入词条定义（默认+运行时覆盖），保证结算时按当前定义解析词条数值
-    try {
-      const ctx = Runtime.contextOf(this.getUIContext())
-      await TraitDefinitionManager.getInstance(ctx)
-    } catch (e) {
-      console.error('[GameMain] 初始化词条定义失败:', e)
-    }
-
-    // 初始化三状态条
-    if (this.character) {
-      const lp = this.character.lustProfile
-      this.pleasureBar = lp.pleasureBar
-      this.pleasureBarCap = lp.pleasureBarCap
-      this.lustMultiplier = lp.lustMultiplier
-      this.energy = this.character.vitals.energy
-      this.energyCap = this.character.vitals.energyCap
-      this.stamina = this.character.vitals.stamina
-      this.staminaCap = this.character.vitals.staminaCap
-      this.ejacCools = this.character.ejacCools
+      // 用 session 快照刷新全部状态条
+      this.applySnapshot(this.session.getSnapshot())
     }
 
     this.LoadedData = true;
@@ -122,176 +87,90 @@ struct GameMain {
     return AppExit.onBackPress(this.getUIContext())
   }
 
-  // 性交内循环：指令产生欢愉值 → 累加欢愉条 → 打满则 lustMultiplier+0.1 并归零。
-  // 仅触碰 pleasureBar / lustMultiplier；情欲专精(lustLevel)为全局属性，不受此循环影响。
-  handleLustGain(gain: number): void {
-    if (!this.character || gain <= 0) {
+  // ===== 方案A：统一通过 DateSessionManager 执行指令与结算 =====
+
+  /**
+   * 面板确认指令后的统一入口：
+   * 由 session.executeCommand 完成双主体结算，再用快照刷新 UI。
+   */
+  private handleCommandExecute(categoryIndex: number, categoryItem: string, optionParts: string): void {
+    if (!this.session) {
       return
     }
-    const lp = this.character.lustProfile
-    const before = this.pleasureBar
-    const r = BattleEngine.settleLustBar(this.pleasureBar, lp.pleasureBarCap, this.lustMultiplier, gain)
-    this.pleasureBar = r.bar
-    this.lustMultiplier = r.multiplier
-    // 同步回角色（lustProfile 与 vitals 保持一致）
-    lp.pleasureBar = r.bar
-    lp.lustMultiplier = r.multiplier
-    this.character.vitals.pleasureBar = r.bar
-    this.character.vitals.pleasureBarCap = lp.pleasureBarCap
-    console.log(`[约会对象] 欢愉结算：before=${before}, +本次=${gain.toFixed(4)}, 打满次数=${r.timesFilled}, after欢愉条=${r.bar.toFixed(2)}/${lp.pleasureBarCap}, 欢愉倍率=${r.multiplier.toFixed(2)}`)
-  }
+    // 通过 TameDataManager/CommandSystem 生成指令
+    const tdm = this.session.getTameDataManager()
+    tdm.getCurrentCommand(categoryIndex, categoryItem, optionParts)
+    const cmd = tdm.instantCommand
 
-  // 精力值结算：每次指令累加精力值（上限 energyCap）。打满→射精：额外扣体力、精力归零、进入体位冷却
-  handleEnergyGain(gain: number): void {
-    if (!this.character || gain <= 0) {
-      return
-    }
-    const r = BattleEngine.settleEnergy(this.energy, this.energyCap, gain, true)
-    this.energy = r.energy
-    this.character.vitals.energy = r.energy
-    if (r.ejac) {
-      this.handleEjac()
-    }
-    console.log(`[精力] 精力值 +${gain} → ${r.energy}/${this.energyCap}`)
-  }
+    // 执行双主体结算（业务逻辑在 DateSessionManager 内）
+    const snapshot = this.session.executeCommand(cmd)
 
-  // 构造当前结算用的 LustProfile 快照（以 GameMain 的最新 lustMultiplier 为准）
-  private effProfile(): LustProfile {
-    const lp = this.character ? this.character.lustProfile : undefined
-    return BattleEngine.buildProfile(lp, { lustMultiplier: this.lustMultiplier })
-  }
+    // 用快照刷新 UI
+    this.applySnapshot(snapshot)
 
-  // 玩家 LustProfile 快照（玩家独立数据）
-  private playerEffProfile(): LustProfile {
-    const p = this.playerRef ? this.playerRef.lustProfile : undefined
-    return BattleEngine.buildProfile(p, { lustMultiplier: this.playerLustMultiplier })
-  }
-
-  // 玩家性交内循环（欢愉条打满 → 玩家乘区+0.1）
-  handlePlayerLustGain(gain: number): void {
-    if (!this.playerRef || gain <= 0) {
-      return
-    }
-    const lp = this.playerRef.lustProfile
-    const before = this.playerPleasureBar
-    const r = BattleEngine.settleLustBar(this.playerPleasureBar, lp.pleasureBarCap, this.playerLustMultiplier, gain)
-    this.playerPleasureBar = r.bar
-    this.playerLustMultiplier = r.multiplier
-    lp.pleasureBar = r.bar
-    this.playerRef.vitals.pleasureBar = r.bar
-    console.log(`[玩家] 欢愉结算：before=${before}, +本次=${gain.toFixed(4)}, 打满次数=${r.timesFilled}, after欢愉条=${r.bar.toFixed(2)}/${lp.pleasureBarCap}, 玩家倍率=${r.multiplier.toFixed(2)}`)
-  }
-
-  // 玩家精力累计（封顶到 energyCap，不射精）
-  handlePlayerEnergyGain(gain: number): void {
-    if (!this.playerRef || gain <= 0) {
-      return
-    }
-    const r = BattleEngine.settleEnergy(this.playerEnergy, this.playerEnergyCap, gain, false)
-    this.playerEnergy = r.energy
-    this.playerRef.vitals.energy = r.energy
-    console.log(`[玩家] 精力 +${gain} → ${r.energy}/${this.playerEnergyCap}`)
-  }
-
-  // 玩家体力扣除（体位扣体 + 射精扣体；方法与约会对象一致，用玩家数据）
-  private handlePlayerStaminaDeduct(cost: number, label: string): void {
-    if (!this.playerRef) {
-      return
-    }
-    const r = BattleEngine.settleStamina(this.playerStamina, cost)
-    this.playerStamina = r.stamina
-    this.playerRef.vitals.stamina = r.stamina
-    console.log(`[玩家] 体力 ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.playerStaminaCap}`)
-  }
-
-  // 每次指令统一结算：体位扣体力、冷却递减、体力耗尽退出
-  private handleStatsSettle(cmd: string): void {
-    if (!this.character || !this.tameDataManager) {
-      return
-    }
-    this.lastCommand = cmd
-    const isPosture = this.tameDataManager.isPostureCommand(cmd)
-    // 记录指令开始时的冷却（决定本次体位是否被允许）
-    const wasPostureAllowed = this.character.ejacCools <= 0
-    // 冷却递减（每确认一条指令减 1）
-    this.character.ejacCools = BattleEngine.settleCooldown(this.character.ejacCools)
-    this.ejacCools = this.character.ejacCools
-    // 体位指令扣体力（非冷却期才扣除；冷却期体位已被 UI 置灰，这里是防御）
-    if (isPosture && wasPostureAllowed) {
-      const cost = this.tameDataManager.calculateStaminaCostByPosture(cmd, this.effProfile())
-      this.handleStaminaDeduct(cost, '体位')
-      // 玩家体力同扣（用玩家数据）
-      const pCost = this.tameDataManager.calculateStaminaCostByPosture(cmd, this.playerEffProfile())
-      this.handlePlayerStaminaDeduct(pCost, '体位')
-    }
-    this.checkStaminaExit()
-  }
-
-  // 面板确认一条指令后的统一结算（原散在 CommandPanel 的逻辑上移至此）：
-  // 体力/冷却 → 约会对象欢愉/精力 → 玩家欢愉/精力
-  private handleCommandExecute(cmd: string): void {
-    this.handleStatsSettle(cmd)
-    // 约会对象数值
-    if (this.tameDataManager && this.character) {
-      const effProfile = this.effProfile()
-      const lustGain: number = this.tameDataManager.calculateLustValueFor('partner', cmd, effProfile)
-      this.handleLustGain(lustGain)
-      const energyGain: number = this.tameDataManager.calculateEnergyValueFor('partner', cmd, effProfile)
-      this.handleEnergyGain(energyGain)
-    }
-    // 玩家数值（playerEffProfile 恒构建快照；无玩家时 handler 内部 no-op）
-    if (this.tameDataManager) {
-      const pEff = this.playerEffProfile()
-      const pLust = this.tameDataManager.calculateLustValueFor('player', cmd, pEff)
-      this.handlePlayerLustGain(pLust)
-      const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', cmd, pEff)
-      this.handlePlayerEnergyGain(pEnergy)
+    // 体力耗尽检查（由页面做 UI 提示）
+    if (snapshot.staminaExhausted) {
+      this.checkStaminaExit()
     }
   }
 
-  // 射精：额外扣体力 + 进入 5 条体位冷却
-  private handleEjac(): void {
-    if (!this.character || !this.tameDataManager) {
-      return
+  /**
+   * 供 CommandPanel 查询某选项是否可派生（方案C：回调上抛，组件不直接依赖 Manager）
+   */
+  private handleCanDerive(categoryIndex: number, categoryItem: string, optionParts: string): boolean {
+    if (!this.session) {
+      return true
     }
-    const cost = this.tameDataManager.calculateEjacStaminaCostFor('partner', this.lastCommand || '', this.effProfile())
-    this.handleStaminaDeduct(cost, '射精')
-    // 玩家体力同扣（用玩家数据）
-    const pCost = this.tameDataManager.calculateEjacStaminaCostFor('player', this.lastCommand || '', this.playerEffProfile())
-    this.handlePlayerStaminaDeduct(pCost, '射精')
-    this.character.ejacCools = EJAC_COOL_DURATION
-    this.ejacCools = EJAC_COOL_DURATION
-    console.log(`[射精] 触发！额外扣除体力 → 进入 ${EJAC_COOL_DURATION} 条体位冷却`)
-    this.checkStaminaExit()
+    return this.session.getTameDataManager().canDerive(categoryIndex, categoryItem, optionParts)
   }
 
-  // 扣除体力（封底到 0）
-  private handleStaminaDeduct(cost: number, label: string): void {
-    if (!this.character) {
-      return
+  /**
+   * 供 CommandPanel 生成指令文本预览（方案C：回调上抛）
+   */
+  private handleOrganizeLanguage(categoryIndex: number, characterName: string): string {
+    if (!this.session) {
+      return ''
     }
-    const r = BattleEngine.settleStamina(this.stamina, cost)
-    this.stamina = r.stamina
-    this.character.vitals.stamina = r.stamina
-    console.log(`[体力] ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.staminaCap}`)
+    return this.session.getTameDataManager().organizeLanguage(categoryIndex, characterName)
+  }
+
+  /**
+   * 应用 DateSessionManager 快照到 @State（UI 刷新单一入口）
+   */
+  private applySnapshot(s: DateSessionSnapshot): void {
+    // 约会对象
+    this.pleasureBar = s.partnerPleasureBar
+    this.pleasureBarCap = s.partnerPleasureBarCap
+    this.lustMultiplier = s.partnerLustMultiplier
+    this.energy = s.partnerEnergy
+    this.energyCap = s.partnerEnergyCap
+    this.stamina = s.partnerStamina
+    this.staminaCap = s.partnerStaminaCap
+    this.ejacCools = s.partnerEjacCools
+    // 玩家
+    this.playerPleasureBar = s.playerPleasureBar
+    this.playerPleasureBarCap = s.playerPleasureBarCap
+    this.playerLustMultiplier = s.playerLustMultiplier
+    this.playerEnergy = s.playerEnergy
+    this.playerEnergyCap = s.playerEnergyCap
+    this.playerStamina = s.playerStamina
+    this.playerStaminaCap = s.playerStaminaCap
   }
 
   // 体力耗尽：提示并返回 Hub
   private checkStaminaExit(): void {
-    if (this.character && this.stamina <= 0) {
-      AlertDialog.show({
-        title: '体力耗尽',
-        message: '约会对象的体力已耗尽，本次性交结束。',
-        autoCancel: false,
-        alignment: DialogAlignment.Center,
-        confirm: {
-          value: '返回大厅',
-          action: () => {
-            this.getUIContext().getRouter().back()
-          }
+    AlertDialog.show({
+      title: '体力耗尽',
+      message: '约会对象的体力已耗尽，本次性交结束。',
+      autoCancel: false,
+      alignment: DialogAlignment.Center,
+      confirm: {
+        value: '返回大厅',
+        action: () => {
+          this.getUIContext().getRouter().back()
         }
-      })
-    }
+      }
+    })
   }
 
   build() {
@@ -330,6 +209,9 @@ struct GameMain {
         CommandPanel({
           character: this.character,
           ejacCools: this.ejacCools,
+            categoryList: this.categoryList,
+            categoryParts: this.categoryParts,
+            optionPartsData: this.optionPartsData,
           onConfirm: (textParagraph) => {
             this.textParagraph = textParagraph
             this.textList.push(textParagraph)
@@ -343,7 +225,15 @@ struct GameMain {
             }
           },
           onChange: (commandText) => { this.commandText = commandText },
-          onExecuteCommand: (cmd) => { this.handleCommandExecute(cmd) }
+          onExecuteCommand: (categoryIndex, categoryItem, optionParts) => {
+              this.handleCommandExecute(categoryIndex, categoryItem, optionParts)
+            },
+            onCanDerive: (categoryIndex, categoryItem, optionParts) => {
+              return this.handleCanDerive(categoryIndex, categoryItem, optionParts)
+            },
+            onOrganizeLanguage: (categoryIndex, characterName) => {
+              return this.handleOrganizeLanguage(categoryIndex, characterName)
+            }
         })
       }
       .width('100%')

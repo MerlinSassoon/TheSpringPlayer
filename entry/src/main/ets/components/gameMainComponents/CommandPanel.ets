@@ -1,64 +1,51 @@
 import { CategoryWheel } from './CategoryWheel';
 import { ConfirmButton } from './ConfirmButton';
-import { TameDataManager } from '../../managers/TameDataManager';
 import { CharacterInstance } from '../../models/Character';
-import { Runtime } from '../../utils/Runtime';
 
 // 纯 UI 指令输入组件：负责「拼单 + 派生校验 + 置灰 + 文本预览」。
-// 不执行任何数值结算：确认后仅上报「已解析指令串」给父级(GameMain)，
-// 由父级统一做体力/射精/冷却与双主体数值结算（恢复组件纯展示/输入边界）。
+// 不依赖任何 Manager/业务单例，所有数据经 props 注入、所有操作经回调上抛，
+// 符合 ARCHITECTURE.md「组件不依赖 managers」分层铁律。
 @Component
 export struct CommandPanel {
   @Prop character: CharacterInstance | undefined;
   @Prop ejacCools: number = 0;
-  onConfirm: (textParagraph: string) => void = () => {};
+
+  // ===== 数据注入（由父级 GameMain 提供，组件不直接 getInstance） =====
+  @Prop categoryList: string[] = [];
+  @Prop categoryParts: string[][] = [];
+  @Prop optionPartsData: Record<string, Record<string, string[]>[]> = {};
+
+  // ===== 回调上抛（由父级 GameMain 实现） =====
+  onExecuteCommand: (categoryIndex: number, categoryItem: string, optionParts: string) => void = () => {};
+  onCanDerive: (categoryIndex: number, categoryItem: string, optionParts: string) => boolean = () => true;
+  onOrganizeLanguage: (categoryIndex: number, characterName: string) => string = () => '';
   onChange: (commandText: string) => void = () => {};
-  // 确认时把「已解析指令串(instantCommand)」上报父级做结算
-  onExecuteCommand: (cmd: string) => void = () => {};
+  onConfirm: (textParagraph: string) => void = () => {};
 
   @State currentCategoryIndex: number = 0;
   @State selectedCategoryItem: string = '面庞';
   @State selectedOptionParts: string = '';
-  @State categoryList: string[] = [];
-  @State categoryParts: string[][] = [];
-  @State optionPartsData: Record<string, Record<string, string[]>[]> = {};
   @State enabledMap: Record<string, boolean> = {}; // 各选项当前是否可派生（用于置灰）
-  private tameDataManager: TameDataManager | null = null
 
-  // 确认：构建指令 → 上报父级结算 → 刷新置灰 → 生成文本预览
-  onConfirmCommand() {
-    this.tameDataManager?.getCurrentCommand(this.currentCategoryIndex, this.selectedCategoryItem, this.selectedOptionParts)
-    // 通知父级本次确认的指令（父级据此做体力/射精/冷却与双主体数值结算）
-    if (this.tameDataManager) {
-      this.onExecuteCommand(this.tameDataManager.instantCommand)
-    }
+  // 确认：通过回调上抛指令执行 → 刷新置灰 → 生成文本预览
+  onConfirmCommand(): string {
+    // 通知父级执行指令（体力/射精/冷却与双主体数值结算由父级统一处理）
+    this.onExecuteCommand(this.currentCategoryIndex, this.selectedCategoryItem, this.selectedOptionParts)
     // 指令已变更，刷新可派生置灰状态
     this.refreshEnabled()
     // 生成文本预览并交由父级展示
-    return this.tameDataManager?.organizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
+    return this.onOrganizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
   }
 
-  onChangeCommand(){
+  onChangeCommand(): string {
     return `${this.categoryList[this.currentCategoryIndex]} ${['主动', '被动', '停止'].includes(this.selectedCategoryItem) ? this.selectedCategoryItem : ''} ${this.selectedOptionParts}`
   }
 
-  async aboutToAppear(): Promise<void> {
+  aboutToAppear(): void {
     console.log(`[CommandPanel] 1. 进入 aboutToAppear，时间: ${Date.now()}`);
-
-    const startTime = Date.now();
-    this.tameDataManager = await TameDataManager.getInstance(
-      Runtime.contextOf(this.getUIContext())
-    );
-    const endTime = Date.now();
-    console.log(`[CommandPanel] 2. getInstance 返回，耗时: ${endTime - startTime}ms`);
-
-    this.categoryParts = this.tameDataManager.getCategoryParts();
-    this.optionPartsData = this.tameDataManager.getOptionPartsData();
-    this.categoryList = this.tameDataManager.getCategoryList();
-
     // 初始化界面文本
     this.selectedOptionParts = this.getDefaultOptionPart();
-    const textParagraph: string = this.tameDataManager?.organizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
+    const textParagraph: string = this.onOrganizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
     const commandText: string = `${this.categoryList[this.currentCategoryIndex]} ${['主动', '被动', '停止'].includes(this.selectedCategoryItem) ? this.selectedCategoryItem : ''} ${this.selectedOptionParts}`
     this.onConfirm(textParagraph)
     this.onChange(commandText)
@@ -166,10 +153,9 @@ export struct CommandPanel {
 
   private getCurrentOptions(): string[] {
     // 亲吻/爱抚/操干类别均以 option_parts[''](全部位表/动作表) 作为候选来源，
-    // 各部位在当前体位下是否可达(可派生)由 canDerive 置灰判断。
-    // 若空键缺失则回退到当前体位键。
+    // 各部位在当前体位下是否可达(可派生)由回调 onCanDerive 置灰判断。
     const allTable = this.optionPartsData[''];
-    const partsData = allTable ? allTable : this.optionPartsData[this.tameDataManager?.sustainCommand ?? ''];
+    const partsData = allTable ? allTable : this.optionPartsData[''];
     if (!partsData) {
       return [];
     }
@@ -183,7 +169,7 @@ export struct CommandPanel {
 
   private getDefaultOptionPart(): string {
     const allTable = this.optionPartsData[''];
-    const partsData = allTable ? allTable : this.optionPartsData[this.tameDataManager?.sustainCommand ?? ''];
+    const partsData = allTable ? allTable : this.optionPartsData[''];
     if (partsData && partsData[this.currentCategoryIndex]) {
       const categoryData = partsData[this.currentCategoryIndex];
       const options = categoryData[this.selectedCategoryItem];
@@ -205,9 +191,7 @@ export struct CommandPanel {
     if (this.ejacCools > 0 && this.categoryList[this.currentCategoryIndex] === '操干') {
       return false;
     }
-    return this.tameDataManager
-      ? this.tameDataManager.canDerive(this.currentCategoryIndex, this.selectedCategoryItem, part)
-      : true;
+    return this.onCanDerive(this.currentCategoryIndex, this.selectedCategoryItem, part);
   }
 
   // 重新计算当前选项集的可派生性并写入 @State enabledMap（驱动按钮置灰即时刷新）

@@ -16,11 +16,11 @@
 | **世界观** | 玩家为「弦之弹奏者」，约会对象为被捕获的「异界旅客」，通过大厅横滑轮盘管理与进行约会 |
 | **开发原则** | 小步、可构建、行为可控；每一项推进都是「让占位系统变成真实逻辑」，而非仅调整占位数值 |
 
-所有占位魔法数值及归属辨析见 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)。
+所有占位魔法数值及归属辨析见 [`docs/PROJECT_STATUS.md`](PROJECT_STATUS.md)。
 
 ---
 
-## 二、当前进度快照（版本 `20260816.1.017`）
+## 二、当前进度快照（版本 `20260816.1.021`）
 
 ### 2.1 已实现的真实机制
 
@@ -91,26 +91,33 @@
 
 | 模块 | 职责 |
 |---|---|
-| `CharacterManager` | 人物模板注册、创建实例、局内工作副本深拷贝、情欲专精升级、三状态条更新 |
+| `CharacterManager` | 人物模板注册、创建实例、深拷贝（局内副本/存档快照）、情欲专精升级、三状态条更新 |
 | `CommandSystem` | 指令 + 数值合一的引擎：词集构建、派生状态机、文本生成、双主体数值公式 |
-| `TameDataManager` | 数据加载门面：读取 rawfile JSON，组合 `CommandSystem`，对上层暴露统一接口 |
+| `GameDataLoader` | 游戏数据加载器：从 rawfile 读取/解析 JSON，组装 `CommandSystemContext` |
+| `TameDataManager` | 指令/数值门面：持有 `CommandSystem`，向上层暴露统一接口（数据加载已分离到 `GameDataLoader`） |
 | `BattleEngine` | 纯结算引擎：欢愉 / 精力 / 体力 / 冷却 / 快照构造，无 UI、无状态 |
+| `DateSessionManager` | 约会会话管理器：持有双主体工作副本，统一 `executeCommand` 结算编排，暴露状态快照 |
 | `SaveManager` | 存档读 / 写 / 删（Preferences + JSON）；`getInstance(context)` 惰性初始化 |
-| `GameStateManager`（在 `models/GameState.ets`） | 全局状态：player / currentCharacter / dateList / gamePhase |
+| `GameStateManager` | 会话状态管理（单例）：维护 player / currentCharacter / dateList / gamePhase；与 `models/GameState` 纯类型分离 |
+| `TraitResolver` | 词条领域业务（纯函数）：`sumTraits` / `sumTraitsDetailed` 聚合、`cleanTraits` / `cleanCharacterTraits` 清理 |
+| `TraitDefinitionManager` | 词条定义覆盖管理（单例）：用户运行时编辑/新建的词条持久化 + 合并工作注册表 |
 
 ### 3.3 领域模型（`models/`）
 
 | 模块 | 内容 |
 |---|---|
-| `Character.ets` | `CharacterTemplate` / `CharacterInstance` / `LustProfile` / `BodySensitivity` / `VitalStats`（欢愉/精力/体力） |
-| `GameState.ets` | `GameState` 接口 + `GamePhase` 枚举 + `GameStateManager`；预留 `DifficultyLevel` / `TextSpeed` 枚举 |
+| `Character.ets` | `CharacterTemplate` / `CharacterInstance` / `LustProfile` / `BodySensitivity` / `VitalStats` / `TraitGains` / `TraitSource`（欢愉/精力/体力） |
+| `GameState.ets` | 纯类型：`GameState` 接口 + `GamePhase` 枚举；预留 `DifficultyLevel` / `TextSpeed` 枚举（不承载可执行状态逻辑） |
 | `SaveSlot.ets` | 进度存档模型 + 预留 `TimeSaveData` / `BuffSaveData` |
 
 ### 3.4 配置与资源
 
-- `configs/GameConfig.ets`：集中数值配置（射精冷却、专精基础值、默认三状态条上限、20 部位默认敏感度、词条上限与默认兜底等）。
-- `configs/TraitConfig.ets`：词条系统定义层 —— `TraitDef` schema、默认词条定义表（静态基线）、工作注册表、`sumTraits` 聚合、10 体位名 / 20 部位名常量。
-- `managers/TraitDefinitionManager.ets`：词条定义覆盖层 —— 用户运行时「编辑/新建」的词条持久化到 Preferences，启动/进入时合并进工作注册表，覆盖默认定义。
+- `configs/GameConfig.ets`：集中数值配置（射精冷却、专精基础值、默认三状态条上限、20 部位默认敏感度、词条上限等）。
+- `configs/TraitConfig.ets`：词条系统「纯数据层」—— `TraitDef` schema、默认词条定义表（静态基线）、工作注册表、10 体位名 / 20 部位名常量；聚合与清理业务已迁至 `managers/TraitResolver.ets`，本文件保持零 import 纯数据叶节点。
+- `utils/DataStore.ets`：通用轻量持久化辅助（封装 HarmonyOS Preferences），`SaveManager` / `TraitDefinitionManager` 共享底座。
+- `utils/NovelExporter.ets`：对局文本导出工具（写文件副作用抽离）。
+- `utils/Runtime.ets`：运行时环境工具（统一「UI 上下文 → 宿主 Context」获取）。
+- `utils/AppExit.ets`：系统返回键拦截 + 退出确认。
 - `resources/rawfile/`：游戏数据 JSON
   - `option_parts.json`：各体位下亲吻层 / 爱抚层目标词集（最大，约 9.7 KB）。
   - `reachability.json`：亲吻/爱抚共用可达表，约束「X到Y」延伸。
@@ -140,21 +147,26 @@ CommandPanel 拼单
 
 ```
 pages/         @Entry 页面（Index / CharacterCreate / GameHub / GameMain /
-               GameBattle / GameRelax / PlayerPanel / SaveSlotSelect / SaveCreate）
+               GameBattle / GameRelax / PlayerPanel / SaveSlotSelect / SaveCreate /
+                TraitMount / TraitEditor）
 components/     复用 UI 组件（gameMainComponents/*）
-managers/       业务逻辑（单例 Manager：CharacterManager / TameDataManager /
-                CommandSystem / BattleEngine / SaveManager）
-models/         领域模型（Character / GameState / SaveSlot）
-configs/        数值配置集中处（GameConfig）
+managers/       业务逻辑（CharacterManager / CommandSystem / TameDataManager /
+                GameDataLoader / BattleEngine / DateSessionManager / SaveManager / GameStateManager /
+                 TraitResolver / TraitDefinitionManager）
+models/         领域模型纯类型（Character / GameState / SaveSlot）
+configs/        纯数值/定义常量（GameConfig / TraitConfig）
+utils/          跨层通用工具（DataStore / NovelExporter / Runtime / AppExit）
 resources/      资源与配置数据（rawfile JSON、media、element、profile）
 tools/          指令合法性校验脚本（Python）
 ```
+
+> 详细分层职责与依赖方向铁律见 [`docs/ARCHITECTURE.md`](ARCHITECTURE.md)。
 
 ---
 
 ## 六、项目推进方向
 
-> 详细占位辨析、演进原则与维护提示见 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)。以下按价值 / 依赖排序：
+> 详细占位辨析、演进原则与维护提示见 [`docs/PROJECT_STATUS.md`](PROJECT_STATUS.md)。以下按价值 / 依赖排序：
 
 1. ✅ ~~**词条系统落地**~~ —— **已完成**：`traits` 经 `TraitConfig` 即时聚合（不固化），覆盖指令（亲吻/爱抚/体位）、身体（20 部位）、精力（独立乘区）、体位扣体、射精扣体；词条定义可运行时编辑/新建并持久。后续可扩充定义表词条、接入部位敏感度定制。
 2. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，使「专精升级」成为可玩机制。
@@ -180,4 +192,4 @@ tools/          指令合法性校验脚本（Python）
 
 ---
 
-*维护提示：每当有占位系统开始实现、或有占位数值被真实逻辑替换，请同步更新本文件「当前进度快照」与 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)，保持文档与代码一致。*
+*维护提示：每当有占位系统开始实现、或有占位数值被真实逻辑替换，请同步更新本文件「当前进度快照」与 [`docs/PROJECT_STATUS.md`](PROJECT_STATUS.md)，保持文档与代码一致。*

@@ -58,6 +58,24 @@
 - [x] **D2 全局单例收敛（分层归位）**：会话状态服务自 `models/GameState.ets` 迁至 `managers/GameStateManager.ets`；`models` 层仅留纯类型(`GameState`/枚举)，所有运行期可变状态归位 managers，9 处页面 import 同步更新（机械、grep 可核）。
 - [x] **D3 存档深拷贝**：`SaveManager.saveSlot` 写前经 `CharacterManager.deepCopyCharacter` 生成 `player/dateList` 快照；`CharacterManager` 抽出共享 `copyCharacter(src, idSuffix)`（`cloneCharacter` 行为不变）。
 
+### E 档：约会会话与组件彻底解耦（本次新增）
+- [x] **E1 新增 `DateSessionManager`**（`managers/DateSessionManager.ets`）：约会会话管理器。
+  - 持有约会对象 + 玩家工作副本，统一 `executeCommand(cmd)` 完成双主体结算编排。
+  - 管理射精冷却、体力耗尽检测。
+  - 暴露 `DateSessionSnapshot` 状态快照，GameMain 只需「调一次、拿快照、刷 @State」。
+  - 不 import 任何 UI 组件/页面，依赖方向仅 managers/models/configs/utils。
+- [x] **E2 CommandPanel 彻底解耦**（方案C）：
+  - 移除 `TameDataManager` / `Runtime` 的直接 import 与 `getInstance`。
+  - 数据（`categoryList` / `categoryParts` / `optionPartsData` / `ejacCools` / `character`）全部由父级通过 @Prop 注入。
+  - 操作（`onExecuteCommand` / `onCanDerive` / `onOrganizeLanguage` / `onChange` / `onConfirm`）全部经回调上抛。
+  - 完全满足 ARCHITECTURE.md「组件不依赖 managers」铁律。
+- [x] **E3 GameMain 瘦身**：
+  - 移除直接 import：`BattleEngine`、`TameDataManager`、`GameStateManager`、`TraitDefinitionManager`、`EJAC_COOL_DURATION`。
+  - 双主体结算/冷却/射精业务全部收敛到 `DateSessionManager`。
+  - 页面职责回归「拿 session 快照 → 刷 @State → 展示 UI」。
+  - `applySnapshot(snapshot)` 单一入口刷新全部状态条。
+  - CommandPanel 数据经页面注入、操作经页面转交 session 处理。
+
 ---
 
 ## 3. 每步原则（验收标准）
