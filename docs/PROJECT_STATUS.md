@@ -32,11 +32,18 @@
   - 文本生成（start/holding/end + `{target}` 占位替换）。
 - **双主体数值结算**：`CommandSystem` 的 `calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`。
   - **约会对象（partner）** 与 **玩家（player）** 各用自己的 `LustProfile`、各自解析性器官敏感度。
-- **词条系统**：`TraitConfig.ets` + `LustProfile.traitGains`
-  - 词条不再只是标签：每个词条声明它对数值各维度的影响，由 `sumTraits()` 聚合进 `LustProfile.traitGains`。
-  - 效果维度：亲吻增伤 / 爱抚增伤 / 体位增伤（按 10 体位）/ 身体增伤（按 20 部位）/ 精力增伤（独立乘区）/ 体位行动扣体 / 射精扣体。
+- **词条系统**：`TraitConfig.ets` + `LustProfile.traits` + `TraitDefinitionManager.ets`
+  - 词条不再只是标签：每个词条声明它对数值各维度的影响，经 `sumTraits()` 聚合。
+  - **解耦**：人物系统（`LustProfile`）只持有词条**名称** `traits`，不固化聚合结果；结算/计算时由 `PersonaProvider` 按当前工作注册表即时 `sumTraits(traits)` 索要数值，使定义编辑/新建即时生效。
+  - **结算缓存**：`BattleEngine.buildProfile` 每次结算按键按当前定义算一次 `sumTraits` 填入 `LustProfile.traitGains`（结算瞬时缓存，非固化），本结算内多次 `get*Bonus` 复用 → 「一次结算 = 每方一次聚合」。
+  - **来源回显**：`sumTraitsDetailed` 同时聚合各维度「来源词条名」`TraitSource`；数值结算日志（欢愉/精力/射精体力/体位体力）标注每个增伤数值来自哪些词条，便于定位。
+  - 效果维度：亲吻增伤 / 爱抚增伤 / 体位增伤（按 10 体位）/ 身体增伤（按 20 部位）/ 精力增伤（独立乘区）/ 体位行动扣体 / 射精扣体；无词条 = 0 增量（不做默认兜底）。
   - 词条上限 `MAX_TRAIT_COUNT = 6`，创建页勾选拦截。
   - 精力值新增独立乘区 `(1 + energyBonus)`；体位/射精扣体由 per-trait `staminaBonus`/`sexBonus` 推导。
+  - **编辑/新建**：`TraitEditor` 页编辑词条全部分值/维度并新建；覆盖层经 `TraitDefinitionManager` 持久化到 Preferences，覆盖默认静态定义，工作注册表（默认+覆盖）驱动全部查询/聚合。
+  - **挂载**：`TraitMount` 页把已定义词条挂载/卸载到角色。
+  - **非法词条清理**：`TraitEditor` 页「清理非法词条」按钮，全局扫描内存 GameState(玩家+约会对象) 与所有存档，移除不在当前注册表的旧词条名并保持 `traits`/`lustProfile.traits` 同步。
+  - **局内解析兜底**：`GameMain` 约会对象解析改为内存表 → 当前约会对象 → dateList 依次回退，修复「从存档加载的角色进局内被默认竹青替换」。
 - **结算引擎抽象**：`BattleEngine.ets`（纯函数层）
   - `settleLustBar`（欢愉条打满 → 倍率）、`settleEnergy`（精力打满 → 射精判定）、`settleStamina`（扣体+封底）、`settleCooldown`（射精冷却递减）、`buildProfile`（快照构造）。
 - **局内工作副本**：`CharacterManager.cloneCharacter()` —— 局内结算写副本，离开即丢弃，不污染主角对象。

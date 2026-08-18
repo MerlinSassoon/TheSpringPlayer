@@ -283,11 +283,34 @@ struct PlayerPanel {
     return ts.slice(0, this.collapsedTraitCount())
   }
 
-  // 存档区块（仅玩家面板）：编辑词条 + 加载存档 + 新建进度
+  // 存档区块（仅玩家面板）：挂载词条 + 编辑词条 + 加载存档 + 新建进度
   @Builder
   buildSaveEntrance() {
     Column() {
-      // 编辑词条 → 词条编辑界面（置于加载存档之上）
+      // 挂载词条 → 挂载已定义词条到角色
+      Row() {
+        Text('挂载词条')
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_main'))
+        Blank()
+        Text('›')
+          .fontSize(14)
+          .fontColor($r('app.color.Card_text_color_secondary'))
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16 })
+      .height(44)
+      .backgroundColor($r('app.color.Card_base_color'))
+      .borderColor($r('app.color.Card_border_color'))
+      .borderWidth({ top: 1 })
+      .onClick(() => {
+        this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitMount' })
+          .catch((err: Error) => {
+            console.error('[PlayerPanel] 跳转挂载词条失败:', err.message)
+          })
+      })
+
+      // 编辑词条 → 编辑词条数值与维度（含新建）
       Row() {
         Text('编辑词条')
           .fontSize(16)
@@ -304,7 +327,7 @@ struct PlayerPanel {
       .borderColor($r('app.color.Card_border_color'))
       .borderWidth({ top: 1 })
       .onClick(() => {
-        this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEdit' })
+        this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: 'edit' } })
           .catch((err: Error) => {
             console.error('[PlayerPanel] 跳转编辑词条失败:', err.message)
           })

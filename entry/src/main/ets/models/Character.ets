@@ -52,16 +52,37 @@ export interface TraitGains {
   sexBonus: number // 射精扣体力（一次射精）
 }
 
+// 各维度增伤的「来源词条名」清单，供数值日志回显每个数值是由哪些词条贡献。
+// 与 TraitGains 同构（单值维度为 name 数组，Record 维度为 name 数组表）。
+export interface TraitSource {
+  kiss: string[] // 亲吻增伤来源词条
+  stroke: string[] // 爱抚增伤来源词条
+  energy: string[] // 精力增伤来源词条
+  stamina: string[] // 体位扣体来源词条
+  sex: string[] // 射精扣体来源词条
+  postures: Record<string, string[]> // 体位增伤来源，key=完整体位名
+  bodies: Record<string, string[]> // 身体增伤来源，key=20 部位名
+}
+
 /**
  * 情欲数值上下文（供指令引擎 PersonaProvider 消费）。
  * 指令引擎经 LustProfileProvider 读取：lustBaseValue / bodySensitivity /
- * traitGains / pleasureBar / pleasureBarCap / lustMultiplier。
+ * traits / pleasureBar / pleasureBarCap / lustMultiplier。
  * CharacterInstance 以嵌套字段 lustProfile 持有。
+ *
+ * 词条系统与人物系统解耦：本 context 只持词条「名称」(traits)，
+ * 结算/计算时由 PersonaProvider 按当前工作注册表向词条系统索要数值聚合（sumTraits），
+ * 不固化聚合结果，因此词条定义编辑、新建即时生效。
+ *
+ * traitGains / traitSource 为「结算瞬时缓存」：仅由 BattleEngine.buildProfile 在每次结算
+ * 按键前按当前定义算一次填入本次快照，供本结算内多次 get*Bonus / 日志复用；不会写入持久角色对象。
  */
 export interface LustProfile {
   lustBaseValue: number // 情欲专精基础值（全局独立属性，按等级取值）
   bodySensitivity: Record<string, BodySensitivity> // 20 部位敏感度
-  traitGains: TraitGains // 词条聚合增益（由词条系统推导，非占位）
+  traits: string[] // 词条名称列表（人物系统只持有名称，数值由词条系统即时解析）
+  traitGains?: TraitGains // 结算瞬时缓存（可选；buildProfile 按当前定义填充，非固化）
+  traitSource?: TraitSource // 结算瞬时来源（可选；供数值日志回显词条来源）
   pleasureBar: number // 欢愉条当前值（性交内循环）
   pleasureBarCap: number // 欢愉条上限
   lustMultiplier: number // 当前欢愉倍率（性交内循环，与专精独立）

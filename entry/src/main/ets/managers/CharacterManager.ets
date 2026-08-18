@@ -3,14 +3,14 @@
 // 职责：模板注册、创建实例、情欲专精升级、三状态条更新。
 
 import {
-  CharacterInstance, CharacterTemplate, BodySensitivity, VitalStats, LustProfile, TraitGains
+  CharacterInstance, CharacterTemplate, BodySensitivity, VitalStats, LustProfile
 } from '../models/Character'
 import {
   DEFAULT_LUST_LEVEL_CAP, LUST_BASE_BY_LEVEL, DEFAULT_LUST_LEVEL, DEFAULT_LUST_BASE_VALUE,
   DEFAULT_PLEASURE_BAR_CAP, DEFAULT_ENERGY_CAP, DEFAULT_STAMINA_CAP,
   DEFAULT_BODY_SENSITIVITY
 } from '../configs/GameConfig'
-import { sumTraits, BODY_PART_NAMES } from '../configs/TraitConfig'
+import { BODY_PART_NAMES } from '../configs/TraitConfig'
 
 export class CharacterManager {
   private static instance: CharacterManager
@@ -100,39 +100,15 @@ export class CharacterManager {
     return bodySensitivity
   }
 
-  // 构造情欲上下文（词条增益由 sumTraits 聚合、欢愉条初始为 vitals 的值）
+  // 构造情欲上下文（词条只持名称 traits，不固化数值；数值由结算时向词条系统索要）
   private createLustProfile(template: CharacterTemplate, vitals: VitalStats): LustProfile {
     return {
       lustBaseValue: template.lustBaseValue,
       bodySensitivity: this.createDefaultBodySensitivity(),
-      traitGains: sumTraits(template.traits),
+      traits: [...template.traits],
       pleasureBar: vitals.pleasureBar,
       pleasureBarCap: vitals.pleasureBarCap,
       lustMultiplier: 0
-    }
-  }
-
-  // 深拷贝词条聚合增益（含两个 Record 表）；旧存档缺失 traitGains 时退回空词条聚合
-  private cloneTraitGains(gains: TraitGains): TraitGains {
-    if (!gains) {
-      return sumTraits([])
-    }
-    const postureBonuses: Record<string, number> = {}
-    for (const k of Object.keys(gains.postureBonuses)) {
-      postureBonuses[k] = gains.postureBonuses[k]
-    }
-    const bodyBonuses: Record<string, number> = {}
-    for (const k of Object.keys(gains.bodyBonuses)) {
-      bodyBonuses[k] = gains.bodyBonuses[k]
-    }
-    return {
-      kissBonus: gains.kissBonus,
-      strokeBonus: gains.strokeBonus,
-      postureBonuses,
-      bodyBonuses,
-      energyBonus: gains.energyBonus,
-      staminaBonus: gains.staminaBonus,
-      sexBonus: gains.sexBonus
     }
   }
 
@@ -186,11 +162,13 @@ export class CharacterManager {
 
       instanceId: src.instanceId + '_work',
       currentPhase: src.currentPhase,
-      // 深拷贝 lustProfile（含 20 部位敏感度 + 词条聚合增益）
+      // 深拷贝 lustProfile（含 20 部位敏感度 + 词条名称 traits；旧存档缺失时回退到实例 traits）
       lustProfile: {
         lustBaseValue: src.lustProfile.lustBaseValue,
         bodySensitivity: this.cloneSensitivity(src.lustProfile.bodySensitivity),
-        traitGains: this.cloneTraitGains(src.lustProfile.traitGains),
+        traits: src.lustProfile.traits && src.lustProfile.traits.length > 0
+          ? [...src.lustProfile.traits]
+          : (src.traits ? [...src.traits] : []),
         pleasureBar: src.lustProfile.pleasureBar,
         pleasureBarCap: src.lustProfile.pleasureBarCap,
         lustMultiplier: src.lustProfile.lustMultiplier

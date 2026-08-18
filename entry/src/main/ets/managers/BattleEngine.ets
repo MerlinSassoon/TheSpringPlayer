@@ -8,15 +8,16 @@
 //   - 所有函数接收“当前快照 + 增量”，返回“新值 + 判定”，由上层决定是否提交。
 //   - 数值口径与 GameMain 现有 handler 完全一致，保证重构零行为变化。
 
-import { LustProfile, BodySensitivity, TraitGains } from '../models/Character'
+import { LustProfile, BodySensitivity } from '../models/Character'
 import {
   DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP, LUST_MULTIPLIER_PER_FILL
 } from '../configs/GameConfig'
-import { emptyAggregate } from '../configs/TraitConfig'
+import { sumTraitsDetailed } from '../configs/TraitConfig'
 
 export interface ProfileOverrides {
   lustBaseValue?: number
   bodySensitivity?: Record<string, BodySensitivity>
+  traits?: string[] // 词条名称（人物系统只持有名称）
   pleasureBar?: number
   pleasureBarCap?: number
   lustMultiplier?: number
@@ -47,22 +48,23 @@ export class BattleEngine {
   /**
    * 基于基准 LustProfile + 覆盖项生成结算快照。
    * 即使基准为 null/undefined，也返回字段齐全的默认快照，避免调用方判空。
+   * 词条聚合按当前工作注册表算一次填入 traitGains（结算瞬时缓存），本结算内复用；
+   * 每次结算按键都重算 → 定义编辑/新建即时生效，且「一次结算 = 一次 sumTraits」。
    */
   static buildProfile(base: LustProfile | undefined, overrides?: ProfileOverrides): LustProfile {
     const lp = base
+    const traits = overrides?.traits ?? (lp && lp.traits ? lp.traits : [])
+    const detailed = sumTraitsDetailed(traits)
     return {
       lustBaseValue: overrides?.lustBaseValue ?? (lp ? lp.lustBaseValue : DEFAULT_LUST_BASE_VALUE),
       bodySensitivity: overrides?.bodySensitivity ?? (lp ? lp.bodySensitivity : {}),
-      traitGains: lp && lp.traitGains ? lp.traitGains : emptyGains(),
+      traits,
+      traitGains: detailed.gains,
+      traitSource: detailed.source,
       pleasureBar: overrides?.pleasureBar ?? (lp ? lp.pleasureBar : 0),
       pleasureBarCap: overrides?.pleasureBarCap ?? (lp ? lp.pleasureBarCap : DEFAULT_PLEASURE_BAR_CAP),
       lustMultiplier: overrides?.lustMultiplier ?? (lp ? lp.lustMultiplier : 0)
     }
-  }
-
-  // 无 traitGains 时的兜底空增益（安全引用）
-  static emptyTraitGains(): TraitGains {
-    return emptyGains()
   }
 
   /**
@@ -120,12 +122,4 @@ export class BattleEngine {
     }
     return c
   }
-}
-
-let _emptyGains: TraitGains | null = null
-function emptyGains(): TraitGains {
-  if (!_emptyGains) {
-    _emptyGains = emptyAggregate()
-  }
-  return _emptyGains
 }

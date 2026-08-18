@@ -9,6 +9,7 @@ import { CharacterInstance, LustProfile } from '../models/Character'
 import { TameDataManager } from '../managers/TameDataManager'
 import { GameStateManager } from '../models/GameState'
 import { EJAC_COOL_DURATION } from '../configs/GameConfig'
+import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
 import { AppExit } from '../utils/AppExit'
 
 import fs from '@ohos.file.fs';
@@ -56,13 +57,36 @@ struct GameMain {
     }
     const params = this.getUIContext().getRouter().getParams() as Record<string, string>
     console.log('[GameMain] 路由参数原始值:', JSON.stringify(params))
+    const gsm = GameStateManager.getInstance()
     let src: CharacterInstance | undefined = undefined
     if (params && params['characterId']) {
       const characterId = params['characterId']
+      // 优先内存表（新创建/本次会话注册的角色）
       src = this.characterManager.getCharacter(characterId)
+      // 其次当前约会对象（含从存档加载、未注册进内存表的角色）
+      if (!src) {
+        const cur = gsm.getState().currentCharacter
+        if (cur && cur.instanceId === characterId) {
+          src = cur
+        }
+      }
+      // 再回退 dateList
+      if (!src) {
+        const list = gsm.getDateList()
+        for (const c of list) {
+          if (c.instanceId === characterId) {
+            src = c
+            break
+          }
+        }
+      }
       console.log('[GameMain] 角色实例获取结果:', src ? `成功，角色名: ${src.name}` : '失败，未找到角色')
     } else {
-      console.warn('[GameMain] 未获取到有效的characterId参数')
+      // 无参数：尝试用当前选中约会对象；否则警告并兜底
+      src = gsm.getState().currentCharacter ?? undefined
+      if (!src) {
+        console.warn('[GameMain] 未获取到有效的characterId参数，且无当前约会对象')
+      }
     }
 
     if (!src) {
@@ -74,7 +98,7 @@ struct GameMain {
     this.character = this.characterManager.cloneCharacter(src)
 
     // 玩家：取全局玩家数据（若无则创建默认玩家），复制局内副本
-    const pSrc = GameStateManager.getInstance().getPlayer()
+    const pSrc = gsm.getPlayer()
     this.playerRef = pSrc ? this.characterManager.cloneCharacter(pSrc) : this.characterManager.createCharacter('scholar_001')
     if (this.playerRef) {
       this.playerPleasureBar = this.playerRef.lustProfile.pleasureBar
@@ -84,6 +108,14 @@ struct GameMain {
       this.playerEnergyCap = this.playerRef.vitals.energyCap
       this.playerStamina = this.playerRef.vitals.stamina
       this.playerStaminaCap = this.playerRef.vitals.staminaCap
+    }
+
+    // 载入词条定义（默认+运行时覆盖），保证结算时按当前定义解析词条数值
+    try {
+      const ctx = this.getUIContext().getHostContext() as Context
+      await TraitDefinitionManager.getInstance(ctx)
+    } catch (e) {
+      console.error('[GameMain] 初始化词条定义失败:', e)
     }
 
     // 初始化三状态条

@@ -6,9 +6,9 @@
 
 import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
-import { LustProfile, BodySensitivity, TraitGains } from '../models/Character'
+import { LustProfile, BodySensitivity, TraitGains, TraitSource } from '../models/Character'
 import { EJAC_COOL_DURATION, DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP } from '../configs/GameConfig'
-import { emptyAggregate } from '../configs/TraitConfig'
+import { sumTraits } from '../configs/TraitConfig'
 
 export type StringListDict = Record<string, string[]>;
 
@@ -90,7 +90,7 @@ export interface LustCommandInfo {
 
 /**
  * 人物参数提供者（可插拔接口）。
- * 词条增益按「指令类型 / 体位 / 部位」分维度查询，取值来自 LustProfile.traitGains。
+ * 词条增益按「指令类型 / 体位 / 部位」分维度查询，取值来自对 LustProfile.traits 的即时聚合。
  */
 export interface PersonaProvider {
   getLustBaseValue(): number;
@@ -104,10 +104,12 @@ export interface PersonaProvider {
   getSexBonus(): number; // 射精扣体力
   getLustMultiplier(): number;
   getPleasureBarCap(): number;
+  getTraitSource(): TraitSource; // 各维度来源词条名（供数值日志回显）
 }
 
 export class LustProfileProvider implements PersonaProvider {
   private profile: LustProfile;
+  private gainsCache: TraitGains | null = null;
   constructor(profile: LustProfile) {
     this.profile = profile;
   }
@@ -147,18 +149,37 @@ export class LustProfileProvider implements PersonaProvider {
   getPleasureBarCap(): number {
     return this.profile ? this.profile.pleasureBarCap : 100;
   }
+  // 词条增益优先取 buildProfile 已算好的一次性缓存（profile.traitGains），
+  // 缺失时懒算一次；同一 provider 实例内后续 get*Bonus 复用，避免多次重复聚合。
   private gains() {
-    return this.profile && this.profile.traitGains ? this.profile.traitGains : emptyGains();
+    if (this.profile && this.profile.traitGains) {
+      return this.profile.traitGains;
+    }
+    if (!this.gainsCache) {
+      this.gainsCache = sumTraits(this.profile && this.profile.traits ? this.profile.traits : []);
+    }
+    return this.gainsCache;
+  }
+
+  // 各维度来源词条名（供数值日志回显）；无则回空 map
+  getTraitSource(): TraitSource {
+    if (this.profile && this.profile.traitSource) {
+      return this.profile.traitSource;
+    }
+    return emptyTraitSource();
   }
 }
 
-// 无 profile/无 traitGains 时的兜底空增益（与空词条新角色一致，含 DEFAULT 兜底）
-let _emptyGains: TraitGains | null = null;
-function emptyGains(): TraitGains {
-  if (!_emptyGains) {
-    _emptyGains = emptyAggregate();
+// 空来源兜底
+let _emptySource: TraitSource | null = null;
+function emptyTraitSource(): TraitSource {
+  if (!_emptySource) {
+    _emptySource = {
+      kiss: [], stroke: [], energy: [], stamina: [], sex: [],
+      postures: {}, bodies: {}
+    };
   }
-  return _emptyGains;
+  return _emptySource;
 }
 
 // 指令引擎外部数据上下文
@@ -206,7 +227,7 @@ export class CommandSystem {
     this.persona = persona ? persona : new LustProfileProvider({
       lustBaseValue: DEFAULT_LUST_BASE_VALUE,
       bodySensitivity: {},
-      traitGains: emptyGains(),
+      traits: [],
       pleasureBar: 0,
       pleasureBarCap: DEFAULT_PLEASURE_BAR_CAP,
       lustMultiplier: 0
@@ -775,15 +796,49 @@ export class CommandSystem {
     const lustBase = persona.getLustBaseValue()
     const result = lustBase * cmdTerm * bodyTerm * multiTerm
     // ===== 计算过程日志 =====
+    const tsrc = persona.getTraitSource()
+    const cmdSrc = this.commandTraitSource(info.baseKind, tsrc)
     console.log(`[数值/欢愉][${tag}] 指令=${cmd}`)
-    console.log(`  基础类别/体位=${info.baseKind}，基础倍率baseRate=${info.baseRate.toFixed(4)}，同调倍率syncRate=${info.syncRate.toFixed(4)}，词条指令增伤=${traitBonus.toFixed(4)}`)
+    console.log(`  基础类别/体位=${info.baseKind}，基础倍率baseRate=${info.baseRate.toFixed(4)}，同调倍率syncRate=${info.syncRate.toFixed(4)}，词条指令增伤=${traitBonus.toFixed(4)}，来源=[${cmdSrc}] 词条列表=[${this.srcJoined(tsrc)}]`)
     console.log(`  指令乘区 cmdTerm = 1 + baseRate*(1+syncRate+词条) = 1 + ${info.baseRate}*(1+${info.syncRate}+${traitBonus}) = ${cmdTerm.toFixed(4)}`)
     console.log(`  敏感度部位=${baseBodyNode || '(无)'}，base敏感度=${baseSens}；同调部位=${syncNodes.join(',') || '(无)'}，sync敏感度合计=${syncSens}`)
     const bodyBonusDbg = baseBodyNode ? persona.getBodyBonus(baseBodyNode) : 0
-    console.log(`  词条部位增伤=${bodyBonusDbg.toFixed(4)}，身体乘区 bodyTerm = 1 + baseSens*(1+syncSens+词条) = 1 + ${baseSens}*(1+${syncSens}+${bodyBonusDbg}) = ${bodyTerm.toFixed(4)}`)
+    const bodySrc = baseBodyNode ? (tsrc.bodies[baseBodyNode] ?? []) : []
+    console.log(`  词条部位增伤=${bodyBonusDbg.toFixed(4)}，身体乘区 bodyTerm = 1 + baseSens*(1+syncSens+词条) = 1 + ${baseSens}*(1+${syncSens}+${bodyBonusDbg}) = ${bodyTerm.toFixed(4)}，来源=[${bodySrc.join(',')}]`)
     console.log(`  情欲基础值lustBase=${lustBase}，欢愉倍率=${persona.getLustMultiplier()}，倍率乘区 multiTerm = 1+${persona.getLustMultiplier()} = ${multiTerm.toFixed(4)}`)
     console.log(`  欢愉值 = lustBase*cmdTerm*bodyTerm*multiTerm = ${lustBase}*${cmdTerm.toFixed(4)}*${bodyTerm.toFixed(4)}*${multiTerm.toFixed(4)} = ${result.toFixed(4)}`)
     return result
+  }
+
+  // 当前指令类别对应的来源词条：体位取该体位，亲吻取 kiss，爱抚取 stroke
+  private commandTraitSource(baseKind: string, src: TraitSource): string[] {
+    if (this.lustRates.postures[baseKind] !== undefined) {
+      return src.postures[baseKind] ?? []
+    }
+    if (baseKind === '亲吻') {
+      return src.kiss
+    }
+    if (baseKind === '爱抚') {
+      return src.stroke
+    }
+    return []
+  }
+
+  // 汇总所有来源词条名（去用于快速确认角色挂了哪些生效词条）
+  private srcJoined(src: TraitSource): string {
+    const all: string[] = []
+    for (const n of src.kiss) if (all.indexOf(n) < 0) all.push(n)
+    for (const n of src.stroke) if (all.indexOf(n) < 0) all.push(n)
+    for (const n of src.energy) if (all.indexOf(n) < 0) all.push(n)
+    for (const n of src.stamina) if (all.indexOf(n) < 0) all.push(n)
+    for (const n of src.sex) if (all.indexOf(n) < 0) all.push(n)
+    for (const k of Object.keys(src.postures)) {
+      for (const n of src.postures[k]) if (all.indexOf(n) < 0) all.push(n)
+    }
+    for (const k of Object.keys(src.bodies)) {
+      for (const n of src.bodies[k]) if (all.indexOf(n) < 0) all.push(n)
+    }
+    return all.join(',')
   }
 
   // 指令词条增伤：体位指令取 getPostureBonus，亲吻取 getKissBonus，爱抚取 getStrokeBonus
@@ -814,7 +869,8 @@ export class CommandSystem {
     const value = sens * (1 + info.baseRate) * (1 + persona.getLustMultiplier()) * (1 + energyBonus)
     this.energySettleCount++
     // ===== 计算过程日志 =====
-    console.log(`[数值/精力][${tag}] 指令=${cmd}，精力敏感度部位=${organ || '(无)'}，性器官敏感度.base=${sens}（亲吻/爱抚无性器官→置0），词条精力增伤=${energyBonus.toFixed(4)}`)
+    const enSrc = persona.getTraitSource().energy
+    console.log(`[数值/精力][${tag}] 指令=${cmd}，精力敏感度部位=${organ || '(无)'}，性器官敏感度.base=${sens}（亲吻/爱抚无性器官→置0），词条精力增伤=${energyBonus.toFixed(4)}，来源=[${enSrc.join(',')}]`)
     console.log(`  基础倍率baseRate=${info.baseRate}（来源：${this.lustRates.postures[info.baseKind] !== undefined ? '体位[' + info.baseKind + ']' : '类别[' + info.baseKind + ']'}），欢愉倍率=${persona.getLustMultiplier()}`)
     console.log(`  精力值 = 敏感度*(1+baseRate)*(1+欢愉倍率)*(1+精力词条) = ${sens}*(1+${info.baseRate})*(1+${persona.getLustMultiplier()})*(1+${energyBonus}) = ${value.toFixed(4)}`)
     return value
@@ -830,7 +886,8 @@ export class CommandSystem {
     const sens = organ ? persona.getBodySensitivity(organ).base : 0
     const cost = sens * (1 + persona.getLustMultiplier() + sexBonus)
     // ===== 计算过程日志 =====
-    console.log(`[数值/射精体力][${tag}] 指令=${cmd}，性器官=${organ || '(无)'}，敏感度.base=${sens}，欢愉倍率=${persona.getLustMultiplier()}，射精词条=${sexBonus}`)
+    const sexSrc = persona.getTraitSource().sex
+    console.log(`[数值/射精体力][${tag}] 指令=${cmd}，性器官=${organ || '(无)'}，敏感度.base=${sens}，欢愉倍率=${persona.getLustMultiplier()}，射精词条=${sexBonus}，来源=[${sexSrc.join(',')}]`)
     console.log(`  射精扣体力 = 敏感度*(1+欢愉倍率+射精词条) = ${sens}*(1+${persona.getLustMultiplier()}+${sexBonus}) = ${cost.toFixed(4)}`)
     return cost
   }
@@ -872,7 +929,8 @@ export class CommandSystem {
     const rate = this.postureRateOf(cmd)
     const staminaBonus = persona.getStaminaBonus()
     const cost = rate * (1 + persona.getLustMultiplier() + staminaBonus)
-    console.log(`[数值/体位体力] 指令=${cmd}，体位倍率=${rate}（来源lust_stats.postures），欢愉倍率=${persona.getLustMultiplier()}，体位词条=${staminaBonus}`)
+    const stSrc = persona.getTraitSource().stamina
+    console.log(`[数值/体位体力] 指令=${cmd}，体位倍率=${rate}（来源lust_stats.postures），欢愉倍率=${persona.getLustMultiplier()}，体位词条=${staminaBonus}，来源=[${stSrc.join(',')}]`)
     console.log(`  体位扣体力 = rate*(1+欢愉倍率+体位词条) = ${rate}*(1+${persona.getLustMultiplier()}+${staminaBonus}) = ${cost.toFixed(4)}`)
     return cost
   }

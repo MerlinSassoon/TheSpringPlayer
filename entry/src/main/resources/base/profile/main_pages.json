@@ -9,6 +9,7 @@
     "pages/PlayerPanel",
     "pages/SaveSlotSelect",
     "pages/SaveCreate",
-    "pages/TraitEdit"
+    "pages/TraitMount",
+    "pages/TraitEditor"
   ]
 }

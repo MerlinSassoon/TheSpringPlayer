@@ -31,9 +31,14 @@
 - **双主体数值结算**（`CommandSystem`）
   - 约会对象（partner）与玩家（player）各有独立的 `LustProfile`，各自解析性器官敏感度。
   - 欢愉值 = `lustBase × cmdTerm × bodyTerm × multiTerm`；精力值 / 射精体力有独立公式。
-- **词条系统**（`TraitConfig.ets` · `LustProfile.traitGains`）**✅ 已上线**
-  - 词条不再只是标签：每个词条声明它对数值各维度的影响，由 `sumTraits()` 聚合进 `traitGains`。
-  - 效果维度：亲吻增伤 / 爱抚增伤 / 体位增伤（按 10 体位）/ 身体增伤（按 20 部位）/ 精力增伤（独立乘区）/ 体位行动扣体 / 射精扣体。
+- **词条系统**（`TraitConfig.ets` · `LustProfile.traits`）**✅ 已上线**
+  - 词条不再只是标签：每个词条声明它对数值各维度的影响，经 `sumTraits()` 聚合。
+  - **解耦**：人物系统（`LustProfile`）只持有词条**名称** `traits`，不固化聚合结果；结算时由 `PersonaProvider` 按当前词条工作注册表即时索要数值，定义编辑/新建即时生效。
+  - **结算缓存**：`buildProfile` 每次结算按键按当前定义算一次聚合填入 `LustProfile.traitGains`（瞬时缓存，非固化），本结算内复用 → 「一次结算 = 每方一次聚合」。
+  - **来源回显**：`sumTraitsDetailed` 聚合各维度「来源词条名」`TraitSource`；数值结算日志标注每个增伤来自哪些词条。
+  - **非法词条清理**：`TraitEditor` 页「清理非法词条」全局扫描内存与存档，移除旧词条名并同步两份 traits。
+  - **局内解析兜底**：`GameMain` 约会对象解析改为内存表 → 当前约会对象 → dateList 依次回退，修复存档角色进局内被默认替换的问题。
+  - 效果维度：亲吻增伤 / 爱抚增伤 / 体位增伤（按 10 体位）/ 身体增伤（按 20 部位）/ 精力增伤（独立乘区）/ 体位行动扣体 / 射精扣体；无词条 = 0 增量。
   - 词条上限 `MAX_TRAIT_COUNT = 6`；创建页勾选拦截、选项表驱动自 `TraitConfig`。
   - 精力公式新增独立乘区 `(1 + energyBonus)`；体位/射精扣体改由 per-trait 推导。
 - **结算引擎抽象**（`BattleEngine.ets` · 纯函数层）
@@ -75,7 +80,8 @@
 | 游戏大厅 | `pages/GameHub.ets` | 时间卡片 + 运势占位卡片、横滑轮盘对象列表 + 创建槽、四入口导航（约会/战斗/休闲/玩家） |
 | 约会主界面 | `pages/GameMain.ets` | 指令面板 + 场景文本 + 双三状态条 + 双主体结算；射精冷却；体力耗尽退出 |
 | 玩家 / 旅客面板 | `pages/PlayerPanel.ets` | 仿个人页风格，展示姓名/三状态条/性格/职业/词条；含编辑词条 + 存档入口与设置栏（仅玩家面板） |
-| 词条编辑 | `pages/TraitEdit.ets` | 编辑玩家词条（上限 6），写回 `traits` 与 `lustProfile.traitGains`，并同步到进度存档 |
+| 挂载词条 | `pages/TraitMount.ets` | 把已定义词条挂载/卸载到玩家（上限 6），写回 `traits` 与 `lustProfile.traits`，同步存档 |
+| 编辑词条 | `pages/TraitEditor.ets` | 编辑词条的全部分值与维度（亲吻/爱抚/体位 10/身体 20/精力/体位扣体/射精扣体），支持新建词条，运行时写入覆盖层持久 |
 | 存档选择 | `pages/SaveSlotSelect.ets` | 按玩家分组展示进度，展开折叠、载入（设 GameState 进入 Hub）、删除 |
 | 新建进度 | `pages/SaveCreate.ets` | 把当前玩家 + 约会对象列表快照存为一条新进度 |
 | 战斗占位 | `pages/GameBattle.ets` | 「战斗系统（开发中）」占位页 |
@@ -103,7 +109,8 @@
 ### 3.4 配置与资源
 
 - `configs/GameConfig.ets`：集中数值配置（射精冷却、专精基础值、默认三状态条上限、20 部位默认敏感度、词条上限与默认兜底等）。
-- `configs/TraitConfig.ets`：词条系统定义层 —— `TraitDef` schema、词条定义表、`sumTraits` 聚合、10 体位名 / 20 部位名常量。
+- `configs/TraitConfig.ets`：词条系统定义层 —— `TraitDef` schema、默认词条定义表（静态基线）、工作注册表、`sumTraits` 聚合、10 体位名 / 20 部位名常量。
+- `managers/TraitDefinitionManager.ets`：词条定义覆盖层 —— 用户运行时「编辑/新建」的词条持久化到 Preferences，启动/进入时合并进工作注册表，覆盖默认定义。
 - `resources/rawfile/`：游戏数据 JSON
   - `option_parts.json`：各体位下亲吻层 / 爱抚层目标词集（最大，约 9.7 KB）。
   - `reachability.json`：亲吻/爱抚共用可达表，约束「X到Y」延伸。
@@ -149,7 +156,7 @@ tools/          指令合法性校验脚本（Python）
 
 > 详细占位辨析、演进原则与维护提示见 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)。以下按价值 / 依赖排序：
 
-1. ✅ ~~**词条系统落地**~~ —— **已完成**：`traits` 经 `TraitConfig` 聚合进 `traitGains`，覆盖指令（亲吻/爱抚/体位）、身体（20 部位）、精力（独立乘区）、体位扣体、射精扣体。后续可扩充定义表词条、接入部位敏感度定制。
+1. ✅ ~~**词条系统落地**~~ —— **已完成**：`traits` 经 `TraitConfig` 即时聚合（不固化），覆盖指令（亲吻/爱抚/体位）、身体（20 部位）、精力（独立乘区）、体位扣体、射精扣体；词条定义可运行时编辑/新建并持久。后续可扩充定义表词条、接入部位敏感度定制。
 2. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，使「专精升级」成为可玩机制。
 3. **精力 / 体力规则完善** —— 目前仅上限与扣减，需补回复、消耗与体力作为资源约束的闭环。
 4. **设置系统生效** —— 把 `Index` / `GameState` 中的难度、文本速度、音效、音乐等从枚举 / UI 占位变为可用逻辑（含偏好持久化）。

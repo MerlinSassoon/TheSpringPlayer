@@ -1,0 +1,505 @@
+// pages/TraitEditor.ets
+// 编辑词条界面：编辑「已有的一个词条」的全部数值与维度，或新建一个词条。
+// 数据流：
+//   - mode = edit   ：进入时读对应词条(TraitDef)填充表单，保存后写覆盖层
+//   - mode = create ：空表单，保存后作为新词条写入（成为可挂载项）
+//   - 持久化：经 TraitDefinitionManager.saveTrait() 写入 Preferences 覆盖层，
+//     覆盖「默认静态定义」，全部查询/聚合即时生效。
+// 维度：kissBonus/strokeBonus/energyBonus/staminaBonus/sexBonus（单值）
+//       postureBonuses（按 10 体位）、bodyBonuses（按 20 部位）
+import { AppExit } from '../utils/AppExit'
+import { TraitDef, POSTURE_NAMES, BODY_PART_NAMES, getTraitById, getTraitByName, getAllTraits, cleanCharacterTraits } from '../configs/TraitConfig'
+import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
+import { GameStateManager } from '../models/GameState'
+import { SaveManager } from '../managers/SaveManager'
+
+@Entry
+@Component
+struct TraitEditor {
+  private traitDefManager: TraitDefinitionManager | null = null
+  private gameStateManager: GameStateManager = GameStateManager.getInstance()
+  private saveManager: SaveManager | null = null
+  @State mode: string = 'edit'
+  @State traitId: string = ''
+  @State name: string = ''
+  // 单值维度（用字符串承载 TextInput）
+  @State kissBonus: string = '0'
+  @State strokeBonus: string = '0'
+  @State energyBonus: string = '0'
+  @State staminaBonus: string = '0'
+  @State sexBonus: string = '0'
+  // 按体位 / 按部位（与 POSTURE_NAMES / BODY_PART_NAMES 对齐）
+  @State postureValues: string[] = []
+  @State bodyValues: string[] = []
+  // 折叠态
+  @State postureExpanded: boolean = true
+  @State bodyExpanded: boolean = false
+  // 编辑模式下：未指定 id 时先展示词条列表供选择
+  @State showForm: boolean = false
+  @State traitList: string[] = []
+  @State pickerTitle: string = '选择要编辑的词条'
+
+  async aboutToAppear(): Promise<void> {
+    const ctx = this.getUIContext().getHostContext() as Context
+    this.traitDefManager = await TraitDefinitionManager.getInstance(ctx)
+    const params = this.getUIContext().getRouter().getParams() as Record<string, string>
+    if (params && params['mode']) {
+      this.mode = params['mode']
+    }
+    // 体位/部位数值表用 0 填充
+    this.postureValues = POSTURE_NAMES.map(() => '0')
+    this.bodyValues = BODY_PART_NAMES.map(() => '0')
+    if (this.mode === 'create') {
+      // 直接进入空表单
+      this.traitId = 'custom_' + Date.now()
+      this.showForm = true
+      this.traitList = getAllTraits().map(t => t.name)
+    } else {
+      // edit：若有 id 直接加载，否则先显示词条列表供选择
+      const id = params && params['id'] ? params['id'] : ''
+      this.traitId = id
+      if (id) {
+        const def = getTraitById(id)
+        if (def) {
+          this.loadFromDef(def)
+          this.showForm = true
+          this.pickerTitle = def.name
+        }
+      }
+      this.traitList = getAllTraits().map(t => t.name)
+    }
+  }
+
+  onBackPress(): boolean {
+    return AppExit.onBackPress(this.getUIContext())
+  }
+
+  private loadFromDef(def: TraitDef): void {
+    this.name = def.name
+    this.kissBonus = this.fmt(def.kissBonus)
+    this.strokeBonus = this.fmt(def.strokeBonus)
+    this.energyBonus = this.fmt(def.energyBonus)
+    this.staminaBonus = this.fmt(def.staminaBonus)
+    this.sexBonus = this.fmt(def.sexBonus)
+    // 体位
+    for (let i = 0; i < POSTURE_NAMES.length; i++) {
+      const v = def.postureBonuses ? def.postureBonuses[POSTURE_NAMES[i]] : undefined
+      this.postureValues[i] = this.fmt(v)
+    }
+    // 部位
+    for (let i = 0; i < BODY_PART_NAMES.length; i++) {
+      const v = def.bodyBonuses ? def.bodyBonuses[BODY_PART_NAMES[i]] : undefined
+      this.bodyValues[i] = this.fmt(v)
+    }
+  }
+
+  // 从列表选择要编辑的词条
+  private selectTraitToEdit(name: string): void {
+    const def = getTraitByName(name)
+    if (!def) {
+      return
+    }
+    this.traitId = def.id
+    this.loadFromDef(def)
+    this.pickerTitle = def.name
+    this.showForm = true
+  }
+
+  // 数字格式化：undefined → '0'
+  private fmt(v: number | undefined): string {
+    if (v === undefined) {
+      return '0'
+    }
+    return String(v)
+  }
+
+  private parseNum(s: string): number {
+    const n = parseFloat(s)
+    return isNaN(n) ? 0 : n
+  }
+
+  // ===== 清理非法词条（全局）=====
+  // 扫描内存 GameState(player + 约会对象列表) 与所有持久化存档，移除不在当前词条
+  // 注册表中的非法词条名（旧词条更新后被抛弃 -> 清理掉），并保持 lustProfile.traits 同步。
+  private async cleanInvalidTraits(): Promise<void> {
+    let total = 0
+    const seen = new Set<string>()
+
+    // 清理内存 GameState
+    const player = this.gameStateManager.getPlayer()
+    if (player && !seen.has(player.instanceId)) {
+      seen.add(player.instanceId)
+      total += cleanCharacterTraits(player)
+    }
+    const dateList = this.gameStateManager.getDateList()
+    for (const c of dateList) {
+      if (!seen.has(c.instanceId)) {
+        seen.add(c.instanceId)
+        total += cleanCharacterTraits(c)
+      }
+    }
+
+    // 清理持久化存档
+    let slotsCleaned = 0
+    try {
+      await this.initSave()
+      if (this.saveManager) {
+        const slots = await this.saveManager.getSlots()
+        for (const s of slots) {
+          let dirty = false
+          if (s.player) {
+            const before = cleanCharacterTraits(s.player)
+            if (before > 0) {
+              dirty = true
+              total += before
+            }
+          }
+          for (const c of s.dateList) {
+            const before = cleanCharacterTraits(c)
+            if (before > 0) {
+              dirty = true
+              total += before
+            }
+          }
+          if (dirty) {
+            await this.saveManager.saveSlot(s)
+            slotsCleaned++
+          }
+        }
+      }
+    } catch (e) {
+      console.error('[TraitEditor] 清理存档词条失败:', e)
+    }
+
+    const msg = total > 0
+      ? `已清理 ${total} 个非法词条（内存+${slotsCleaned} 个存档）`
+      : '未发现非法词条'
+    this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2500 })
+    console.log(`[TraitEditor] 清理完成: ${msg}`)
+  }
+
+  private async initSave(): Promise<void> {
+    if (!this.saveManager) {
+      const ctx = this.getUIContext().getHostContext() as Context
+      this.saveManager = await SaveManager.getInstance(ctx)
+    }
+  }
+
+  // ===== 保存 =====
+  private async doSave(): Promise<void> {
+    if (!this.traitDefManager) {
+      await this.initManager()
+    }
+    if (!this.traitDefManager) {
+      this.getUIContext().getPromptAction().showToast({ message: '词条服务未初始化', duration: 2000 })
+      return
+    }
+    const tname = this.name.trim()
+    if (!tname) {
+      this.getUIContext().getPromptAction().showToast({ message: '请填写词条名称', duration: 2000 })
+      return
+    }
+    // 组装 postureBonuses / bodyBonuses（只保留非 0 项）
+    const postureBonuses: Record<string, number> = {}
+    for (let i = 0; i < POSTURE_NAMES.length; i++) {
+      const v = this.parseNum(this.postureValues[i])
+      if (v !== 0) {
+        postureBonuses[POSTURE_NAMES[i]] = v
+      }
+    }
+    const bodyBonuses: Record<string, number> = {}
+    for (let i = 0; i < BODY_PART_NAMES.length; i++) {
+      const v = this.parseNum(this.bodyValues[i])
+      if (v !== 0) {
+        bodyBonuses[BODY_PART_NAMES[i]] = v
+      }
+    }
+    const def: TraitDef = {
+      id: this.traitId || 'custom_' + Date.now(),
+      name: tname,
+      kissBonus: this.parseNum(this.kissBonus) !== 0 ? this.parseNum(this.kissBonus) : undefined,
+      strokeBonus: this.parseNum(this.strokeBonus) !== 0 ? this.parseNum(this.strokeBonus) : undefined,
+      energyBonus: this.parseNum(this.energyBonus) !== 0 ? this.parseNum(this.energyBonus) : undefined,
+      staminaBonus: this.parseNum(this.staminaBonus) !== 0 ? this.parseNum(this.staminaBonus) : undefined,
+      sexBonus: this.parseNum(this.sexBonus) !== 0 ? this.parseNum(this.sexBonus) : undefined,
+      postureBonuses: Object.keys(postureBonuses).length > 0 ? postureBonuses : undefined,
+      bodyBonuses: Object.keys(bodyBonuses).length > 0 ? bodyBonuses : undefined
+    }
+    await this.traitDefManager.saveTrait(def)
+    this.getUIContext().getPromptAction().showToast({ message: `词条「${tname}」已保存`, duration: 1500 })
+    this.getUIContext().getRouter().back()
+  }
+
+  private async initManager(): Promise<void> {
+    const ctx = this.getUIContext().getHostContext() as Context
+    this.traitDefManager = await TraitDefinitionManager.getInstance(ctx)
+  }
+
+  // ===== 构建 =====
+  @Builder
+  buildScalarInput(label: string, value: string, target: string) {
+    Row({ space: 10 }) {
+      Text(label)
+        .fontSize(14)
+        .fontColor($r('app.color.Card_text_color_main'))
+        .layoutWeight(1)
+      TextInput({ text: value })
+        .width(120)
+        .height(36)
+        .backgroundColor($r('app.color.Card_secondary_color'))
+        .fontColor($r('app.color.Card_text_color_main'))
+        .placeholderColor($r('app.color.Card_shadow_color'))
+        .borderColor($r('app.color.Card_border_color'))
+        .borderWidth(1)
+        .borderRadius(6)
+        .onChange((v: string) => {
+          if (target === 'kiss') {
+            this.kissBonus = v
+          } else if (target === 'stroke') {
+            this.strokeBonus = v
+          } else if (target === 'energy') {
+            this.energyBonus = v
+          } else if (target === 'stamina') {
+            this.staminaBonus = v
+          } else if (target === 'sex') {
+            this.sexBonus = v
+          }
+        })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16 })
+  }
+
+  @Builder
+  buildPostureGrid() {
+    if (this.postureExpanded) {
+      Column({ space: 6 }) {
+        ForEach(POSTURE_NAMES, (posture: string, i: number) => {
+          Row({ space: 10 }) {
+            Text(posture)
+              .fontSize(12)
+              .fontColor($r('app.color.Card_text_color_main'))
+              .layoutWeight(1)
+              .maxLines(1)
+            TextInput({ text: this.postureValues[i] })
+              .width(90)
+              .height(32)
+              .fontSize(13)
+              .backgroundColor($r('app.color.Card_secondary_color'))
+              .fontColor($r('app.color.Card_text_color_main'))
+              .borderColor($r('app.color.Card_border_color'))
+              .borderWidth(1)
+              .borderRadius(6)
+              .onChange((v: string) => {
+                this.postureValues[i] = v
+              })
+          }
+          .width('100%')
+          .padding({ left: 8, right: 8 })
+        })
+      }
+      .width('100%')
+    }
+  }
+
+  @Builder
+  buildBodyGrid() {
+    if (this.bodyExpanded) {
+      Column({ space: 6 }) {
+        ForEach(BODY_PART_NAMES, (part: string, i: number) => {
+          Row({ space: 10 }) {
+            Text(part)
+              .fontSize(12)
+              .fontColor($r('app.color.Card_text_color_main'))
+              .layoutWeight(1)
+            TextInput({ text: this.bodyValues[i] })
+              .width(90)
+              .height(32)
+              .fontSize(13)
+              .backgroundColor($r('app.color.Card_secondary_color'))
+              .fontColor($r('app.color.Card_text_color_main'))
+              .borderColor($r('app.color.Card_border_color'))
+              .borderWidth(1)
+              .borderRadius(6)
+              .onChange((v: string) => {
+                this.bodyValues[i] = v
+              })
+          }
+          .width('100%')
+          .padding({ left: 8, right: 8 })
+        })
+      }
+      .width('100%')
+    }
+  }
+
+  // 编辑模式下的词条选择列表
+  @Builder
+  buildPicker() {
+    Scroll() {
+      Column({ space: 8 }) {
+        ForEach(this.traitList, (trait: string) => {
+          Row() {
+            Text(trait)
+              .fontSize(15)
+              .fontColor($r('app.color.Card_text_color_main'))
+            Blank()
+            Text('›')
+              .fontSize(14)
+              .fontColor($r('app.color.Card_text_color_secondary'))
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+          .backgroundColor($r('app.color.Card_base_color'))
+          .borderColor($r('app.color.Card_border_color'))
+          .borderWidth(1)
+          .borderRadius(8)
+          .onClick(() => {
+            this.selectTraitToEdit(trait)
+          })
+        })
+      }
+      .width('100%')
+      .padding({ left: 12, right: 12, bottom: 16 })
+    }
+    .layoutWeight(1)
+    .scrollBar(BarState.Off)
+    .align(Alignment.TopStart)
+  }
+
+  build() {
+    Column() {
+      // 标题栏
+      Row() {
+        Text(this.mode === 'create' ? '新建词条' : '编辑词条')
+          .fontSize(24)
+          .fontColor($r('app.color.Card_text_color_main'))
+          .fontWeight(FontWeight.Bold)
+        Blank()
+        Button('返回')
+          .fontSize(14)
+          .fontColor($r('app.color.Card_text_color_main'))
+          .backgroundColor(Color.Transparent)
+          .onClick(() => {
+            this.getUIContext().getRouter().back()
+          })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 8, top: 12, bottom: 6 })
+
+      if (this.showForm) {
+      Scroll() {
+        Column({ space: 12 }) {
+          // 名称
+          Column({ space: 6 }) {
+            Text('词条名称')
+              .fontSize(16)
+              .fontColor($r('app.color.Card_text_color_main'))
+              .padding({ left: 16, right: 16 })
+            TextInput({ placeholder: '如：吻技高超', text: this.name })
+              .width('100%')
+              .height(40)
+              .backgroundColor($r('app.color.Card_secondary_color'))
+              .fontColor($r('app.color.Card_text_color_main'))
+              .placeholderColor($r('app.color.Card_shadow_color'))
+              .borderColor($r('app.color.Card_border_color'))
+              .borderWidth(1)
+              .borderRadius(6)
+              .padding({ left: 16, right: 16 })
+              .onChange((v: string) => {
+                this.name = v
+              })
+          }
+          .width('100%')
+
+          this.buildScalarInput('亲吻增伤 kissBonus', this.kissBonus, 'kiss')
+          this.buildScalarInput('爱抚增伤 strokeBonus', this.strokeBonus, 'stroke')
+          this.buildScalarInput('精力增伤 energyBonus', this.energyBonus, 'energy')
+          this.buildScalarInput('体位扣体 staminaBonus', this.staminaBonus, 'stamina')
+          this.buildScalarInput('射精扣体 sexBonus', this.sexBonus, 'sex')
+
+          Divider().strokeWidth(1).color($r('app.color.Card_border_color')).width('92%')
+
+          // 体位维度
+          Row() {
+            Text('体位增伤（按 10 体位；留 0 表示不加成）')
+              .fontSize(14)
+              .fontColor($r('app.color.Card_text_color_main'))
+            Blank()
+            Button(this.postureExpanded ? '收起 ▲' : '展开 ▼')
+              .fontSize(12)
+              .fontColor($r('app.color.Card_text_color_secondary'))
+              .backgroundColor(Color.Transparent)
+              .stateEffect(false)
+              .onClick(() => {
+                this.postureExpanded = !this.postureExpanded
+              })
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16 })
+          this.buildPostureGrid()
+
+          Divider().strokeWidth(1).color($r('app.color.Card_border_color')).width('92%')
+
+          // 部位维度
+          Row() {
+            Text('身体增伤（按 20 部位；留 0 表示不加成）')
+              .fontSize(14)
+              .fontColor($r('app.color.Card_text_color_main'))
+            Blank()
+            Button(this.bodyExpanded ? '收起 ▲' : '展开 ▼')
+              .fontSize(12)
+              .fontColor($r('app.color.Card_text_color_secondary'))
+              .backgroundColor(Color.Transparent)
+              .stateEffect(false)
+              .onClick(() => {
+                this.bodyExpanded = !this.bodyExpanded
+              })
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16 })
+          this.buildBodyGrid()
+
+          Divider().strokeWidth(1).color($r('app.color.Card_border_color')).width('92%')
+        }
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.TopStart)
+
+      Button(this.mode === 'create' ? '创建词条' : '保存修改')
+        .width('80%')
+        .height(50)
+        .fontSize(18)
+        .fontColor(Color.White)
+        .backgroundColor($r('app.color.Card_text_color_orange'))
+        .borderRadius(25)
+        .margin({ bottom: 20 })
+        .onClick(() => {
+          this.doSave().then(() => {})
+        })
+      } else {
+        this.buildPicker()
+      }
+
+      // 全局清理非法词条（旧词条更新被抛弃后残留名 -> 移除）
+      Button('清理非法词条')
+        .width('80%')
+        .height(44)
+        .fontSize(16)
+        .fontColor($r('app.color.Card_text_color_main'))
+        .backgroundColor($r('app.color.Card_secondary_color'))
+        .borderColor($r('app.color.Card_border_color'))
+        .borderWidth(1)
+        .borderRadius(22)
+        .margin({ bottom: 20 })
+        .onClick(() => {
+          this.cleanInvalidTraits().then(() => {})
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor($r('app.color.Background_color'))
+  }
+}

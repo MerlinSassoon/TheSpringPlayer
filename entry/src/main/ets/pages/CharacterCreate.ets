@@ -7,6 +7,7 @@ import { SaveSlot } from '../models/SaveSlot'
 import { AppExit } from '../utils/AppExit'
 import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
 import { getAllTraits } from '../configs/TraitConfig'
+import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
 
 @Entry
 @Component
@@ -30,14 +31,28 @@ struct CharacterCreate {
   private characterManager: CharacterManager = CharacterManager.getInstance()
   private gameStateManager: GameStateManager = GameStateManager.getInstance()
 
-  aboutToAppear(): void {
+  async aboutToAppear(): Promise<void> {
     const router = this.getUIContext().getRouter()
     const params = router.getParams() as Record<string, string>
     if (params && params['mode']) {
       this.createMode = params['mode']
     }
+    // 载入词条定义（含用户覆盖），刷新可选词条
+    try {
+      const ctx = this.getUIContext().getHostContext() as Context
+      const mgr = await TraitDefinitionManager.getInstance(ctx)
+      this.traitOptions = getAllTraits().map(t => t.name)
+    } catch (e) {
+      console.error('[CharacterCreate] 载入词条定义失败:', e)
+      this.traitOptions = getAllTraits().map(t => t.name)
+    }
     // 模式标题提示
     console.log(`[CharacterCreate] 创建模式: ${this.createMode}`)
+  }
+
+  // 从新建词条等页返回时刷新可选词条
+  onPageShow(): void {
+    this.traitOptions = getAllTraits().map(t => t.name)
   }
 
   // 拦截系统返回键：弹出退出确认框（返回 true 阻止 pop 页面栈）
@@ -69,10 +84,8 @@ struct CharacterCreate {
     '教师'
   ]
 
-  // 词条选项（来源于词条系统定义，勾选即参与数值）
-  private get traitOptions(): string[] {
-    return getAllTraits().map(t => t.name)
-  }
+  // 词条选项（工作注册表：默认 + 用户新增/编辑的词条名；@State 使返回时随 onPageShow 刷新）
+  @State traitOptions: string[] = []
 
   build() {
     Column() {
@@ -365,6 +378,23 @@ struct CharacterCreate {
       }
       .width('100%')
       .margin({ top: 10, bottom: 15 })
+
+      // 新建词条（定义数值与维度）→ 编辑词条界面 create 模式
+      Button('添加新词条（定义数值与维度）')
+        .width('100%')
+        .height(38)
+        .fontSize(13)
+        .fontColor($r('app.color.Card_text_color_main'))
+        .backgroundColor($r('app.color.Card_base_color'))
+        .borderColor($r('app.color.Card_border_color'))
+        .borderWidth(1)
+        .borderRadius(8)
+        .onClick(() => {
+          this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: 'create' } })
+            .catch((err: Error) => {
+              console.error('[CharacterCreate] 跳转新建词条失败:', err.message)
+            })
+        })
     }
   }
 
