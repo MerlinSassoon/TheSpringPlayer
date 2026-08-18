@@ -8,8 +8,8 @@
 
 | 占位数值 | 所属占位系统 | 当前表现 | 未来何时替换 |
 |---|---|---|---|
-| `traitCommandBonus` / `traitBodyBonus` = `0.03` | **词条系统** | 词条只是标签，不影响数值 | 词条系统实现后，按所选词条计算真实增伤 |
-| 20 部位敏感度默认 `0.05` | **人物系统/词条系统** | 所有部位同值占位 | 人物/词条定制敏感度后 |
+| `traitCommandBonus` / `traitBodyBonus` = `0.03` | ~~词条系统~~ | ✅ **已落地**：见 §1.1「词条系统」 | 由 `TraitConfig` 按所选词条推导，不再占位 |
+| 20 部位敏感度默认 `0.05` | 人物系统/词条系统 | 所有部位同值占位 | 人物/词条定制敏感度后 |
 | `lustBaseValue` 等级表 `10/15/20` | **情欲专精系统** | 按等级取固定占位值 | 情欲专精成长规则确定后 |
 | `LUST_MULTIPLIER_PER_FILL = 0.1` | **性交内循环** | 打满一次 +0.1 | 数值平衡调参 |
 | `DEFAULT_ENERGY_CAP = 10` / `DEFAULT_STAMINA_CAP = 300` | **精力/体力系统** | 固定上限 | 精力/体力规则完善后 |
@@ -32,6 +32,11 @@
   - 文本生成（start/holding/end + `{target}` 占位替换）。
 - **双主体数值结算**：`CommandSystem` 的 `calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`。
   - **约会对象（partner）** 与 **玩家（player）** 各用自己的 `LustProfile`、各自解析性器官敏感度。
+- **词条系统**：`TraitConfig.ets` + `LustProfile.traitGains`
+  - 词条不再只是标签：每个词条声明它对数值各维度的影响，由 `sumTraits()` 聚合进 `LustProfile.traitGains`。
+  - 效果维度：亲吻增伤 / 爱抚增伤 / 体位增伤（按 10 体位）/ 身体增伤（按 20 部位）/ 精力增伤（独立乘区）/ 体位行动扣体 / 射精扣体。
+  - 词条上限 `MAX_TRAIT_COUNT = 6`，创建页勾选拦截。
+  - 精力值新增独立乘区 `(1 + energyBonus)`；体位/射精扣体由 per-trait `staminaBonus`/`sexBonus` 推导。
 - **结算引擎抽象**：`BattleEngine.ets`（纯函数层）
   - `settleLustBar`（欢愉条打满 → 倍率）、`settleEnergy`（精力打满 → 射精判定）、`settleStamina`（扣体+封底）、`settleCooldown`（射精冷却递减）、`buildProfile`（快照构造）。
 - **局内工作副本**：`CharacterManager.cloneCharacter()` —— 局内结算写副本，离开即丢弃，不污染主角对象。
@@ -45,14 +50,13 @@
 
 | 系统 | 位置 | 现状 |
 |---|---|---|
-| **词条系统** | `Character.traits` / `traitBonus` | 词条仅标签，增伤常量占位 |
 | **人物成长（情欲专精）** | `upgradeLustLevel` | 方法存在但无触发点 |
 | **玩家系统** | `PlayerPanel`、玩家结算 | 玩家与约会对象同构，无专属特性 |
 | **战斗 / 休闲** | `GameBattle` / `GameRelax` | 占位页 |
 | **时间系统** | `GameHub` 顶部卡片 | `Day`/时段仅可点，不推进 |
 | **Buff/运势** | `GameHub` 顶部卡片 | 纯占位 |
 | **设置系统** | `Index`、`GameState` 枚举 | 有 UI/枚举但未接入逻辑 |
-| **存档系统** | — | **未实现**（见 §4：不在已规范化范围）|
+| **存档系统** | `SaveManager` / `SaveSlot` | ✅ **已实现**：Preferences 持久化、存档选择/新建/删除 |
 | **难度/文本速度** | `GameState` | 枚举占位 |
 
 ---
@@ -95,7 +99,7 @@ resources/        资源与配置数据（rawfile JSON、media 立绘、element�
 
 优先推进方向（按价值/依赖排序）：
 
-1. **词条系统落地** —— 让 `traits` 真正影响 `traitCommandBonus`/`traitBodyBonus`/部位敏感度，替换占位常量。这是「自由度」卖点的关键，也是当前占位最重的一块。
+1. ✅ ~~**词条系统落地**~~ —— 已完成：`traits` 经 `TraitConfig` 聚合进 `traitGains`，覆盖指令（亲吻/爱抚/体位）/身体（20 部位）/精力（独立乘区）/体位扣体/射精扣体。后续可扩充定义表词条、接入部位敏感度定制。
 2. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
 3. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
 4. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。

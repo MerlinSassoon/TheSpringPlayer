@@ -3,13 +3,14 @@
 // 职责：模板注册、创建实例、情欲专精升级、三状态条更新。
 
 import {
-  CharacterInstance, CharacterTemplate, BodySensitivity, VitalStats, LustProfile
+  CharacterInstance, CharacterTemplate, BodySensitivity, VitalStats, LustProfile, TraitGains
 } from '../models/Character'
 import {
   DEFAULT_LUST_LEVEL_CAP, LUST_BASE_BY_LEVEL, DEFAULT_LUST_LEVEL, DEFAULT_LUST_BASE_VALUE,
   DEFAULT_PLEASURE_BAR_CAP, DEFAULT_ENERGY_CAP, DEFAULT_STAMINA_CAP,
-  DEFAULT_BODY_SENSITIVITY, DEFAULT_TRAIT_COMMAND_BONUS, DEFAULT_TRAIT_BODY_BONUS
+  DEFAULT_BODY_SENSITIVITY
 } from '../configs/GameConfig'
+import { sumTraits, BODY_PART_NAMES } from '../configs/TraitConfig'
 
 export class CharacterManager {
   private static instance: CharacterManager
@@ -35,26 +36,22 @@ export class CharacterManager {
         name: "竹青",
         personality: '清冷禁欲',
         profession: '教令院学者',
-        traits: ['知识渊博', '理性分析', '肌肉爱好者'],
+        traits: ['吻技高超', '敏感体质', '体力充沛'],
         lustLevel: DEFAULT_LUST_LEVEL,
         lustLevelCap: DEFAULT_LUST_LEVEL_CAP,
         lustBaseValue: this.lustBaseForLevel(DEFAULT_LUST_LEVEL),
         baseVitals: this.createDefaultVitals(),
-        traitCommandBonus: DEFAULT_TRAIT_COMMAND_BONUS,
-        traitBodyBonus: DEFAULT_TRAIT_BODY_BONUS
       },
       {
         id: 'secretary_001',
         name: "月影",
         personality: '清冷禁欲',
         profession: '月海亭秘书',
-        traits: ['高效率', '完美主义', '擦枪走火'],
+        traits: ['抚触精通', '被动达人', '体力充沛'],
         lustLevel: DEFAULT_LUST_LEVEL,
         lustLevelCap: DEFAULT_LUST_LEVEL_CAP,
         lustBaseValue: this.lustBaseForLevel(DEFAULT_LUST_LEVEL),
         baseVitals: this.createDefaultVitals(),
-        traitCommandBonus: DEFAULT_TRAIT_COMMAND_BONUS,
-        traitBodyBonus: DEFAULT_TRAIT_BODY_BONUS
       }
     ]
 
@@ -90,15 +87,10 @@ export class CharacterManager {
     return v !== undefined ? v : (LUST_BASE_BY_LEVEL[DEFAULT_LUST_LEVEL] ?? DEFAULT_LUST_BASE_VALUE)
   }
 
-  // 20 部位敏感度默认值（本轮固定占位）
+  // 20 部位敏感度默认值（本轮固定占位；部位名取自 BODY_PART_NAMES 统一来源）
   createDefaultBodySensitivity(custom?: Record<string, BodySensitivity>): Record<string, BodySensitivity> {
-    const parts: string[] = [
-      '乳粒', '卵蛋', '后穴', '嘴唇', '小腿', '手指', '手臂', '耳廓',
-      '背脊', '胸肌', '脖颈', '脚掌', '脚趾', '脚踝', '脸颊', '腹肌',
-      '臀部', '额头', '鸡巴', '鼻梁'
-    ]
     const bodySensitivity: Record<string, BodySensitivity> = {}
-    for (const part of parts) {
+    for (const part of BODY_PART_NAMES) {
       if (custom && custom[part]) {
         bodySensitivity[part] = { base: custom[part].base, sync: custom[part].sync }
       } else {
@@ -108,16 +100,39 @@ export class CharacterManager {
     return bodySensitivity
   }
 
-  // 构造情欲上下文（默认：词条增伤取模板占位、欢愉条初始为 vitals 的值）
+  // 构造情欲上下文（词条增益由 sumTraits 聚合、欢愉条初始为 vitals 的值）
   private createLustProfile(template: CharacterTemplate, vitals: VitalStats): LustProfile {
     return {
       lustBaseValue: template.lustBaseValue,
       bodySensitivity: this.createDefaultBodySensitivity(),
-      traitCommandBonus: template.traitCommandBonus,
-      traitBodyBonus: template.traitBodyBonus,
+      traitGains: sumTraits(template.traits),
       pleasureBar: vitals.pleasureBar,
       pleasureBarCap: vitals.pleasureBarCap,
       lustMultiplier: 0
+    }
+  }
+
+  // 深拷贝词条聚合增益（含两个 Record 表）；旧存档缺失 traitGains 时退回空词条聚合
+  private cloneTraitGains(gains: TraitGains): TraitGains {
+    if (!gains) {
+      return sumTraits([])
+    }
+    const postureBonuses: Record<string, number> = {}
+    for (const k of Object.keys(gains.postureBonuses)) {
+      postureBonuses[k] = gains.postureBonuses[k]
+    }
+    const bodyBonuses: Record<string, number> = {}
+    for (const k of Object.keys(gains.bodyBonuses)) {
+      bodyBonuses[k] = gains.bodyBonuses[k]
+    }
+    return {
+      kissBonus: gains.kissBonus,
+      strokeBonus: gains.strokeBonus,
+      postureBonuses,
+      bodyBonuses,
+      energyBonus: gains.energyBonus,
+      staminaBonus: gains.staminaBonus,
+      sexBonus: gains.sexBonus
     }
   }
 
@@ -141,8 +156,6 @@ export class CharacterManager {
       lustLevelCap: template.lustLevelCap,
       lustBaseValue: template.lustBaseValue,
       baseVitals: this.cloneVitals(template.baseVitals),
-      traitCommandBonus: template.traitCommandBonus,
-      traitBodyBonus: template.traitBodyBonus,
 
       instanceId: this.generateInstanceId(),
       currentPhase: 0,
@@ -170,17 +183,14 @@ export class CharacterManager {
       lustLevelCap: src.lustLevelCap,
       lustBaseValue: src.lustBaseValue,
       baseVitals: this.cloneVitals(src.baseVitals),
-      traitCommandBonus: src.traitCommandBonus,
-      traitBodyBonus: src.traitBodyBonus,
 
       instanceId: src.instanceId + '_work',
       currentPhase: src.currentPhase,
-      // 深拷贝 lustProfile（含 20 部位敏感度）
+      // 深拷贝 lustProfile（含 20 部位敏感度 + 词条聚合增益）
       lustProfile: {
         lustBaseValue: src.lustProfile.lustBaseValue,
         bodySensitivity: this.cloneSensitivity(src.lustProfile.bodySensitivity),
-        traitCommandBonus: src.lustProfile.traitCommandBonus,
-        traitBodyBonus: src.lustProfile.traitBodyBonus,
+        traitGains: this.cloneTraitGains(src.lustProfile.traitGains),
         pleasureBar: src.lustProfile.pleasureBar,
         pleasureBarCap: src.lustProfile.pleasureBarCap,
         lustMultiplier: src.lustProfile.lustMultiplier
@@ -216,8 +226,6 @@ export class CharacterManager {
       lustLevelCap: DEFAULT_LUST_LEVEL_CAP,
       lustBaseValue: this.lustBaseForLevel(DEFAULT_LUST_LEVEL),
       baseVitals: this.createDefaultVitals(),
-      traitCommandBonus: DEFAULT_TRAIT_COMMAND_BONUS,
-      traitBodyBonus: DEFAULT_TRAIT_BODY_BONUS
     }
 
     this.templates.set(template.id, template)

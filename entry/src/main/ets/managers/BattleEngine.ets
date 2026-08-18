@@ -8,16 +8,15 @@
 //   - 所有函数接收“当前快照 + 增量”，返回“新值 + 判定”，由上层决定是否提交。
 //   - 数值口径与 GameMain 现有 handler 完全一致，保证重构零行为变化。
 
-import { LustProfile, BodySensitivity } from '../models/Character'
+import { LustProfile, BodySensitivity, TraitGains } from '../models/Character'
 import {
   DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP, LUST_MULTIPLIER_PER_FILL
 } from '../configs/GameConfig'
+import { emptyAggregate } from '../configs/TraitConfig'
 
 export interface ProfileOverrides {
   lustBaseValue?: number
   bodySensitivity?: Record<string, BodySensitivity>
-  traitCommandBonus?: number
-  traitBodyBonus?: number
   pleasureBar?: number
   pleasureBarCap?: number
   lustMultiplier?: number
@@ -54,12 +53,16 @@ export class BattleEngine {
     return {
       lustBaseValue: overrides?.lustBaseValue ?? (lp ? lp.lustBaseValue : DEFAULT_LUST_BASE_VALUE),
       bodySensitivity: overrides?.bodySensitivity ?? (lp ? lp.bodySensitivity : {}),
-      traitCommandBonus: overrides?.traitCommandBonus ?? (lp ? lp.traitCommandBonus : 0),
-      traitBodyBonus: overrides?.traitBodyBonus ?? (lp ? lp.traitBodyBonus : 0),
+      traitGains: lp && lp.traitGains ? lp.traitGains : emptyGains(),
       pleasureBar: overrides?.pleasureBar ?? (lp ? lp.pleasureBar : 0),
       pleasureBarCap: overrides?.pleasureBarCap ?? (lp ? lp.pleasureBarCap : DEFAULT_PLEASURE_BAR_CAP),
       lustMultiplier: overrides?.lustMultiplier ?? (lp ? lp.lustMultiplier : 0)
     }
+  }
+
+  // 无 traitGains 时的兜底空增益（安全引用）
+  static emptyTraitGains(): TraitGains {
+    return emptyGains()
   }
 
   /**
@@ -117,4 +120,12 @@ export class BattleEngine {
     }
     return c
   }
+}
+
+let _emptyGains: TraitGains | null = null
+function emptyGains(): TraitGains {
+  if (!_emptyGains) {
+    _emptyGains = emptyAggregate()
+  }
+  return _emptyGains
 }

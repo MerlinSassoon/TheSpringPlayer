@@ -8,6 +8,7 @@
     "pages/GameRelax",
     "pages/PlayerPanel",
     "pages/SaveSlotSelect",
-    "pages/SaveCreate"
+    "pages/SaveCreate",
+    "pages/TraitEdit"
   ]
 }

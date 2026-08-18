@@ -5,6 +5,8 @@ import { CharacterInstance } from '../models/Character'
 import { SaveManager } from '../managers/SaveManager'
 import { SaveSlot } from '../models/SaveSlot'
 import { AppExit } from '../utils/AppExit'
+import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
+import { getAllTraits } from '../configs/TraitConfig'
 
 @Entry
 @Component
@@ -67,20 +69,10 @@ struct CharacterCreate {
     '教师'
   ]
 
-  // 词条选项
-  private traitOptions: string[] = [
-    '肌肉爱好者',
-    '擦枪走火',
-    '知识渊博',
-    '坚韧不拔',
-    '精神强韧',
-    '情感丰富',
-    '理性分析',
-    '高效率',
-    '完美主义',
-    '浪漫主义',
-    '实用主义'
-  ]
+  // 词条选项（来源于词条系统定义，勾选即参与数值）
+  private get traitOptions(): string[] {
+    return getAllTraits().map(t => t.name)
+  }
 
   build() {
     Column() {
@@ -367,9 +359,7 @@ struct CharacterCreate {
           .backgroundColor($r('app.color.Card_text_color_orange'))
           .onClick(() => {
             if (this.customTraits && this.customTraits.trim()) {
-              this.selectedTraits.push(this.customTraits.trim())
-              this.customTraits = ''
-              this.updatePreview()
+              this.tryAddCustomTrait(this.customTraits.trim())
             }
           })
       }
@@ -378,11 +368,32 @@ struct CharacterCreate {
     }
   }
 
+  // 添加自定义词条：达上限时提示并拒绝
+  private tryAddCustomTrait(trait: string): void {
+    if (this.selectedTraits.length >= MAX_TRAIT_COUNT) {
+      this.getUIContext().getPromptAction().showToast({ message: `词条已满（最多 ${MAX_TRAIT_COUNT} 个），请先移除再添加`, duration: 2000 })
+      return
+    }
+    if (this.selectedTraits.indexOf(trait) > -1) {
+      this.getUIContext().getPromptAction().showToast({ message: '该词条已存在', duration: 1500 })
+      return
+    }
+    this.selectedTraits.push(trait)
+    this.customTraits = ''
+    this.updatePreview()
+  }
+
   toggleTrait(trait: string): void {
     const index = this.selectedTraits.indexOf(trait)
     if (index > -1) {
+      // 已选中 → 移除
       this.selectedTraits.splice(index, 1)
     } else {
+      // 未选中 → 达上限时拒绝
+      if (this.selectedTraits.length >= MAX_TRAIT_COUNT) {
+        this.getUIContext().getPromptAction().showToast({ message: `词条已满（最多 ${MAX_TRAIT_COUNT} 个），请先取消一个再选`, duration: 2000 })
+        return
+      }
       this.selectedTraits.push(trait)
     }
   }

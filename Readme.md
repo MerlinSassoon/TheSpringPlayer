@@ -1,0 +1,176 @@
+# StringPlayer（弦之弹奏者 · The String Player）
+
+一款基于 **HarmonyOS（OpenHarmony / ArkTS · ArkUI）** 开发的成人向互动约会游戏。核心是「指令 + 数值」引擎：玩家扮演弹奏者，以可派生指令与**异界旅客（约会对象）**展开性爱互动，并同步管理玩家与约会对象**双主体的独立数值链路**。
+
+> 灵感来源：`高维俯视者途径（爱潜水的乌贼）` 与 `eraQueenA+ 楼兰汉化版`。
+
+---
+
+## 一、项目目标
+
+| 维度 | 内容 |
+|---|---|
+| **形式** | HarmonyOS 手机应用（`deviceTypes: ["phone"]`），ArkTS + ArkUI 声明式 UI |
+| **玩法核心** | 指令串驱动的性爱互动：每条指令 = 体位 + 动作段（亲吻/爱抚），经**派生 / 校验 / 数值结算 / 文本渲染**闭环 |
+| **数值追求** | 玩家与约会对象**双主体独立数值**：欢愉值 / 精力值 / 体力值 三状态条各自结算，性器官敏感度差异决定实际感受 |
+| **世界观** | 玩家为「弦之弹奏者」，约会对象为被捕获的「异界旅客」，通过大厅横滑轮盘管理与进行约会 |
+| **开发原则** | 小步、可构建、行为可控；每一项推进都是「让占位系统变成真实逻辑」，而非仅调整占位数值 |
+
+所有占位魔法数值及归属辨析见 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)。
+
+---
+
+## 二、当前进度快照（版本 `20260816.1.017`）
+
+### 2.1 已实现的真实机制
+
+- **指令系统**（`CommandSystem.ets`）
+  - 指令串是唯一真源：解析 / 派生 / 校验 / 渲染闭环。
+  - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性。
+  - 文本生成（start / holding / end + `{target}` 占位替换）。
+- **双主体数值结算**（`CommandSystem`）
+  - 约会对象（partner）与玩家（player）各有独立的 `LustProfile`，各自解析性器官敏感度。
+  - 欢愉值 = `lustBase × cmdTerm × bodyTerm × multiTerm`；精力值 / 射精体力有独立公式。
+- **词条系统**（`TraitConfig.ets` · `LustProfile.traitGains`）**✅ 已上线**
+  - 词条不再只是标签：每个词条声明它对数值各维度的影响，由 `sumTraits()` 聚合进 `traitGains`。
+  - 效果维度：亲吻增伤 / 爱抚增伤 / 体位增伤（按 10 体位）/ 身体增伤（按 20 部位）/ 精力增伤（独立乘区）/ 体位行动扣体 / 射精扣体。
+  - 词条上限 `MAX_TRAIT_COUNT = 6`；创建页勾选拦截、选项表驱动自 `TraitConfig`。
+  - 精力公式新增独立乘区 `(1 + energyBonus)`；体位/射精扣体改由 per-trait 推导。
+- **结算引擎抽象**（`BattleEngine.ets` · 纯函数层）
+  - `settleLustBar` / `settleEnergy` / `settleStamina` / `settleCooldown` / `buildProfile`，无状态、可单测。
+- **局内状态封闭**（`CharacterManager.cloneCharacter`）
+  - 局内结算写「工作副本」，离开即丢弃，不污染主角对象。
+- **射精冷却**：`ejacCools` + `EJAC_COOL_DURATION`，冷却期屏蔽体位指令。
+- **三状态条 UI**：`StatusBar` / `HpBars` 欢愉 / 精力 / 体力独立进度条（约会对象 + 玩家双条）。
+- **大厅 Hub + 横滑轮盘**：`GameHub` + `PortraitCarousel`（对象列表 + 尾部创建槽）、四入口导航。
+- **角色双模式创建**：`CharacterCreate` 的 `mode = player | date`；性格 / 职业 / 词条（含自定义词条）三网格折叠选择。
+- **体力耗尽退出局内**：`GameMain.checkStaminaExit`。
+- **存档系统**（`SaveManager` / `SaveSlot`）**✅ 已上线**
+  - 基于 Preferences + JSON 序列化的进度存档（一玩家多进度）。
+  - 存档内容 = 玩家快照 + 约会对象列表快照；预留时间 / 运势接口字段。
+  - 创建玩家自动建立初始进度；提供「存档选择（按玩家分组、展开折叠、载入/删除）」与「新建进度表单」。
+
+### 2.2 占位系统（仅有骨架 / 占位数值）
+
+| 系统 | 位置 | 现状 |
+|---|---|---|
+| **人物成长（情欲专精）** | `upgradeLustLevel` | 方法存在但无触发点 |
+| **玩家系统** | `PlayerPanel`、玩家结算 | 玩家与约会对象同构，无专属职业/词条/成长 |
+| **战斗 / 休闲** | `GameBattle` / `GameRelax` | 纯占位页 |
+| **时间系统** | `GameHub` 顶部卡片 | Day/时段仅可点、不推进 |
+| **Buff / 运势** | `GameHub` 顶部卡片 | 纯占位 |
+| **设置系统** | `Index` / `PlayerPanel` / `GameState` 枚举 | 难度、文本速度等有 UI/枚举但未接入逻辑 |
+| **精力/体力规则** | `GameConfig` | 仅上限与扣减，无回复/消耗闭环 |
+
+---
+
+## 三、功能模块梳理
+
+### 3.1 页面路由（`entry/src/main/resources/base/profile/main_pages.json`）
+
+| 页面 | 文件 | 职责 |
+|---|---|---|
+| 主菜单 | `pages/Index.ets` | 标题 / 开始新游戏 / 继续游戏 / 创建玩家 / 设置 / 制作人员；拦截返回键退出确认 |
+| 角色创建 | `pages/CharacterCreate.ets` | 双模式（玩家 / 约会对象），性格职业词条网格折叠 + 自定义词条；创建玩家自动建初始进度 |
+| 游戏大厅 | `pages/GameHub.ets` | 时间卡片 + 运势占位卡片、横滑轮盘对象列表 + 创建槽、四入口导航（约会/战斗/休闲/玩家） |
+| 约会主界面 | `pages/GameMain.ets` | 指令面板 + 场景文本 + 双三状态条 + 双主体结算；射精冷却；体力耗尽退出 |
+| 玩家 / 旅客面板 | `pages/PlayerPanel.ets` | 仿个人页风格，展示姓名/三状态条/性格/职业/词条；含编辑词条 + 存档入口与设置栏（仅玩家面板） |
+| 词条编辑 | `pages/TraitEdit.ets` | 编辑玩家词条（上限 6），写回 `traits` 与 `lustProfile.traitGains`，并同步到进度存档 |
+| 存档选择 | `pages/SaveSlotSelect.ets` | 按玩家分组展示进度，展开折叠、载入（设 GameState 进入 Hub）、删除 |
+| 新建进度 | `pages/SaveCreate.ets` | 把当前玩家 + 约会对象列表快照存为一条新进度 |
+| 战斗占位 | `pages/GameBattle.ets` | 「战斗系统（开发中）」占位页 |
+| 休闲占位 | `pages/GameRelax.ets` | 「休闲系统（开发中）」占位页 |
+
+### 3.2 管理层（`managers/` · 业务逻辑）
+
+| 模块 | 职责 |
+|---|---|
+| `CharacterManager` | 人物模板注册、创建实例、局内工作副本深拷贝、情欲专精升级、三状态条更新 |
+| `CommandSystem` | 指令 + 数值合一的引擎：词集构建、派生状态机、文本生成、双主体数值公式 |
+| `TameDataManager` | 数据加载门面：读取 rawfile JSON，组合 `CommandSystem`，对上层暴露统一接口 |
+| `BattleEngine` | 纯结算引擎：欢愉 / 精力 / 体力 / 冷却 / 快照构造，无 UI、无状态 |
+| `SaveManager` | 存档读 / 写 / 删（Preferences + JSON）；`getInstance(context)` 惰性初始化 |
+| `GameStateManager`（在 `models/GameState.ets`） | 全局状态：player / currentCharacter / dateList / gamePhase |
+
+### 3.3 领域模型（`models/`）
+
+| 模块 | 内容 |
+|---|---|
+| `Character.ets` | `CharacterTemplate` / `CharacterInstance` / `LustProfile` / `BodySensitivity` / `VitalStats`（欢愉/精力/体力） |
+| `GameState.ets` | `GameState` 接口 + `GamePhase` 枚举 + `GameStateManager`；预留 `DifficultyLevel` / `TextSpeed` 枚举 |
+| `SaveSlot.ets` | 进度存档模型 + 预留 `TimeSaveData` / `BuffSaveData` |
+
+### 3.4 配置与资源
+
+- `configs/GameConfig.ets`：集中数值配置（射精冷却、专精基础值、默认三状态条上限、20 部位默认敏感度、词条上限与默认兜底等）。
+- `configs/TraitConfig.ets`：词条系统定义层 —— `TraitDef` schema、词条定义表、`sumTraits` 聚合、10 体位名 / 20 部位名常量。
+- `resources/rawfile/`：游戏数据 JSON
+  - `option_parts.json`：各体位下亲吻层 / 爱抚层目标词集（最大，约 9.7 KB）。
+  - `reachability.json`：亲吻/爱抚共用可达表，约束「X到Y」延伸。
+  - `category_config.json`：`categoryList = [亲吻, 爱抚, 操干]` 与各层分类。
+  - `lust_stats.json`：类别倍率 / 体位倍率 / 停止倍率。
+  - `scenarios_interaction.json`：场景文本库（约 290 KB，字库最大）。
+- `tools/`：`gen_legal_commands.py` 根据数据文件枚举全部合法指令，输出到 `legal_commands.txt`。
+- `components/gameMainComponents/`：`StatusBar`、`HpBars`、`CurrentCommandArea`、`ScenarioInteractionArea`、`CommandPanel`、`CategoryWheel`、`ConfirmButton`、`PortraitCarousel`。
+
+---
+
+## 四、数据流（约定）
+
+```
+CommandPanel 拼单
+   → 回调 GameMain
+   → 调 BattleEngine 纯函数结算（或经 TameDataManager→CommandSystem 走数值公式）
+   → 拿到新值刷新 @State
+   → StatusBar / 指令区 / 文本区展示
+```
+
+关键点：`TameDataManager` 组合 `CommandSystem` 承担具体数值公式；`GameMain` 只负责「调一次、拿结果、刷 @State」。局内结算写 `cloneCharacter` 出的工作副本，避免污染全局主角对象。
+
+---
+
+## 五、架构分层
+
+```
+pages/         @Entry 页面（Index / CharacterCreate / GameHub / GameMain /
+               GameBattle / GameRelax / PlayerPanel / SaveSlotSelect / SaveCreate）
+components/     复用 UI 组件（gameMainComponents/*）
+managers/       业务逻辑（单例 Manager：CharacterManager / TameDataManager /
+                CommandSystem / BattleEngine / SaveManager）
+models/         领域模型（Character / GameState / SaveSlot）
+configs/        数值配置集中处（GameConfig）
+resources/      资源与配置数据（rawfile JSON、media、element、profile）
+tools/          指令合法性校验脚本（Python）
+```
+
+---
+
+## 六、项目推进方向
+
+> 详细占位辨析、演进原则与维护提示见 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)。以下按价值 / 依赖排序：
+
+1. ✅ ~~**词条系统落地**~~ —— **已完成**：`traits` 经 `TraitConfig` 聚合进 `traitGains`，覆盖指令（亲吻/爱抚/体位）、身体（20 部位）、精力（独立乘区）、体位扣体、射精扣体。后续可扩充定义表词条、接入部位敏感度定制。
+2. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，使「专精升级」成为可玩机制。
+3. **精力 / 体力规则完善** —— 目前仅上限与扣减，需补回复、消耗与体力作为资源约束的闭环。
+4. **设置系统生效** —— 把 `Index` / `GameState` 中的难度、文本速度、音效、音乐等从枚举 / UI 占位变为可用逻辑（含偏好持久化）。
+5. **时间系统推进** —— `Day` / 时段真正随玩法变化，作为后续（如运势）系统的时间基座。
+6. **玩家系统** —— 从「与约会对象同构」演进到独立玩家职业 / 词条 / 成长。
+7. **战斗 / 休闲玩法** —— 从占位页落地为独立玩法系统。
+8. **存档扩展** —— 接入 `SaveSlot.timeData` / `buffData`，把时间与运势纳入跨局持久。
+
+**演进原则**：小步、可构建、行为可控；每接入一个未来系统，优先替换对应 `GameConfig` 占位常量，并在 `docs/PROJECT_STATUS.md` 的占位清单中同步登记移除。
+
+---
+
+## 七、构建与运行
+
+- 目标平台：HarmonyOS（DevEco Studio / OpenHarmony SDK）。
+- 工程为标准 Stage 模型 entry module：入口 `EntryAbility` → `pages/Index`。
+- 单元测试框架：`@ohos/hypium` + `@ohos/hamock`（见 `oh-package.json5`，测试位于 `entry/src/test`）。
+- 构建产物：`oh_modules`、`entry/.preview`（预览缓存）等为自动生成目录，勿手动编辑。
+
+> 版本记录采用 `20260816.1.NNN` 格式，由 git 提交注释维护，详见 `git log`。
+
+---
+
+*维护提示：每当有占位系统开始实现、或有占位数值被真实逻辑替换，请同步更新本文件「当前进度快照」与 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)，保持文档与代码一致。*

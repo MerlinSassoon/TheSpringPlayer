@@ -36,6 +36,12 @@ struct PlayerPanel {
     this.loadCharacter()
   }
 
+  // 从词条编辑等页返回时强制刷新（先置空再填充，触发 @State 重渲染）
+  onPageShow(): void {
+    this.character = null
+    this.loadCharacter()
+  }
+
   // 拦截系统返回键：弹出退出确认框（返回 true 阻止 pop 页面栈）
   onBackPress(): boolean {
     return AppExit.onBackPress(this.getUIContext())
@@ -277,10 +283,33 @@ struct PlayerPanel {
     return ts.slice(0, this.collapsedTraitCount())
   }
 
-  // 存档区块（仅玩家面板，置于设置上方）：加载存档 + 新建进度 两行
+  // 存档区块（仅玩家面板）：编辑词条 + 加载存档 + 新建进度
   @Builder
   buildSaveEntrance() {
     Column() {
+      // 编辑词条 → 词条编辑界面（置于加载存档之上）
+      Row() {
+        Text('编辑词条')
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_main'))
+        Blank()
+        Text('›')
+          .fontSize(14)
+          .fontColor($r('app.color.Card_text_color_secondary'))
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16 })
+      .height(44)
+      .backgroundColor($r('app.color.Card_base_color'))
+      .borderColor($r('app.color.Card_border_color'))
+      .borderWidth({ top: 1 })
+      .onClick(() => {
+        this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEdit' })
+          .catch((err: Error) => {
+            console.error('[PlayerPanel] 跳转编辑词条失败:', err.message)
+          })
+      })
+
       // 加载存档 → 存档选择界面
       Row() {
         Text('加载存档')

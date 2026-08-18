@@ -9,10 +9,7 @@
 // ===== 性交/射精 =====
 // 射精后体位冷却：需经过的指令(非体位)条数
 export const EJAC_COOL_DURATION = 5
-// 体位指令扣体力时的"体力相关词条增益"
-export const TRAIT_STAMINA_BONUS = 0.05
-// 射精扣体力时的"性交词条增益"
-export const TRAIT_SEX_BONUS = 0.15
+// 注：体位行动扣体 / 射精扣体的词条增益已改由词条系统推导（TraitConfig），此处不再有对应常量。
 
 // ===== 情欲专精（全局独立属性） =====
 export const DEFAULT_LUST_LEVEL_CAP = 3
@@ -38,6 +35,9 @@ export const DEFAULT_BODY_SENSITIVITY = 0.05
 // 欢愉条每打满一次提升的欢愉倍率
 export const LUST_MULTIPLIER_PER_FILL = 0.1
 
-// ===== 词条增伤默认占位 =====
+// ===== 词条系统 =====
+// 角色可选词条上限
+export const MAX_TRAIT_COUNT = 6
+// 无词条/无增益时的兜底增伤（词条系统降级默认值，见 TraitConfig.sumTraits）
 export const DEFAULT_TRAIT_COMMAND_BONUS = 0.03
 export const DEFAULT_TRAIT_BODY_BONUS = 0.03

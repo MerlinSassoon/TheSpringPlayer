@@ -24,15 +24,12 @@ export interface CharacterTemplate {
   name: string
   personality: string // 性格（原"基本性格大类"，仅作标签展示）
   profession: string  // 职业（保留，为职业系统预留）
-  traits: string[]    // 词条（本轮硬编码占位，不参与数值）
+  traits: string[]    // 词条标签（参与数值，由 TraitConfig.sumTraits 聚合）
   // 情欲专精（全局独立属性）：等级 + 基础值
   lustLevel: number   // 情欲专精等级 1~3
   lustLevelCap: number // 上限 = 3
   lustBaseValue: number // 情欲基础值（按等级取占位值）
   baseVitals: VitalStats // 三状态条初始值
-  // 词条增伤（本轮硬编码占位常量）
-  traitCommandBonus: number
-  traitBodyBonus: number
 }
 
 // 20 部位敏感度（基础/同调两属性，与指令基础/同调对应）
@@ -42,16 +39,29 @@ export interface BodySensitivity {
 }
 
 /**
+ * 词条聚合增益（由 TraitConfig.sumTraits 计算后写入 LustProfile）。
+ * 覆盖指令增伤（亲吻/爱抚/按体位）、身体按部位增伤、精力/体位体力/射精体力。
+ */
+export interface TraitGains {
+  kissBonus: number // 亲吻增伤（指令乘区）
+  strokeBonus: number // 爱抚增伤（指令乘区）
+  postureBonuses: Record<string, number> // 体位增伤，key=完整体位名（10 种）
+  bodyBonuses: Record<string, number> // 身体增伤，key=20 部位名
+  energyBonus: number // 精力增伤（独立乘区，射精进度）
+  staminaBonus: number // 体位行动扣体力（一次行动）
+  sexBonus: number // 射精扣体力（一次射精）
+}
+
+/**
  * 情欲数值上下文（供指令引擎 PersonaProvider 消费）。
  * 指令引擎经 LustProfileProvider 读取：lustBaseValue / bodySensitivity /
- * traitCommandBonus / traitBodyBonus / pleasureBar / pleasureBarCap / lustMultiplier。
+ * traitGains / pleasureBar / pleasureBarCap / lustMultiplier。
  * CharacterInstance 以嵌套字段 lustProfile 持有。
  */
 export interface LustProfile {
   lustBaseValue: number // 情欲专精基础值（全局独立属性，按等级取值）
   bodySensitivity: Record<string, BodySensitivity> // 20 部位敏感度
-  traitCommandBonus: number // 指令类词条增伤（本轮占位）
-  traitBodyBonus: number // 部位类词条增伤（本轮占位）
+  traitGains: TraitGains // 词条聚合增益（由词条系统推导，非占位）
   pleasureBar: number // 欢愉条当前值（性交内循环）
   pleasureBarCap: number // 欢愉条上限
   lustMultiplier: number // 当前欢愉倍率（性交内循环，与专精独立）
