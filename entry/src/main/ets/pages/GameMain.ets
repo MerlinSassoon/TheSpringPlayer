@@ -19,6 +19,8 @@ struct GameMain {
   private session: DateSessionManager | null = null
   private characterManager: CharacterManager = CharacterManager.getInstance()
   private hostContext?: Context
+  // 确认指令的处理器（由 CommandPanel 在 aboutToAppear 中登记，供确认按钮调用）
+  private confirmCommand: () => void = () => {};
 
   @State textList: string[] = [];
   @State textParagraph: string = ''
@@ -173,6 +175,11 @@ struct GameMain {
     })
   }
 
+  // 中断性交场景、返回 Hub 页面（由 ScenarioInteractionArea 的「中止」按钮触发）
+  private returnToHub(): void {
+    this.getUIContext().getRouter().back()
+  }
+
   build() {
     Stack() {
       Column() {
@@ -188,53 +195,64 @@ struct GameMain {
           staminaCap: this.staminaCap
         })
 
-        // 当前指令区域
-        this.CurrentCommandArea()
-        // 对话显示区域
-        ScenarioInteractionArea({ textParagraph: this.textParagraph })
+        // 数据依赖区：仅在数据加载完成后再渲染，避免 CommandPanel 以空数据初始化
+        // 导致默认选择失效、指令预览出现 undefined、对话区为空。
+        if (this.LoadedData) {
+          // 当前指令区域
+          this.CurrentCommandArea()
+          // 对话显示区域（含右上角确认 / 中止按钮）
+          ScenarioInteractionArea({
+            textParagraph: this.textParagraph,
+            onConfirm: () => { this.confirmCommand() },
+            onInterrupt: () => { this.returnToHub() }
+          })
 
-        // 玩家状态栏（玩家三状态条：独立于约会对象）
-        StatusBar({
-          character: this.playerRef,
-          role: 'player',
-          pleasureBar: this.playerPleasureBar,
-          pleasureBarCap: this.playerPleasureBarCap,
-          energy: this.playerEnergy,
-          energyCap: this.playerEnergyCap,
-          stamina: this.playerStamina,
-          staminaCap: this.playerStaminaCap
-        })
+          // 玩家状态栏（玩家三状态条：独立于约会对象）
+          StatusBar({
+            character: this.playerRef,
+            role: 'player',
+            pleasureBar: this.playerPleasureBar,
+            pleasureBarCap: this.playerPleasureBarCap,
+            energy: this.playerEnergy,
+            energyCap: this.playerEnergyCap,
+            stamina: this.playerStamina,
+            staminaCap: this.playerStaminaCap
+          })
 
-        // 指令面板
-        CommandPanel({
-          character: this.character,
-          ejacCools: this.ejacCools,
-            categoryList: this.categoryList,
-            categoryParts: this.categoryParts,
-            optionPartsData: this.optionPartsData,
-          onConfirm: (textParagraph) => {
-            this.textParagraph = textParagraph
-            this.textList.push(textParagraph)
-            if (textParagraph === '两人一起射精') {
-              const ctx = this.hostContext
-              if (ctx) {
-                (async () => {
-                  await NovelExporter.writeTxt(ctx, ctx.filesDir + '/novel.txt', this.textList)
-                })();
+          // 指令面板
+          CommandPanel({
+            character: this.character,
+            ejacCools: this.ejacCools,
+              categoryList: this.categoryList,
+              categoryParts: this.categoryParts,
+              optionPartsData: this.optionPartsData,
+            onRegisterConfirm: (handler) => {
+              this.confirmCommand = handler
+            },
+            onConfirm: (textParagraph) => {
+              this.textParagraph = textParagraph
+              this.textList.push(textParagraph)
+              if (textParagraph === '两人一起射精') {
+                const ctx = this.hostContext
+                if (ctx) {
+                  (async () => {
+                    await NovelExporter.writeTxt(ctx, ctx.filesDir + '/novel.txt', this.textList)
+                  })();
+                }
               }
-            }
-          },
-          onChange: (commandText) => { this.commandText = commandText },
-          onExecuteCommand: (categoryIndex, categoryItem, optionParts) => {
-              this.handleCommandExecute(categoryIndex, categoryItem, optionParts)
             },
-            onCanDerive: (categoryIndex, categoryItem, optionParts) => {
-              return this.handleCanDerive(categoryIndex, categoryItem, optionParts)
-            },
-            onOrganizeLanguage: (categoryIndex, characterName) => {
-              return this.handleOrganizeLanguage(categoryIndex, characterName)
-            }
-        })
+            onChange: (commandText) => { this.commandText = commandText },
+            onExecuteCommand: (categoryIndex, categoryItem, optionParts) => {
+                this.handleCommandExecute(categoryIndex, categoryItem, optionParts)
+              },
+              onCanDerive: (categoryIndex, categoryItem, optionParts) => {
+                return this.handleCanDerive(categoryIndex, categoryItem, optionParts)
+              },
+              onOrganizeLanguage: (categoryIndex, characterName) => {
+                return this.handleOrganizeLanguage(categoryIndex, characterName)
+              }
+          })
+        }
       }
       .width('100%')
       .height('100%')

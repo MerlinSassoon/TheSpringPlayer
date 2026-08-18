@@ -129,6 +129,6 @@ export struct CategoryWheel {
         })
     )
     .position({ x: '100%', y: 0 })
-    .translate({ x: '-100%', y: '-50%' })
+    .translate({ x: '-100%', y: "-30%" })
   }
 }

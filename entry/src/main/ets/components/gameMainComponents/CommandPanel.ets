@@ -1,5 +1,4 @@
 import { CategoryWheel } from './CategoryWheel';
-import { ConfirmButton } from './ConfirmButton';
 import { CharacterInstance } from '../../models/Character';
 
 // 纯 UI 指令输入组件：负责「拼单 + 派生校验 + 置灰 + 文本预览」。
@@ -11,8 +10,10 @@ export struct CommandPanel {
   @Prop ejacCools: number = 0;
 
   // ===== 数据注入（由父级 GameMain 提供，组件不直接 getInstance） =====
-  @Prop categoryList: string[] = [];
-  @Prop categoryParts: string[][] = [];
+  // 这些数据是父级 GameMain 在 async aboutToAppear 里加载后注入的，
+  // 首次 build 时可能尚未就绪；用 @Watch 监听就绪后再初始化一次。
+  @Prop @Watch('onDataReady') categoryList: string[] = [];
+  @Prop @Watch('onDataReady') categoryParts: string[][] = [];
   @Prop optionPartsData: Record<string, Record<string, string[]>[]> = {};
 
   // ===== 回调上抛（由父级 GameMain 实现） =====
@@ -21,11 +22,16 @@ export struct CommandPanel {
   onOrganizeLanguage: (categoryIndex: number, characterName: string) => string = () => '';
   onChange: (commandText: string) => void = () => {};
   onConfirm: (textParagraph: string) => void = () => {};
+  // 注册「确认指令」处理器：确认按钮已拆并到 ScenarioInteractionArea，
+  // 父级 GameMain 通过本回调把本组件的确认逻辑登记下来，供确认按钮调用。
+  onRegisterConfirm: (handler: () => void) => void = () => {};
 
   @State currentCategoryIndex: number = 0;
   @State selectedCategoryItem: string = '面庞';
-  @State selectedOptionParts: string = '';
+  @State selectedOptionParts: string = '额头';
   @State enabledMap: Record<string, boolean> = {}; // 各选项当前是否可派生（用于置灰）
+  // 已完成初始化（数据就绪后仅初始化一次，避免 @Watch 对多个 prop 重复触发导致重复文本） 
+  private initialized: boolean = false;
 
   // 确认：通过回调上抛指令执行 → 刷新置灰 → 生成文本预览
   onConfirmCommand(): string {
@@ -43,6 +49,29 @@ export struct CommandPanel {
 
   aboutToAppear(): void {
     console.log(`[CommandPanel] 1. 进入 aboutToAppear，时间: ${Date.now()}`);
+    // 首次 build 时数据可能尚未注入（父级 async 加载中），initialize() 内部有数据就绪守卫。
+    this.initialize();
+    // 数据就绪后由 @Watch 再次触发 initialize() → 选中第一按钮 / 刷新文本 / 登记确认处理器。
+  }
+
+  // 数据注入变化（就绪）监听：父级加载完成写入 categoryList/categoryParts 后触发。
+  private onDataReady(): void {
+    this.initialize();
+  }
+
+  // 初始化：仅在数据就绪时执行一次，避免用空数据把默认选择刷掉。
+  private initialize(): void {
+    // 数据未就绪则延迟到 onDataReady 再初始化
+    if (!this.categoryParts || this.categoryParts.length === 0) {
+      return;
+    }
+    // 已初始化过则跳过（@Watch 可能对多个 prop 重复触发）
+    if (this.initialized) {
+      return;
+    }
+    this.initialized = true;
+    // 进入游戏默认选中当前类别的第一个按钮
+    this.selectedCategoryItem = this.categoryParts[this.currentCategoryIndex]?.[0] ?? this.selectedCategoryItem
     // 初始化界面文本
     this.selectedOptionParts = this.getDefaultOptionPart();
     const textParagraph: string = this.onOrganizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
@@ -50,11 +79,19 @@ export struct CommandPanel {
     this.onConfirm(textParagraph)
     this.onChange(commandText)
     this.refreshEnabled()
+    // 登记确认处理器（确认按钮位于 ScenarioInteractionArea 右上角）
+    this.onRegisterConfirm(() => {
+      const confirmed: string = this.onConfirmCommand() ?? ''
+      this.onConfirm(confirmed)
+    })
     console.log(`[CommandPanel] 4. categoryList: ${this.categoryList}`);
   }
 
   build() {
+    // 外层 Stack：仅负责叠放，自身不裁剪，让 CategoryWheel 能悬浮到卡片外侧。
     Stack() {
+      // 圆角卡片主体：自身裁剪到圆角形状，保证 Card_base_color 上的 border-radius 生效，
+      // 不受 CategoryWheel 上溢遮挡（避免圆角「失效」）。
       Column({ space: 12 }) {
         // 类别选择
         Scroll() {
@@ -62,7 +99,7 @@ export struct CommandPanel {
             ForEach(this.categoryParts[this.currentCategoryIndex], (item: string, _index: number) => {
               Button(item)
                 .type(ButtonType.Normal)
-                .width('32%')
+                .width('25%')
                 .height(32)
                 .backgroundColor(this.selectedCategoryItem === item ? $r('app.color.Card_base_color') : 'transparent')
                 .fontColor(this.selectedCategoryItem === item ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
@@ -81,7 +118,7 @@ export struct CommandPanel {
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring)
-        .width('75%')
+        .width('80%')
         .align(Alignment.Start)
         .backgroundColor($r('app.color.Card_shadow_color'))
         .borderRadius({ topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 })
@@ -122,13 +159,12 @@ export struct CommandPanel {
         .width('100%')
       }
       .alignItems(HorizontalAlign.Start)
-      .shadow({
-        radius: 25,
-        color: $r('app.color.Component_Shadow'),
-        offsetX: 0,
-        offsetY: 8
-      })
+      // 圆角卡片：设置 borderRadius 后必须搭配 clip(true)，否则（如文档所述）
+      // 子组件/背景超出卡片自身的区域不会被裁剪，圆角边缘会被内部溢出破坏而失效。
+      .backgroundColor($r('app.color.Card_base_color'))
+      .borderRadius(6)
 
+      // 悬浮类别指针：作为与卡片同级的兄弟叠放，不被卡片裁剪，覆盖在右上角
       CategoryWheel({
         currentCategoryIndex: $currentCategoryIndex,
         categoryList: this.categoryList,
@@ -140,13 +176,13 @@ export struct CommandPanel {
           this.refreshEnabled()
         },
       })
-
-      ConfirmButton({ onConfirm: () => {  // 逻辑修正：什么叫onConfirm其实不是onConfirm?
-        const textParagraph: string = this.onConfirmCommand() ?? ''
-        this.onConfirm(textParagraph)
-      } })
     }
-    .backgroundColor($r('app.color.Card_base_color'))
+    .shadow({
+      radius: 25,
+      color: $r('app.color.Component_Shadow'),
+      offsetX: 0,
+      offsetY: 8
+    })
     .borderRadius(6)
     .margin(10)
   }
