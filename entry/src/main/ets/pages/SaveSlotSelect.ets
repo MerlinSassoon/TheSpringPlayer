@@ -46,7 +46,7 @@ struct SaveSlotSelect {
   @State expandedIds: string[] = []
   // 备注编辑/待存态
   @State editingCellKey: string = '' // 正在展开输入框的格子身份
-  @State noteDraft: string = '' // 当前输入框草稿
+  @State noteDraft: string = '...' // 当前输入框草稿
   @State pendingNotes: Record<string, string> = {} // 已回车确认但尚未覆盖的各格「待呈现」备注（key=格子键）
 
   aboutToAppear(): void {
@@ -177,18 +177,12 @@ struct SaveSlotSelect {
     return p ? p.instanceId : ''
   }
 
-  // 当前玩家已固定的角色槽锚点（在其任一存档上记录的 playerSlot）
-  private currentPlayerAnchor(): string {
+  // 该角色槽是否归当前角色所有：直接按槽的归属角色 ID(view.playerId) 判定，不遍历存档。
+  // view.playerId 由 refreshViews 从该槽的归属角色派生，是本槽的"主人"身份。
+  // 支持一个角色认领多个角色槽：只需比对当前角色 ID 与该槽归属即可。
+  private isCurrentPlayerOwner(view: PlayerSaveView): boolean {
     const pid = this.currentPlayerId()
-    if (!pid) {
-      return ''
-    }
-    for (const s of this.slots) {
-      if (this.playerIdOf(s) === pid && s.playerSlot) {
-        return s.playerSlot
-      }
-    }
-    return ''
+    return !!pid && !!view.playerId && view.playerId === pid
   }
 
   // 该角色槽是否可被当前角色写入：
@@ -204,8 +198,8 @@ struct SaveSlotSelect {
     if (view.isEmpty) {
       return true
     }
-    // 有主角色槽：仅归属角色可写
-    return view.slotKey === this.currentPlayerAnchor()
+    // 有主角色槽：仅归属角色可写（支持本人认领多个槽 → 全部可用）
+    return this.isCurrentPlayerOwner(view)
   }
 
   // 存档模式下该槽是否可写（= 存档模式 且 当前玩家可写入）
@@ -279,6 +273,12 @@ struct SaveSlotSelect {
     return (cell.note ?? '').trim()
   }
 
+  // 空存档槽的展示文案：优先该空槽自身的「待呈现」备注，否则"备注：..."
+  private emptyNoteText(emptyKey: string): string {
+    const shown = this.pendingNotes[emptyKey]
+    return shown ? `备注：${shown}` : '备注：...'
+  }
+
   // 切换模式或保存后清空待存态
   private clearPending(): void {
     this.editingCellKey = ''
@@ -318,8 +318,9 @@ struct SaveSlotSelect {
       this.getUIContext().getPromptAction().showToast({ message: '未加载玩家', duration: 2000 })
       return
     }
-    // 备注取「待呈现」草稿或原备注
-    const cellKey = cell ? cell.slotId : ''
+    // 备注取「待呈现」草稿或原备注：
+    //   空槽用其稳定键 empty-<playerSlot>-<cellIndex> 取待呈现备注（与空槽备注编辑器同键），否则用全局 noteDraft。
+    const cellKey = cell ? cell.slotId : this.cellKey(view, null, cellIndex)
     const note = this.effectiveNoteForKey(cell, cellKey)
     let ok: boolean = false
 
@@ -363,9 +364,12 @@ struct SaveSlotSelect {
     }
   }
 
-  // 保存时取值：有格取 effectiveNote，空档直接取草稿
+  // 保存时取值：有格取 effectiveNote；空槽优先取该空槽的「待呈现」备注，否则取全局 noteDraft
   private effectiveNoteForKey(cell: SaveSlot | null, cellKey: string): string {
     if (!cell) {
+      if (this.pendingNotes[cellKey] !== undefined) {
+        return this.pendingNotes[cellKey].trim()
+      }
       return this.noteDraft.trim()
     }
     return this.effectiveNote(cell, cellKey)
@@ -406,7 +410,7 @@ struct SaveSlotSelect {
     if (cell) {
       return cell.slotId
     }
-    return `empty-${view.playerId}-${idx}`
+    return `empty-${view.slotKey}-${idx}`
   }
 
   private switchMode(m: 'load' | 'save'): void {
@@ -421,17 +425,44 @@ struct SaveSlotSelect {
   buildCell(view: PlayerSaveView, cell: SaveSlot | null, idx: number) {
     if (!cell) {
       // ===== 空档占位 =====
-      Row() {
-        Row(){
-          Text('备注：...')
-            .fontSize(14)
-            .fontColor($r('app.color.Card_text_color_secondary'))
+      Row({ space: 15}) {
+        Row() {
+          if (this.mode === 'save' && this.editingCellKey === this.cellKey(view, null, idx)) {
+            // 存档模式 + 正在编辑该空槽备注 → 就地输入框
+            TextInput({ text: this.noteDraft })
+              .width('100%')
+              .height(28)
+              .fontSize(13)
+              .backgroundColor($r('app.color.Card_secondary_color'))
+              .fontColor($r('app.color.Card_text_color_secondary'))
+              .placeholderColor($r('app.color.Card_shadow_color'))
+              .onChange((v: string) => {
+                this.noteDraft = v
+              })
+              .onSubmit(() => {
+                this.confirmNote(this.cellKey(view, null, idx))
+              })
+          } else {
+            // 显示：仅呈现该空槽自身的「待呈现」备注，未设置则"备注：..."
+            Text(this.emptyNoteText(this.cellKey(view, null, idx)))
+              .fontSize(14)
+              .fontColor($r('app.color.Card_text_color_secondary'))
+              .layoutWeight(1)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .onClick(() => {
+                // 仅存档模式且该空槽可写时，可点击输入备注
+                if (this.mode === 'save' && this.isWritable(view)) {
+                  this.openEditor(this.cellKey(view, null, idx), '')
+                }
+              })
+          }
         }
         .height(28)
+        .layoutWeight(1)
 
-        Blank()
         if (this.mode === 'save') {
-          // 覆盖按钮始终显示；非本人 ID 或无身份时置灰
+          // 覆盖按钮：可写才可点；归属当前角色时用橙色强调
           Button('覆盖')
             .fontSize(12)
             .height(28)
@@ -505,7 +536,7 @@ struct SaveSlotSelect {
                 })
             } else {
               // 优先呈现「回车确认后的待存备注」，否则显示存档原备注
-              Text(`备注：${this.effectiveNote(cell, this.cellKey(view, cell, idx))}`)
+              Text(`备注：${this.effectiveNote(cell, this.cellKey(view, cell, idx))}...`)
                 .fontSize(13)
                 .fontColor(this.isWritable(view) ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
                 .layoutWeight(1)
@@ -578,7 +609,7 @@ struct SaveSlotSelect {
         Text(this.headerOf(view))
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor(this.viewHighlightable(view) ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
+          .fontColor(this.headerColor(view))
           .margin({ top: 8, bottom: 4, left: 5 })
           .layoutWeight(1)
         Button(this.isExpanded(view) ? '收起 ▲' : '展开 ▼')
@@ -620,6 +651,13 @@ struct SaveSlotSelect {
       return ''
     }
     return id.length > 8 ? id.substring(id.length - 8) : id
+  }
+
+  // 角色槽标题颜色：归属当前角色可存档可高亮 → main；否则 secondary
+  private headerColor(view: PlayerSaveView): Resource {
+    return this.viewHighlightable(view)
+      ? $r('app.color.Card_text_color_main')
+      : $r('app.color.Card_text_color_secondary')
   }
 
   private viewHighlightable(view: PlayerSaveView): boolean {
