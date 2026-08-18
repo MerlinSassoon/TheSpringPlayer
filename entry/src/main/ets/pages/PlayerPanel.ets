@@ -335,7 +335,7 @@ struct PlayerPanel {
 
       // 加载存档 → 存档选择界面
       Row() {
-        Text('加载存档')
+        Text('存档管理')
           .fontSize(16)
           .fontColor($r('app.color.Card_text_color_main'))
         Blank()
@@ -353,29 +353,6 @@ struct PlayerPanel {
         this.getUIContext().getRouter().pushUrl({ url: 'pages/SaveSlotSelect' })
           .catch((err: Error) => {
             console.error('[PlayerPanel] 跳转存档选择失败:', err.message)
-          })
-      })
-
-      // 新建进度 → 新建进度表单
-      Row() {
-        Text('新建进度')
-          .fontSize(16)
-          .fontColor($r('app.color.Card_text_color_main'))
-        Blank()
-        Text('›')
-          .fontSize(14)
-          .fontColor($r('app.color.Card_text_color_secondary'))
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16 })
-      .height(44)
-      .backgroundColor($r('app.color.Card_base_color'))
-      .borderColor($r('app.color.Card_border_color'))
-      .borderWidth({ top: 1 })
-      .onClick(() => {
-        this.getUIContext().getRouter().pushUrl({ url: 'pages/SaveSlotSelect', params: { mode: 'save' } })
-          .catch((err: Error) => {
-            console.error('[PlayerPanel] 跳转新建进度失败:', err.message)
           })
       })
     }

@@ -108,7 +108,6 @@ struct TraitMount {
       if (idx >= 0) {
         slots[idx].player = player
         await this.saveManager.saveSlot(slots[idx])
-        console.log(`[TraitMount] 已同步挂载词条到存档 ${slots[idx].slotId}`)
       }
     } catch (e) {
       console.error('[TraitMount] 同步存档失败:', e)

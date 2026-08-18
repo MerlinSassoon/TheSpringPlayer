@@ -22,6 +22,16 @@ export const MAX_PLAYERS = 3 // 最多创建 3 个玩家（按玩家身份 id �
 // 固定玩家槽锚点（内置特殊标识）：决定存档固定在哪个玩家区，位置不随数量/顺序变动
 export const PLAYER_SLOT_KEYS: string[] = ['player_1', 'player_2', 'player_3']
 
+// 单个固定角色槽的展示视图（固定 4 个存档格，空位为 null；位置由 slotKey + cellIndex 固定）
+// 由 buildPlayerViews 从原始 slots 投影而来，供页面直接渲染（页面不再自行做领域推导）。
+export interface PlayerSaveView {
+  slotKey: string // 内置特殊标识：固定角色槽锚点（player_1/2/3），位置不随数据变动
+  playerId: string // 该槽当前归属角色身份 id（空槽为空串）
+  playerName: string
+  isEmpty: boolean // 该角色槽当前无任何存档（空角色槽）
+  cells: (SaveSlot | null)[] // 长度固定 4
+}
+
 export class SaveManager {
   private static instance: SaveManager | null = null
   private store?: JsonStore
@@ -42,13 +52,6 @@ export class SaveManager {
 
   private async init(context: Context): Promise<void> {
     this.store = await JsonStore.open(context, STORE_NAME)
-  }
-
-  // ===== 诊断日志（需求1排查用）：打印存档列表的关键状态 =====
-  // 便于核对覆盖/删除前后数据层是否真的变化，与 UI 层刷新的差异。
-  private logSlots(tag: string, slots: SaveSlot[]): void {
-    const digest = slots.map(s => `${s.slotId}@${s.playerName}/slot=${s.playerSlot}/cell=${s.cellIndex}/u=${s.updatedAt}`)
-    console.info(`[存档][${tag}] count=${slots.length} :: ${digest.join(' | ')}`)
   }
 
   // ===== 读取（内存缓存优先；首次从磁盘载入） =====
@@ -86,15 +89,12 @@ export class SaveManager {
     const playerId = this.playerIdOf(slot)
 
     const slots = await this.cache()
-    console.info(`[存档][saveSlot·前] op=save id=${slot.slotId} player=${playerId} 传入cell=${slot.cellIndex}`)
-    this.logSlots('saveSlot·前', slots)
     const existingIdx = slots.findIndex(s => s.slotId === slot.slotId)
 
     if (existingIdx >= 0) {
       // 覆盖：不得改变槽位归属玩家 → 先做一致性校验
       const targetPlayerId = this.playerIdOf(slots[existingIdx])
       if (targetPlayerId !== playerId) {
-        console.warn(`[存档] 覆盖失败：不能覆盖其他玩家的存档 (${targetPlayerId} != ${playerId})`)
         return false
       }
       // 覆盖不增加槽位数，直接写入（沿用原有 playerSlot / cellIndex，保持槽位固定）
@@ -102,8 +102,6 @@ export class SaveManager {
       snapshot.updatedAt = Date.now()
       slots[existingIdx] = snapshot
       await this.store.putJson(KEY_SLOTS, slots)
-      console.info(`[存档][saveSlot·后·覆盖] 已写回, updatedAt=${snapshot.updatedAt}`)
-      this.logSlots('saveSlot·后·覆盖', slots)
       return true
     }
 
@@ -118,7 +116,6 @@ export class SaveManager {
     // 容量校验1：目标角色槽内已占存档数 <4（每个角色槽最多 4 个存档格）
     const zoneSlots = slots.filter(s => s.playerSlot === slot.playerSlot)
     if (zoneSlots.length >= MAX_SLOTS_PER_PLAYER) {
-      console.warn(`[存档] 新建失败：角色槽 ${slot.playerSlot} 已满 ${MAX_SLOTS_PER_PLAYER} 个存档`)
       return false
     }
     // 容量校验2：若这是个全新的角色（此前无其任何存档），执行不同角色总数上限 ≤3
@@ -126,7 +123,6 @@ export class SaveManager {
     if (isNewPlayer) {
       const distinctPlayers = this.distinctPlayerCount(slots)
       if (distinctPlayers >= MAX_PLAYERS) {
-        console.warn(`[存档] 新建失败：已达 ${MAX_PLAYERS} 名角色上限`)
         return false
       }
     }
@@ -139,8 +135,6 @@ export class SaveManager {
     snapshot.updatedAt = Date.now()
     slots.push(snapshot)
     await this.store.putJson(KEY_SLOTS, slots)
-    console.info(`[存档][saveSlot·后·新建] 已入槽 slot=${snapshot.slotId}/playerSlot=${snapshot.playerSlot}/cell=${snapshot.cellIndex}`)
-    this.logSlots('saveSlot·后·新建', slots)
     return true
   }
 
@@ -215,6 +209,104 @@ export class SaveManager {
     return !this.canCreateSlotFor(slots, playerId)
   }
 
+  // ===== 领域视图投影（供存档选择页直接渲染，页面不再自行推导） =====
+
+  // 按固定角色槽 + 固定数据格位构建视图（位置绝对固定：始终按 PLAYER_SLOT_KEYS 顺序渲染 3 个槽；
+  // 每个存档按其 cellIndex 落位，删除留空洞，不等重排 → 支持「12空4」「空空3空」）。
+  // 含对缺 playerSlot / cellIndex 的旧存档的兼容补全。
+  buildPlayerViews(slots: SaveSlot[]): PlayerSaveView[] {
+    // 兼容缺 playerSlot 的旧存档：按「同玩家既有锚点」或「首个空闲锚点」补全
+    const pidAnchor: Record<string, string> = {}
+    for (const s of slots) {
+      if (s.playerSlot) {
+        pidAnchor[this.playerIdOf(s)] = s.playerSlot
+      }
+    }
+    const freeIter = PLAYER_SLOT_KEYS.slice()
+    for (const s of slots) {
+      if (!s.playerSlot) {
+        let anchor = pidAnchor[this.playerIdOf(s)]
+        if (!anchor) {
+          anchor = freeIter.find(k => !this.anchorUsed(pidAnchor, k)) || ''
+          if (anchor) {
+            pidAnchor[this.playerIdOf(s)] = anchor
+          }
+        }
+        s.playerSlot = anchor
+      }
+    }
+
+    // 固定 3 个角色槽
+    const views: PlayerSaveView[] = []
+    for (let i = 0; i < PLAYER_SLOT_KEYS.length; i++) {
+      const key = PLAYER_SLOT_KEYS[i]
+      const zoneSlots = slots.filter(s => s.playerSlot === key)
+      const cells: (SaveSlot | null)[] = new Array<SaveSlot | null>(MAX_SLOTS_PER_PLAYER).fill(null)
+      // 先按已固化的 cellIndex 落位（覆盖后仍留在原格）
+      for (const s of zoneSlots) {
+        if (s.cellIndex !== undefined && s.cellIndex >= 0 && s.cellIndex < MAX_SLOTS_PER_PLAYER) {
+          cells[s.cellIndex] = s
+        }
+      }
+      // 兼容缺 cellIndex 的旧存档：顺序填入首个空格
+      let free = 0
+      for (const s of zoneSlots) {
+        if (s.cellIndex === undefined) {
+          while (free < MAX_SLOTS_PER_PLAYER && cells[free] !== null) {
+            free++
+          }
+          if (free < MAX_SLOTS_PER_PLAYER) {
+            cells[free] = s
+            free++
+          }
+        }
+      }
+      const first = zoneSlots.length > 0 ? zoneSlots[0] : null
+      const pid = first ? this.playerIdOf(first) : ''
+      const name = first && first.player ? first.player.name : (first ? first.playerName : '空玩家位')
+      views.push({
+        slotKey: key,
+        playerId: pid,
+        playerName: name,
+        isEmpty: zoneSlots.length === 0,
+        cells
+      })
+    }
+    return views
+  }
+
+  // 判断某锚点是否已被某玩家占用
+  private anchorUsed(pidAnchor: Record<string, string>, anchor: string): boolean {
+    for (const k of Object.keys(pidAnchor)) {
+      if (pidAnchor[k] === anchor) {
+        return true
+      }
+    }
+    return false
+  }
+
+  // 该角色槽是否归某玩家所有：直接按槽的归属角色 ID(view.playerId) 判定，不遍历存档。
+  // 支持一个角色认领多个角色槽：只需比对传入 playerId 与该槽归属即可。
+  isCurrentPlayerOwner(view: PlayerSaveView, playerId: string): boolean {
+    return !!playerId && !!view.playerId && view.playerId === playerId
+  }
+
+  // 该角色槽是否可被某玩家写入：
+  //   - 空角色槽（整槽下无任何存档）：对任意玩家开放，可认领（无论其是否已有专属槽）。
+  //   - 有主的角色槽：仅其归属玩家可写（含其空格）；其他玩家不可写。
+  //   跨角色覆盖由 saveSlot 兜底 + UI 置灰。
+  canSaveInto(view: PlayerSaveView, playerId: string): boolean {
+    if (!playerId) {
+      return false
+    }
+    // 空角色槽：任意玩家均可认领存档
+    if (view.isEmpty) {
+      return true
+    }
+    // 有主角色槽：仅归属玩家可写（支持本人认领多个槽 → 全部可用）
+    return this.isCurrentPlayerOwner(view, playerId)
+  }
+
   // 把槽位内容替换为深拷贝快照（player/dateList），切断与运行期对象引用
   private toSnapshot(slot: SaveSlot): SaveSlot {
     const cm = CharacterManager.getInstance()
@@ -242,12 +334,8 @@ export class SaveManager {
     if (!this.store) {
       return
     }
-    console.info(`[存档][deleteSlot·前] 删除 id=${slotId}`)
-    this.logSlots('deleteSlot·前', await this.cache())
     this.slotsCache = (await this.cache()).filter(s => s.slotId !== slotId)
     await this.store.putJson(KEY_SLOTS, this.slotsCache)
-    console.info(`[存档][deleteSlot·后] 已删除, 剩余 ${this.slotsCache.length}`)
-    this.logSlots('deleteSlot·后', this.slotsCache)
   }
 
   // ===== 辅助 =====

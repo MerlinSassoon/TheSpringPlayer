@@ -11,15 +11,15 @@
 
 | 层 | 目录 | 职责 | 允许依赖 |
 |---|---|---|---|
-| **页面** | `ets/pages` | 编排（拿模型、调 Manager、刷 @State、路由） | models, managers, components |
-| **组件** | `ets/components` | 纯展示 / 纯交互输入，通过 props + 回调进退 | models(只读), 不做业务单例 |
-| **管理** | `ets/managers` | 领域业务、数据门面、结算编排 | models, configs, utils |
+| **页面** | `ets/pages` | 编排（拿模型、调 Manager、刷 @State、路由）；存档页只做领域视图的「取数→调 SaveManager.buildPlayerViews→刷 @State→渲染 SavePlayerZone」 | models, managers, components |
+| **组件** | `ets/components` | 纯展示 / 纯交互输入，通过 props + 回调进退；如 `SavePlayerZone`（存档分区）、`SaveNote`（备注）——不 import 任何 manager/单例，数据类型只读 | models(只读), 不做业务单例 |
+| **管理** | `ets/managers` | 领域业务、数据门面、结算编排；如 `SaveManager` 除持久化外，还导出领域视图类型 `PlayerSaveView` 并承担 `buildPlayerViews` / 归属可写判定 | models, configs, utils |
 | **模型** | `ets/models` | 纯领域类型与领域实体（只读状态） | 仅类型自身 / 无业务依赖 |
 | **配置** | `ets/configs` | 纯数值/定义常量 | 仅 models 类型（尽量避免） |
 | **工具** | `ets/utils` | 跨层通用工具（无领域知识） | 系统能力 |
 
 **依赖方向铁律**：`pages → components/managers`；`managers → models/configs/utils`；
-`components` **不依赖** managers（一律经回调上抛）。禁止 `models/configs` 反向依赖上层。
+`components` **不依赖** managers 的运行期单例（一律经回调上抛）；仅可**只读引用** manager 导出的领域类型（如 `PlayerSaveView`）。禁止 `models/configs` 反向依赖上层。
 
 ---
 
@@ -87,6 +87,11 @@
 5. 每完成一项，把本节对应 `[x]` 勾除，并将状态同步到 `Readme.md`。
 
 > **当前状态**：A/B/C/D 全部完成。`models` 层仅剩指向 `./Character` 的纯类型 import；`configs` 层零 import。分层已达标（见 §0 铁律）。后续可选深化：进一步接口化/依赖注入容器。
+>
+> **F 档：存档页解耦合 SaveSlotSelect（✅ 完成，见 `docs/REFACTOR_SAVE_SLOT_SELECT.md`）**
+> - F1 存档领域视图下沉：`PlayerSaveView` 类型 + `buildPlayerViews` 移入 `SaveManager`；归属/可写判定 `isCurrentPlayerOwner`/`canSaveInto` 以 `playerId` 入参进 manager（不碰 UI 单例），消除页内 `playerIdOf`/`refreshViews` 领域重复。
+> - F2 存档 UI 抽组件：新增 `components/SavePlayerZone`（分区标题 + 展开收起 + 4 格卡片），全经 props+回调上抛，**不 import 任何 manager 单例**；`SaveNote` 复用不变。
+> - 页面 `SaveSlotSelect` 收敛为「init → getSlots → buildPlayerViews → 刷 @State → 渲染 SavePlayerZone + 回调转发」纯编排；仅 `loadSlot`/`doStore` 触 manager。
 
 ---
 
@@ -94,3 +99,4 @@
 
 - 进度与占位辨析：`docs/PROJECT_STATUS.md`
 - 项目总览：`Readme.md`
+- 存档页解耦合方案：`docs/REFACTOR_SAVE_SLOT_SELECT.md`

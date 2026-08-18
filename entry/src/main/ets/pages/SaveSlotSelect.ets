@@ -9,21 +9,12 @@
 //   有主角色槽仅其归属角色可写；一角色可认领多个空角色槽（最多 3 个），跨玩家覆盖由 SaveManager 兜底。
 // 容量：每个角色槽 ≤4 个存档格；全游戏不同角色总数 ≤3。
 // 玩家身份一律以 player.instanceId 识别，不依赖姓名。
-import { SaveManager, PLAYER_SLOT_KEYS, MAX_SLOTS_PER_PLAYER } from '../managers/SaveManager'
+import { SaveManager, PlayerSaveView } from '../managers/SaveManager'
 import { SaveSlot } from '../models/SaveSlot'
-import { SaveNote } from '../components/SaveNote'
+import { SavePlayerZone } from '../components/SavePlayerZone'
 import { GameStateManager } from '../managers/GameStateManager'
 import { AppExit } from '../utils/AppExit'
 import { Runtime } from '../utils/Runtime'
-
-// 单个固定角色槽的展示视图（固定 4 个存档格，空位为 null；位置由 slotKey + cellIndex 固定）
-interface PlayerSaveView {
-  slotKey: string // 内置特殊标识：固定角色槽锚点（player_1/2/3），位置不随数据变动
-  playerId: string // 该槽当前归属角色身份 id（空槽为空串）
-  playerName: string
-  isEmpty: boolean // 该角色槽当前无任何存档（空角色槽）
-  cells: (SaveSlot | null)[] // 长度固定 4
-}
 
 @Entry
 @Component
@@ -66,87 +57,16 @@ struct SaveSlotSelect {
   private async loadSlots(): Promise<void> {
     await this.init()
     this.slots = await this.saveManager!.getSlots()
-    console.info(`[存档诊断][loadSlots] 读取到 slots 共 ${this.slots!.length} 条 (cellIndex=${this.slots!.map(s => s.cellIndex).join(',')})`)
     this.loaded = true
     this.refreshViews()
     this.reloadTick++ // 强制 UI 重建
   }
 
-  // 按固定角色槽 + 固定数据格位构建视图（位置绝对固定：始终按 PLAYER_SLOT_KEYS 顺序渲染 3 个槽；
-  // 每个存档按其 cellIndex 落位，删除留空洞，不等重排 → 支持「12空4」「空空3空」）
+  // 按固定角色槽 + 固定数据格位构建视图（领域推导已收敛到 SaveManager.buildPlayerViews，
+  // 页面只负责调用并刷 @State；含旧档兼容补全/锚点分配/格位落位等纯领域逻辑）
   private refreshViews(): void {
-    // 兼容缺 playerSlot 的旧存档：按「同玩家既有锚点」或「首个空闲锚点」补全
-    const pidAnchor: Record<string, string> = {}
-    for (const s of this.slots) {
-      if (s.playerSlot) {
-        pidAnchor[this.playerIdOf(s)] = s.playerSlot
-      }
-    }
-    const freeIter = PLAYER_SLOT_KEYS.slice()
-    for (const s of this.slots) {
-      if (!s.playerSlot) {
-        let anchor = pidAnchor[this.playerIdOf(s)]
-        if (!anchor) {
-          anchor = freeIter.find(k => !this.anchorUsed(pidAnchor, k)) || ''
-          if (anchor) {
-            pidAnchor[this.playerIdOf(s)] = anchor
-          }
-        }
-        s.playerSlot = anchor
-      }
-    }
-
-    // 固定 3 个角色槽
-    const views: PlayerSaveView[] = []
-    for (let i = 0; i < PLAYER_SLOT_KEYS.length; i++) {
-      const key = PLAYER_SLOT_KEYS[i]
-      const zoneSlots = this.slots.filter(s => s.playerSlot === key)
-      const cells: (SaveSlot | null)[] = new Array<SaveSlot | null>(MAX_SLOTS_PER_PLAYER).fill(null)
-      // 先按已固化的 cellIndex 落位（覆盖后仍留在原格）
-      for (const s of zoneSlots) {
-        if (s.cellIndex !== undefined && s.cellIndex >= 0 && s.cellIndex < MAX_SLOTS_PER_PLAYER) {
-          cells[s.cellIndex] = s
-        }
-      }
-      // 兼容缺 cellIndex 的旧存档：顺序填入首个空格
-      let free = 0
-      for (const s of zoneSlots) {
-        if (s.cellIndex === undefined) {
-          while (free < MAX_SLOTS_PER_PLAYER && cells[free] !== null) {
-            free++
-          }
-          if (free < MAX_SLOTS_PER_PLAYER) {
-            cells[free] = s
-            free++
-          }
-        }
-      }
-      const first = zoneSlots.length > 0 ? zoneSlots[0] : null
-      const pid = first ? this.playerIdOf(first) : ''
-      const name = first && first.player ? first.player.name : (first ? first.playerName : '空玩家位')
-      views.push({
-        slotKey: key,
-        playerId: pid,
-        playerName: name,
-        isEmpty: zoneSlots.length === 0,
-        cells
-      })
-    }
-
+    const views = this.saveManager!.buildPlayerViews(this.slots)
     this.playerViews = views
-    console.info(`[存档诊断][refreshViews] playerViews=${views.length} 区 :: ` +
-      views.map(v => `${v.slotKey}[isEmpty=${v.isEmpty}]:` +
-        v.cells.map((c, i) => c ? `${i}@${c.slotId}/${c.playerName}` : `${i}空`).join(' ')).join(' || '))
-  }
-
-  // 判断某锚点是否已被某玩家占用
-  private anchorUsed(pidAnchor: Record<string, string>, anchor: string): boolean {
-    for (const k of Object.keys(pidAnchor)) {
-      if (pidAnchor[k] === anchor) {
-        return true
-      }
-    }
-    return false
   }
 
   // 展开态判断：以固定玩家槽锚点 slotKey 为键（位置稳定）
@@ -169,38 +89,21 @@ struct SaveSlotSelect {
     this.expandedIds = next
   }
 
-  private playerIdOf(s: SaveSlot): string {
-    return s.player && s.player.instanceId ? s.player.instanceId : s.slotId
-  }
-
   private currentPlayerId(): string {
     const p = this.gameStateManager.getPlayer()
     return p ? p.instanceId : ''
   }
 
-  // 该角色槽是否归当前角色所有：直接按槽的归属角色 ID(view.playerId) 判定，不遍历存档。
-  // view.playerId 由 refreshViews 从该槽的归属角色派生，是本槽的"主人"身份。
-  // 支持一个角色认领多个角色槽：只需比对当前角色 ID 与该槽归属即可。
+  // 该角色槽是否归当前角色所有（规则已收敛到 SaveManager.isCurrentPlayerOwner，
+  // 此处仅取当前玩家身份传入，避免页内重复实现）
   private isCurrentPlayerOwner(view: PlayerSaveView): boolean {
-    const pid = this.currentPlayerId()
-    return !!pid && !!view.playerId && view.playerId === pid
+    return this.saveManager!.isCurrentPlayerOwner(view, this.currentPlayerId())
   }
 
-  // 该角色槽是否可被当前角色写入：
-  //   - 空角色槽（整槽下无任何存档）：对任意角色开放，可认领（无论当前角色是否已有专属槽）。
-  //   - 有主的角色槽：仅其归属角色可写（含其空格）；其他角色不可写。
-  //   跨角色覆盖由 SaveManager 兜底 + UI 置灰。
+  // 该角色槽是否可被当前角色写入（规则已收敛到 SaveManager.canSaveInto：
+  // 空角色槽对任意角色开放可认领；有主槽仅归属角色可写；跨角色覆盖由 SaveManager 兜底 + UI 置灰）
   private canSaveInto(view: PlayerSaveView): boolean {
-    const pid = this.currentPlayerId()
-    if (!pid) {
-      return false
-    }
-    // 空角色槽：任意角色均可认领存档
-    if (view.isEmpty) {
-      return true
-    }
-    // 有主角色槽：仅归属角色可写（支持本人认领多个槽 → 全部可用）
-    return this.isCurrentPlayerOwner(view)
+    return this.saveManager!.canSaveInto(view, this.currentPlayerId())
   }
 
   // 存档模式下该槽是否可写（= 存档模式 且 当前玩家可写入）
@@ -242,10 +145,8 @@ struct SaveSlotSelect {
 
   private async doDelete(slotId: string): Promise<void> {
     await this.init()
-    console.info(`[存档诊断] 点击删除 → deleteSlot(${slotId})`)
     await this.saveManager!.deleteSlot(slotId)
     await this.loadSlots()
-    console.info(`[存档诊断] 删除完成，loadSlots 后 slots=${this.slots.length}`)
   }
 
   // 点击备注：就地展开输入框（仅存档模式）
@@ -353,7 +254,6 @@ struct SaveSlotSelect {
     }
     this.clearPending()
     await this.loadSlots()
-    console.info(`[存档诊断] 覆盖/新建完成 ok=${ok}，loadSlots 后 slots=${this.slots.length}`)
     if (!ok) {
       this.getUIContext().getPromptAction().showToast({ message: '保存失败：已达存档上限', duration: 2000 })
     }
@@ -370,26 +270,6 @@ struct SaveSlotSelect {
     return this.effectiveNote(cell, cellKey)
   }
 
-  // ===== 展示辅助 =====
-  private fmtTime(ts: number): string {
-    const d = new Date(ts)
-    const pad = (n: number) => n < 10 ? '0' + n : '' + n
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-  }
-
-  private travelerSummary(item: SaveSlot): string {
-    const n = item.dateList.length
-    const names = item.dateList.map(t => t.name)
-    let ns = names[0] || ''
-    if (names.length >= 2) {
-      ns += '、' + names[1]
-    }
-    if (names.length > 2) {
-      ns += '...'
-    }
-    return `旅客${n}位：${ns}`
-  }
-
   private cellKey(view: PlayerSaveView, cell: SaveSlot | null, idx: number): string {
     if (cell) {
       return cell.slotId
@@ -402,212 +282,6 @@ struct SaveSlotSelect {
     this.clearPending()
     this.mode = m
     this.refreshViews()
-  }
-
-  // ===== 单个数据槽（读档 / 存档模式共用外壳，内部按钮按模式区分） =====
-  @Builder
-  buildCell(view: PlayerSaveView, cell: SaveSlot | null, idx: number) {
-    if (!cell) {
-      // ===== 空档占位 =====
-      Row({ space: 15 }) {
-        SaveNote({
-          content: this.pendingNotes[this.cellKey(view, null, idx)] ?? '',
-          editable: this.mode === 'save' && this.editingCellKey === this.cellKey(view, null, idx),
-          writable: this.isWritable(view),
-          draft: this.noteDraft,
-          noteKey: this.cellKey(view, null, idx),
-          onEdit: (key: string) => {
-            this.openEditor(key, '')
-          },
-          onSubmit: (key: string) => {
-            this.confirmNote(key)
-          },
-          onDraftChange: (v: string) => {
-            this.noteDraft = v
-          }
-        })
-        .layoutWeight(1)
-
-        if (this.mode === 'save') {
-          // 覆盖按钮：可写才可点；归属当前角色时用橙色强调
-          Button('覆盖')
-            .fontSize(12)
-            .height(28)
-            .fontColor(this.isWritable(view) ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
-            .backgroundColor(this.isWritable(view) ? $r('app.color.Card_text_color_orange') : $r('app.color.Card_embedded_color'))
-            .enabled(this.isWritable(view))
-            .opacity(this.isWritable(view) ? 1.0 : 0.4)
-            .borderRadius(14)
-            .onClick(() => {
-              this.confirmStore(view, null, idx)
-            })
-        }
-      }
-      .width('100%')
-      .padding(12)
-      .backgroundColor($r('app.color.Card_embedded_color'))
-      .borderColor($r('app.color.Card_border_color'))
-      .borderWidth(1)
-      .borderStyle(BorderStyle.Dashed)
-      .borderRadius(8)
-      .margin({ bottom: 8 })
-    } else {
-      // ===== 有数据的槽 =====
-      Column() {
-        // 第一行：玩家名 + 时间 + 旅客概况
-        Row({ space: 10 }) {
-          Text(cell.playerName)
-            .fontSize(15)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.Card_text_color_orange'))
-          Text(this.fmtTime(cell.updatedAt))
-            .fontSize(12)
-            .fontColor($r('app.color.Card_text_color_secondary'))
-          Blank()
-          if (cell.dateList.length > 0) {
-            Text(this.travelerSummary(cell))
-              .fontSize(12)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-          }
-        }
-        .width('100%')
-
-        // 第二行：备注（统一格式）+ 操作按钮
-        Row({ space: 10 }) {
-          SaveNote({
-            content: this.effectiveNote(cell, this.cellKey(view, cell, idx)),
-            editable: this.mode === 'save' && this.editingCellKey === this.cellKey(view, cell, idx),
-            writable: this.isWritable(view),
-            draft: this.noteDraft,
-            noteKey: this.cellKey(view, cell, idx),
-            onEdit: (key: string) => {
-              this.openEditor(key, cell.note ?? '')
-            },
-            onSubmit: (key: string) => {
-              this.confirmNote(key)
-            },
-            onDraftChange: (v: string) => {
-              this.noteDraft = v
-            }
-          })
-          .layoutWeight(1)
-
-          if (this.mode === 'save') {
-            // 覆盖按钮始终显示；非本人 ID 或无身份时置灰（不消失）
-            Button('覆盖')
-              .fontSize(12)
-              .height(28)
-              .fontColor(this.isWritable(view) ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
-              .backgroundColor(this.isWritable(view) ? $r('app.color.Card_text_color_orange') : $r('app.color.Card_embedded_color'))
-              .enabled(this.isWritable(view))
-              .opacity(this.isWritable(view) ? 1.0 : 0.4)
-              .borderRadius(14)
-              .onClick(() => {
-                this.confirmStore(view, cell, idx)
-              })
-          }
-          if (this.mode === 'load') {
-            Button('载入')
-              .fontSize(12)
-              .height(28)
-              .fontColor($r('app.color.Card_text_color_main'))
-              .backgroundColor($r('app.color.Card_text_color_orange'))
-              .borderRadius(14)
-              .onClick(() => {
-                this.loadSlot(cell)
-              })
-          }
-
-          Button('删除')
-            .fontSize(12)
-            .height(28)
-            .fontColor($r('app.color.Card_text_color_secondary'))
-            .backgroundColor(Color.Transparent)
-            .border({ width: 1, color: $r('app.color.Card_border_color') })
-            .borderRadius(14)
-            .onClick(() => {
-              this.confirmDelete(cell)
-            })
-        }
-        .width('100%')
-        .margin({ top: 6 })
-        .alignItems(VerticalAlign.Center)
-      }
-      .width('100%')
-      .padding(12)
-      .backgroundColor($r('app.color.Card_base_color'))
-      .borderColor($r('app.color.Card_border_color'))
-      .borderWidth(1)
-      .borderRadius(8)
-      .alignItems(HorizontalAlign.Start)
-      .margin({ bottom: 8 })
-    }
-  }
-
-  // 玩家槽：标题 + 展开/收起 + 数据格
-  @Builder
-  buildPlayerView(view: PlayerSaveView) {
-    Column() {
-      Row() {
-        Text(this.headerOf(view))
-          .fontSize(18)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.headerColor(view))
-          .margin({ top: 8, bottom: 4, left: 5 })
-          .layoutWeight(1)
-        Button(this.isExpanded(view) ? '收起 ▲' : '展开 ▼')
-          .fontSize(12)
-          .fontColor($r('app.color.Card_text_color_secondary'))
-          .backgroundColor(Color.Transparent)
-          .padding({ bottom: 0, right: 5 })
-          .stateEffect(false)
-          .onClick(() => {
-            this.toggleExpand(view)
-          })
-      }
-      .width('100%')
-
-      if (this.isExpanded(view)) {
-        ForEach([0, 1, 2, 3], (i: number) => {
-          this.buildCell(view, view.cells[i], i)
-        })
-      } else {
-        // 收起默认展示前两项
-        this.buildCell(view, view.cells[0], 0)
-        this.buildCell(view, view.cells[1], 1)
-      }
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
-  }
-
-  // 玩家标题：固定槽位锚点 + 归属玩家（空槽标记为"空"，不显示次数）
-  private headerOf(view: PlayerSaveView): string {
-    if (view.isEmpty) {
-      return '空槽'
-    }
-    return `${view.playerName}  #${this.shortId(view.playerId)}`
-  }
-
-  private shortId(id: string): string {
-    if (!id) {
-      return ''
-    }
-    return id.length > 8 ? id.substring(id.length - 8) : id
-  }
-
-  // 角色槽标题颜色：归属当前角色可存档可高亮 → main；否则 secondary
-  private headerColor(view: PlayerSaveView): Resource {
-    return this.viewHighlightable(view)
-      ? $r('app.color.Card_text_color_main')
-      : $r('app.color.Card_text_color_secondary')
-  }
-
-  private viewHighlightable(view: PlayerSaveView): boolean {
-    if (this.mode === 'load') {
-      return true
-    }
-    return this.canSaveInto(view)
   }
 
   // ===== 底部模式切换 =====
@@ -668,7 +342,36 @@ struct SaveSlotSelect {
         Scroll() {
           Column({ space: 0 }) {
             ForEach(this.playerViews, (v: PlayerSaveView) => {
-              this.buildPlayerView(v)
+              SavePlayerZone({
+                mode: this.mode,
+                view: v,
+                isExpanded: this.isExpanded(v),
+                writable: this.isWritable(v),
+                editingCellKey: this.editingCellKey,
+                noteDraft: this.noteDraft,
+                pendingNotes: this.pendingNotes,
+                onToggleExpand: () => {
+                  this.toggleExpand(v)
+                },
+                onLoadCell: (cell: SaveSlot) => {
+                  this.loadSlot(cell)
+                },
+                onDeleteCell: (cell: SaveSlot) => {
+                  this.confirmDelete(cell)
+                },
+                onStoreCell: (cell: SaveSlot | null, idx: number) => {
+                  this.confirmStore(v, cell, idx)
+                },
+                onNoteEdit: (key: string, currentNote: string) => {
+                  this.openEditor(key, currentNote)
+                },
+                onNoteSubmit: (key: string) => {
+                  this.confirmNote(key)
+                },
+                onDraftChange: (value: string) => {
+                  this.noteDraft = value
+                }
+              })
             }, (v: PlayerSaveView) => `${v.slotKey}-${this.reloadTick}`)
             if (this.mode === 'load' && this.slots.length === 0) {
               Column({ space: 8 }) {

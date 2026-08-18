@@ -63,7 +63,7 @@
 | **时间系统** | `GameHub` 顶部卡片 | `Day`/时段仅可点，不推进 |
 | **Buff/运势** | `GameHub` 顶部卡片 | 纯占位 |
 | **设置系统** | `Index`、`GameState` 枚举 | 有 UI/枚举但未接入逻辑 |
-| **存档系统** | `SaveManager` / `SaveSlot` | ✅ **已实现**：Preferences 持久化 + 内存权威缓存（读写即时生效，免重进刷新）。**固定 3 角色槽 × 每槽 4 存档格**：`playerSlot` 定槽、`cellIndex` 定格位，创建即定死、覆盖沿用、删除留空洞、不等重排（支持「12空4」「空空3空」稀疏占用）。空角色槽对任意角色开放可认领，认领后整槽归该角色（含其空格）；一角色可认领多个空槽（最多 3）；有主槽仅归属角色可写，跨角色覆盖由 SaveManager 兜底。容量：每角色槽 ≤4 格、不同角色总数 ≤3 |
+| **存档系统** | `SaveManager` / `SaveSlot` | ✅ **已实现**：Preferences 持久化 + 内存权威缓存（读写即时生效，免重进刷新）。**固定 3 角色槽 × 每槽 4 存档格**：`playerSlot` 定槽、`cellIndex` 定格位，创建即定死、覆盖沿用、删除留空洞、不等重排（支持「12空4」「空空3空」稀疏占用）。空角色槽对任意角色开放可认领，认领后整槽归该角色（含其空格）；一角色可认领多个空槽（最多 3）；有主槽仅归属角色可写，跨角色覆盖由 SaveManager 兜底。容量：每角色槽 ≤4 格、不同角色总数 ≤3。**解耦**：领域视图(`PlayerSaveView`/`buildPlayerViews`)与归属可写判定已下沉到 `SaveManager`；`SaveSlotSelect` 页收敛为纯编排，UI 抽为 `SavePlayerZone` 组件（见 `docs/REFACTOR_SAVE_SLOT_SELECT.md`） |
 | **难度/文本速度** | `GameState` | 枚举占位 |
 
 ---

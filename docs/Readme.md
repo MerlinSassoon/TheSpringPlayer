@@ -84,7 +84,7 @@
 | 玩家 / 旅客面板 | `pages/PlayerPanel.ets` | 仿个人页风格，展示姓名/三状态条/性格/职业/词条；含编辑词条 + 存档入口与设置栏（仅玩家面板） |
 | 挂载词条 | `pages/TraitMount.ets` | 把已定义词条挂载/卸载到玩家（上限 6），写回 `traits` 与 `lustProfile.traits`，同步存档 |
 | 编辑词条 | `pages/TraitEditor.ets` | 编辑词条的全部分值与维度（亲吻/爱抚/体位 10/身体 20/精力/体位扣体/射精扣体），支持新建词条，运行时写入覆盖层持久 |
-| 存档选择/新建 | `pages/SaveSlotSelect.ets` | 读档/存档整合页：底部两按钮切换；固定 3 玩家槽 × 每槽 4 数据档（展开/收起）；读档载入进 Hub，存档可就地编辑备注并覆盖/新建；容量每位玩家 ≤4 档、全玩家 ≤3 |
+| 存档选择/新建 | `pages/SaveSlotSelect.ets` | 读档/存档整合页：底部两按钮切换；固定 3 玩家槽 × 每槽 4 数据档（展开/收起）；读档载入进 Hub，存档可就地编辑备注并覆盖/新建；容量每位玩家 ≤4 档、全玩家 ≤3。领域视图/可写判定下沉 `SaveManager`，UI 抽为 `SavePlayerZone` 组件 |
 | 战斗占位 | `pages/GameBattle.ets` | 「战斗系统（开发中）」占位页 |
 | 休闲占位 | `pages/GameRelax.ets` | 「休闲系统（开发中）」占位页 |
 
@@ -98,7 +98,7 @@
 | `TameDataManager` | 指令/数值门面：持有 `CommandSystem`，向上层暴露统一接口（数据加载已分离到 `GameDataLoader`） |
 | `BattleEngine` | 纯结算引擎：欢愉 / 精力 / 体力 / 冷却 / 快照构造，无 UI、无状态 |
 | `DateSessionManager` | 约会会话管理器：持有双主体工作副本，统一 `executeCommand` 结算编排，暴露状态快照 |
-| `SaveManager` | 存档读 / 写 / 删（Preferences + JSON）；`getInstance(context)` 惰性初始化 |
+| `SaveManager` | 存档读 / 写 / 删（Preferences + JSON）；`getInstance(context)` 惰性初始化；并导出 `PlayerSaveView` 领域视图类型与 `buildPlayerViews`/`isCurrentPlayerOwner`/`canSaveInto`（领域视图投影 + 归属/可写规则） |
 | `GameStateManager` | 会话状态管理（单例）：维护 player / currentCharacter / dateList / gamePhase；与 `models/GameState` 纯类型分离 |
 | `TraitResolver` | 词条领域业务（纯函数）：`sumTraits` / `sumTraitsDetailed` 聚合、`cleanTraits` / `cleanCharacterTraits` 清理 |
 | `TraitDefinitionManager` | 词条定义覆盖管理（单例）：用户运行时编辑/新建的词条持久化 + 合并工作注册表 |
@@ -127,6 +127,7 @@
   - `scenarios_interaction.json`：场景文本库（约 290 KB，字库最大）。
 - `tools/`：`gen_legal_commands.py` 根据数据文件枚举全部合法指令，输出到 `legal_commands.txt`。
 - `components/gameMainComponents/`：`StatusBar`、`HpBars`、`CurrentCommandArea`、`ScenarioInteractionArea`、`CommandPanel`、`CategoryWheel`、`PortraitCarousel`。
+- `components/`：`SavePlayerZone`（存档玩家分区：标题/展开收起/数据格卡片，纯 props+回调）、`SaveNote`（备注展示/编辑，纯 props+回调）。
 
 ---
 

@@ -535,7 +535,6 @@ struct CharacterCreate {
         dateList: []
       }
       const ok = await sm.saveSlot(slot)
-      console.log(`[存档] 为玩家 ${player.name} 建立初始进度存档: ${ok}`)
       return ok
     } catch (e) {
       console.error('[存档] 创建初始进度失败:', e)
