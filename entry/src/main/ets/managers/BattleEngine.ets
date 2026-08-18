@@ -12,7 +12,7 @@ import { LustProfile, BodySensitivity } from '../models/Character'
 import {
   DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP, LUST_MULTIPLIER_PER_FILL
 } from '../configs/GameConfig'
-import { sumTraitsDetailed } from '../configs/TraitConfig'
+import { sumTraitsDetailed } from './TraitResolver'
 
 export interface ProfileOverrides {
   lustBaseValue?: number

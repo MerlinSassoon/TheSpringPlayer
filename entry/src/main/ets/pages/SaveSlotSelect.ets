@@ -6,8 +6,9 @@
 //   - 支持删除进度存档。
 import { SaveManager } from '../managers/SaveManager'
 import { SaveSlot } from '../models/SaveSlot'
-import { GameStateManager } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { AppExit } from '../utils/AppExit'
+import { Runtime } from '../utils/Runtime'
 
 // 按玩家分组的临时结构
 interface PlayerGroup {
@@ -38,7 +39,7 @@ struct SaveSlotSelect {
 
   private async init(): Promise<void> {
     if (!this.saveManager) {
-      const ctx = this.getUIContext().getHostContext() as Context
+      const ctx = Runtime.contextOf(this.getUIContext())
       this.saveManager = await SaveManager.getInstance(ctx)
     }
   }

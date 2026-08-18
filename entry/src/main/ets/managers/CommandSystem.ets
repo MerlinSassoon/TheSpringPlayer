@@ -8,7 +8,7 @@ import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
 import { LustProfile, BodySensitivity, TraitGains, TraitSource } from '../models/Character'
 import { EJAC_COOL_DURATION, DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP } from '../configs/GameConfig'
-import { sumTraits } from '../configs/TraitConfig'
+import { sumTraits } from './TraitResolver'
 
 export type StringListDict = Record<string, string[]>;
 

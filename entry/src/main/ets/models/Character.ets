@@ -24,7 +24,7 @@ export interface CharacterTemplate {
   name: string
   personality: string // 性格（原"基本性格大类"，仅作标签展示）
   profession: string  // 职业（保留，为职业系统预留）
-  traits: string[]    // 词条标签（参与数值，由 TraitConfig.sumTraits 聚合）
+  traits: string[]    // 词条标签（参与数值，由 TraitResolver.sumTraits 聚合）
   // 情欲专精（全局独立属性）：等级 + 基础值
   lustLevel: number   // 情欲专精等级 1~3
   lustLevelCap: number // 上限 = 3
@@ -39,7 +39,7 @@ export interface BodySensitivity {
 }
 
 /**
- * 词条聚合增益（由 TraitConfig.sumTraits 计算后写入 LustProfile）。
+ * 词条聚合增益（由 TraitResolver.sumTraits 计算后写入 LustProfile）。
  * 覆盖指令增伤（亲吻/爱抚/按体位）、身体按部位增伤、精力/体位体力/射精体力。
  */
 export interface TraitGains {

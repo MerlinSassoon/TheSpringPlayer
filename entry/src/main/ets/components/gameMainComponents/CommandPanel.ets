@@ -1,26 +1,20 @@
 import { CategoryWheel } from './CategoryWheel';
 import { ConfirmButton } from './ConfirmButton';
 import { TameDataManager } from '../../managers/TameDataManager';
-import { BattleEngine } from '../../managers/BattleEngine';
-import { CharacterInstance, LustProfile } from '../../models/Character';
+import { CharacterInstance } from '../../models/Character';
+import { Runtime } from '../../utils/Runtime';
 
+// 纯 UI 指令输入组件：负责「拼单 + 派生校验 + 置灰 + 文本预览」。
+// 不执行任何数值结算：确认后仅上报「已解析指令串」给父级(GameMain)，
+// 由父级统一做体力/射精/冷却与双主体数值结算（恢复组件纯展示/输入边界）。
 @Component
 export struct CommandPanel {
   @Prop character: CharacterInstance | undefined;
-  // 欢愉倍率：由父组件(GameMain)以 @State 传入，随打满递增，确保精力/欢愉结算用最新值
-  // （@Prop 对 character.lustProfile.lustMultiplier 的深层变更不同步，故单独传入基础值）
-  @Prop lustMultiplier: number = 0;
   @Prop ejacCools: number = 0;
-  // 玩家结算数据（由 GameMain 传快照，玩家 LustProfile + 玩家自身倍率）
-  @Prop playerLustProfile: LustProfile | undefined = undefined;
-  @Prop playerLustMultiplier: number = 0;
   onConfirm: (textParagraph: string) => void = () => {};
   onChange: (commandText: string) => void = () => {};
-  onLustGain: (gain: number) => void = () => {};
-  onEnergyGain: (gain: number) => void = () => {};
-  onPlayerLustGain: (gain: number) => void = () => {};
-  onPlayerEnergyGain: (gain: number) => void = () => {};
-  onStatsSettle: (cmd: string) => void = () => {};
+  // 确认时把「已解析指令串(instantCommand)」上报父级做结算
+  onExecuteCommand: (cmd: string) => void = () => {};
 
   @State currentCategoryIndex: number = 0;
   @State selectedCategoryItem: string = '面庞';
@@ -31,35 +25,16 @@ export struct CommandPanel {
   @State enabledMap: Record<string, boolean> = {}; // 各选项当前是否可派生（用于置灰）
   private tameDataManager: TameDataManager | null = null
 
-  onConfirmCommand(){
+  // 确认：构建指令 → 上报父级结算 → 刷新置灰 → 生成文本预览
+  onConfirmCommand() {
     this.tameDataManager?.getCurrentCommand(this.currentCategoryIndex, this.selectedCategoryItem, this.selectedOptionParts)
-    // 先通知 GameMain 本次指令用于体力/射精/冷却结算
+    // 通知父级本次确认的指令（父级据此做体力/射精/冷却与双主体数值结算）
     if (this.tameDataManager) {
-      this.onStatsSettle(this.tameDataManager.instantCommand)
-    }
-    // 计算并上报本次指令产生的欢愉值/精力值
-    if (this.tameDataManager && this.character) {
-      // 用最新的 lustMultiplier 覆盖结算用的 lustProfile（@Prop 深层不同步）
-      const effProfile: LustProfile = BattleEngine.buildProfile(this.character.lustProfile, { lustMultiplier: this.lustMultiplier })
-      const lustGain: number = this.tameDataManager.calculateLustValueFor(
-        'partner', this.tameDataManager.instantCommand, effProfile
-      )
-      this.onLustGain(lustGain)
-      const energyGain: number = this.tameDataManager.calculateEnergyValueFor(
-        'partner', this.tameDataManager.instantCommand, effProfile
-      )
-      this.onEnergyGain(energyGain)
-    }
-    // 玩家数值：用玩家 LustProfile 快照 + 玩家倍率，按玩家视角解析（如亲吻取嘴唇）
-    if (this.tameDataManager && this.playerLustProfile) {
-      const pEff: LustProfile = BattleEngine.buildProfile(this.playerLustProfile, { lustMultiplier: this.playerLustMultiplier })
-      const pLust = this.tameDataManager.calculateLustValueFor('player', this.tameDataManager.instantCommand, pEff)
-      this.onPlayerLustGain(pLust)
-      const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', this.tameDataManager.instantCommand, pEff)
-      this.onPlayerEnergyGain(pEnergy)
+      this.onExecuteCommand(this.tameDataManager.instantCommand)
     }
     // 指令已变更，刷新可派生置灰状态
     this.refreshEnabled()
+    // 生成文本预览并交由父级展示
     return this.tameDataManager?.organizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
   }
 
@@ -72,7 +47,7 @@ export struct CommandPanel {
 
     const startTime = Date.now();
     this.tameDataManager = await TameDataManager.getInstance(
-      this.getUIContext().getHostContext() as Context
+      Runtime.contextOf(this.getUIContext())
     );
     const endTime = Date.now();
     console.log(`[CommandPanel] 2. getInstance 返回，耗时: ${endTime - startTime}ms`);

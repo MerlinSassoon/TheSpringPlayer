@@ -38,6 +38,6 @@ export const LUST_MULTIPLIER_PER_FILL = 0.1
 // ===== 词条系统 =====
 // 角色可选词条上限
 export const MAX_TRAIT_COUNT = 6
-// 无词条/无增益时的兜底增伤（词条系统降级默认值，见 TraitConfig.sumTraits）
+// 无词条/无增益时的兜底增伤（词条系统降级默认值，见 TraitResolver.sumTraits）
 export const DEFAULT_TRAIT_COMMAND_BONUS = 0.03
 export const DEFAULT_TRAIT_BODY_BONUS = 0.03

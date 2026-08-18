@@ -7,13 +7,14 @@
 //   - 词条选项 = 工作注册表（默认 + 用户新增/编辑的覆盖，见 TraitDefinitionManager）
 //   - 保存时写回 player.traits 与 lustProfile.traits（词条名称），并同步到进度存档；
 //     数值由结算时向词条系统即时解析（不固化）。
-import { GameStateManager } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterInstance } from '../models/Character'
 import { AppExit } from '../utils/AppExit'
 import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
 import { getAllTraits } from '../configs/TraitConfig'
 import { SaveManager } from '../managers/SaveManager'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
+import { Runtime } from '../utils/Runtime'
 
 @Entry
 @Component
@@ -33,7 +34,7 @@ struct TraitMount {
 
   async aboutToAppear(): Promise<void> {
     // 先加载词条定义（含用户覆盖），保证挂载选项即时正确
-    const ctx = this.getUIContext().getHostContext() as Context
+    const ctx = Runtime.contextOf(this.getUIContext())
     this.traitDefManager = await TraitDefinitionManager.getInstance(ctx)
     this.traitOptions = getAllTraits().map(t => t.name)
     const player = this.gameStateManager.getPlayer()
@@ -49,7 +50,7 @@ struct TraitMount {
 
   private async initSave(): Promise<void> {
     if (!this.saveManager) {
-      const ctx = this.getUIContext().getHostContext() as Context
+      const ctx = Runtime.contextOf(this.getUIContext())
       this.saveManager = await SaveManager.getInstance(ctx)
     }
   }

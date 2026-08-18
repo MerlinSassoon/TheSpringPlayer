@@ -1,5 +1,6 @@
 // pages/Index.ets
-import { GameStateManager, GamePhase } from '../models/GameState'
+import { GamePhase } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { AppExit } from '../utils/AppExit'
 
 @Entry

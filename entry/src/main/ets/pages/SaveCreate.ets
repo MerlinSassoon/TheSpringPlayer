@@ -4,8 +4,9 @@
 // 表单：玩家名（只读展示）+ 可选备注 +“创建进度”提交。
 import { SaveManager } from '../managers/SaveManager'
 import { SaveSlot } from '../models/SaveSlot'
-import { GameStateManager } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { AppExit } from '../utils/AppExit'
+import { Runtime } from '../utils/Runtime'
 
 @Entry
 @Component
@@ -34,7 +35,7 @@ struct SaveCreate {
 
   private async init(): Promise<void> {
     if (!this.saveManager) {
-      const ctx = this.getUIContext().getHostContext() as Context
+      const ctx = Runtime.contextOf(this.getUIContext())
       this.saveManager = await SaveManager.getInstance(ctx)
     }
   }

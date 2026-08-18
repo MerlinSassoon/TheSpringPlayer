@@ -6,7 +6,7 @@
 // 底部为一行四等分导航按钮，点击跳转到各自独立页面：
 //   约会 → GameMain | 战斗 → GameBattle | 休闲 → GameRelax | 玩家 → PlayerPanel
 // 无子视图、无选中高亮态。
-import { GameStateManager } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterInstance } from '../models/Character'
 import { PortraitCarousel, PortraitItem } from '../components/gameMainComponents/PortraitCarousel'
 import { display } from '@kit.ArkUI'

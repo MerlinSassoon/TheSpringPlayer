@@ -149,6 +149,18 @@ export class CharacterManager {
    * 用于封闭局内状态：局内结算写副本，离开即丢弃，不污染主角对象。
    */
   cloneCharacter(src: CharacterInstance): CharacterInstance {
+    return this.copyCharacter(src, '_work')
+  }
+
+  /**
+   * 深拷贝角色为「持久化快照副本」（保留原 instanceId）。
+   * 用于存档写/读时切对象引用：persistence 层不再持有运行期对象的共享引用。
+   */
+  deepCopyCharacter(src: CharacterInstance): CharacterInstance {
+    return this.copyCharacter(src, '')
+  }
+
+  private copyCharacter(src: CharacterInstance, idSuffix: string): CharacterInstance {
     const clone: CharacterInstance = {
       id: src.id,
       name: src.name,
@@ -160,7 +172,7 @@ export class CharacterManager {
       lustBaseValue: src.lustBaseValue,
       baseVitals: this.cloneVitals(src.baseVitals),
 
-      instanceId: src.instanceId + '_work',
+      instanceId: src.instanceId + idSuffix,
       currentPhase: src.currentPhase,
       // 深拷贝 lustProfile（含 20 部位敏感度 + 词条名称 traits；旧存档缺失时回退到实例 traits）
       lustProfile: {

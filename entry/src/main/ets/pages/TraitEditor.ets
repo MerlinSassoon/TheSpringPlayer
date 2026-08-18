@@ -8,10 +8,12 @@
 // 维度：kissBonus/strokeBonus/energyBonus/staminaBonus/sexBonus（单值）
 //       postureBonuses（按 10 体位）、bodyBonuses（按 20 部位）
 import { AppExit } from '../utils/AppExit'
-import { TraitDef, POSTURE_NAMES, BODY_PART_NAMES, getTraitById, getTraitByName, getAllTraits, cleanCharacterTraits } from '../configs/TraitConfig'
+import { TraitDef, POSTURE_NAMES, BODY_PART_NAMES, getTraitById, getTraitByName, getAllTraits } from '../configs/TraitConfig'
+import { cleanCharacterTraits } from '../managers/TraitResolver'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
-import { GameStateManager } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { SaveManager } from '../managers/SaveManager'
+import { Runtime } from '../utils/Runtime'
 
 @Entry
 @Component
@@ -40,7 +42,7 @@ struct TraitEditor {
   @State pickerTitle: string = '选择要编辑的词条'
 
   async aboutToAppear(): Promise<void> {
-    const ctx = this.getUIContext().getHostContext() as Context
+    const ctx = Runtime.contextOf(this.getUIContext())
     this.traitDefManager = await TraitDefinitionManager.getInstance(ctx)
     const params = this.getUIContext().getRouter().getParams() as Record<string, string>
     if (params && params['mode']) {
@@ -180,7 +182,7 @@ struct TraitEditor {
 
   private async initSave(): Promise<void> {
     if (!this.saveManager) {
-      const ctx = this.getUIContext().getHostContext() as Context
+      const ctx = Runtime.contextOf(this.getUIContext())
       this.saveManager = await SaveManager.getInstance(ctx)
     }
   }
@@ -231,7 +233,7 @@ struct TraitEditor {
   }
 
   private async initManager(): Promise<void> {
-    const ctx = this.getUIContext().getHostContext() as Context
+    const ctx = Runtime.contextOf(this.getUIContext())
     this.traitDefManager = await TraitDefinitionManager.getInstance(ctx)
   }
 

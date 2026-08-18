@@ -1,0 +1,78 @@
+# 解耦合与重构架构（Decoupling Roadmap)
+
+> 目标：让「页面 pages / 组件 components / 管理层 managers / 模型 models / 配置 configs」
+> 各司其职、依赖方向单向清晰，消除 UI↔引擎、引擎↔配置 的多向环耦合。
+> 本文档是渐进式重构的路标：每步小步、可构建、行为零变化。
+> 状态标记：`☐ 待做` · `◐ 进行中` · `✅ 已完成`。
+
+---
+
+## 0. 分层职责（目标态）
+
+| 层 | 目录 | 职责 | 允许依赖 |
+|---|---|---|---|
+| **页面** | `ets/pages` | 编排（拿模型、调 Manager、刷 @State、路由） | models, managers, components |
+| **组件** | `ets/components` | 纯展示 / 纯交互输入，通过 props + 回调进退 | models(只读), 不做业务单例 |
+| **管理** | `ets/managers` | 领域业务、数据门面、结算编排 | models, configs, utils |
+| **模型** | `ets/models` | 纯领域类型与领域实体（只读状态） | 仅类型自身 / 无业务依赖 |
+| **配置** | `ets/configs` | 纯数值/定义常量 | 仅 models 类型（尽量避免） |
+| **工具** | `ets/utils` | 跨层通用工具（无领域知识） | 系统能力 |
+
+**依赖方向铁律**：`pages → components/managers`；`managers → models/configs/utils`；
+`components` **不依赖** managers（一律经回调上抛）。禁止 `models/configs` 反向依赖上层。
+
+---
+
+## 1. 现状耦合清单（已鉴定的问题点）
+
+| # | 问题 | 危害 | 涉及文件 |
+|---|---|---|---|
+| C1 | `CommandPanel`(UI) 直接持 `TameDataManager`/`BattleEngine`/`Character` 单例并跑结算 | 组件与引擎强耦合，组件不可复用/不可测（B1 已把结算上移至 GameMain；组件现只为拼单/置灰持有 TameDataManager 查询门面，已不再指引擎结算） | `CommandPanel` |
+| C2 | `CommandSystem`、`BattleEngine` 直接 `import configs/TraitConfig`；`TraitConfig` 反向 import `models/Character` | 引擎↔配置↔模型多向环（Config→Model 环已由 A2a 解除；引擎仍依赖 config 的聚合入口待 C1 处理） | `CommandSystem`,`BattleEngine`,`TraitConfig` |
+| C3 | `GameMain` 单页 import 6 个业务/配置模块 + 内联文件写入 | 编排与副作用混在页面（已由 B2 收敛：副作用→NovelExporter，查找→GameStateManager.resolveDateCharacter；GameMain 现聚焦编排） | `GameMain` |
+| C4 | 全局单例(`GameStateManager` 等)被各页直接 new，无注入边界 | 改实现/测试要动所有调用点；对象引用共享 | 各 pages |
+| C5 | `TameDataManager` 同时是数据门面 + CommandSystem 代理 | 职责混淆（已由 A2b 拆分：加载→GameDataLoader，代理→TameDataManager） | `TameDataManager` |
+| C6 | `configs/TraitConfig` 承担过量业务（清理、聚合），超出「配置」范畴 | config 层语义不清 | `TraitConfig` |
+| C7 | 持久化样板在 `SaveManager`/`TraitDefinitionManager` 重复 | 重复代码、底座不统一 | 两 Manager |
+
+---
+
+## 2. 分阶段执行计划
+
+### A 档：低风险快速整理（✅ 部分完成）
+- [x] **A1 持久化抽象**：新增 `utils/DataStore.ets`(JsonStore)，`SaveManager`/`TraitDefinitionManager` 改用共享底座。
+- [x] **A2a 词条业务迁出 configs**：聚合(`sumTraits`/`sumTraitsDetailed`)与清理(`cleanTraits`/`cleanCharacterTraits`)自 `configs/TraitConfig` 迁至 `managers/TraitResolver`；`configs/TraitConfig` 变为纯数据叶节点（零 import），同时切断 Config→Model 依赖。
+- [x] **A2b 拆分 TameDataManager**：数据加载(`rawfile→CommandSystemContext`)迁至 `managers/GameDataLoader`；`TameDataManager` 变为纯 `CommandSystem` 门面（对外 API 不变）。
+- [x] **A3 依赖入口收敛**：新增 `utils/Runtime.ets`(contextOf)，收敛 7 文件 14 处 `getHostContext()+getInstance` 样板；`Context` 获取平台细节集中一处。
+
+### B 档：UI 与逻辑分离
+- [x] **B1 CommandPanel 瘦身**：数值结算（buildProfile/calculateLust/Energy）自组件迁至 `GameMain.handleCommandExecute`；组件改为纯 UI 输入（只上报 `onExecuteCommand(cmd)` + `onConfirm` 文本），移除 `BattleEngine`/`LustProfile` 依赖及 4 个 gain 回调。
+- [x] **B2 GameMain 编排收敛**：内联 `writeToTxt` 副作用抽到 `utils/NovelExporter`；角色查找回退链收敛到 `GameStateManager.resolveDateCharacter`（注入 CharacterManager 查询）。
+
+### C 档：引擎与词条解耦（结构性重点）
+- [x] **C1 聚合依赖归属确认**：A2a 已让引擎依赖从 `configs/TraitConfig` 迁至 `managers/TraitResolver`（合法 manager→manager 分层）；`CommandSystem`/`BattleEngine` 不再触碰 config。后续如需进一步纯化可用 Persona 注入聚合结果，但当前分层已无违规。
+- [x] **C2 断 Config↔Model 环**：`configs/TraitConfig` 已不再依赖 `models/Character`（零 import 纯数据叶节点）。
+
+### D 档：全局状态与数据层
+- [x] **D1 持久化统一**（并入 A1，JsonStore）。
+- [x] **D2 全局单例收敛（分层归位）**：会话状态服务自 `models/GameState.ets` 迁至 `managers/GameStateManager.ets`；`models` 层仅留纯类型(`GameState`/枚举)，所有运行期可变状态归位 managers，9 处页面 import 同步更新（机械、grep 可核）。
+- [x] **D3 存档深拷贝**：`SaveManager.saveSlot` 写前经 `CharacterManager.deepCopyCharacter` 生成 `player/dateList` 快照；`CharacterManager` 抽出共享 `copyCharacter(src, idSuffix)`（`cloneCharacter` 行为不变）。
+
+---
+
+## 3. 每步原则（验收标准）
+
+1. 一次只动一个关注点，保持其余不动。
+2. 改动后**可构建、行为零变化**（可用 `git diff` 核对仅目标文件变化）。
+3. UI 层不再持有「可执行结算逻辑」的单例引用。
+4. `models` 层**零业务 import**；`configs` 层只留纯常量。
+5. 每完成一项，把本节对应 `[x]` 勾除，并将状态同步到 `Readme.md`。
+
+> **当前状态**：A/B/C/D 全部完成。`models` 层仅剩指向 `./Character` 的纯类型 import；`configs` 层零 import。分层已达标（见 §0 铁律）。后续可选深化：进一步接口化/依赖注入容器。
+
+---
+
+## 4. 相关文档
+
+- 进度与占位辨析：`docs/PROJECT_STATUS.md`
+- 项目总览：`Readme.md`

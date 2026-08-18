@@ -6,12 +6,12 @@ import { CharacterManager } from '../managers/CharacterManager'
 import { BattleEngine } from '../managers/BattleEngine'
 import { CharacterInstance, LustProfile } from '../models/Character'
 import { TameDataManager } from '../managers/TameDataManager'
-import { GameStateManager } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { EJAC_COOL_DURATION } from '../configs/GameConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
 import { AppExit } from '../utils/AppExit'
-
-import fs from '@ohos.file.fs';
+import { Runtime } from '../utils/Runtime'
+import { NovelExporter } from '../utils/NovelExporter'
 
 @Entry
 @Component
@@ -48,7 +48,7 @@ struct GameMain {
   @State playerStaminaCap: number = 100
 
   async aboutToAppear() {
-    this.hostContext = this.getUIContext().getHostContext()
+    this.hostContext = Runtime.contextOf(this.getUIContext())
     if (this.hostContext) {
       this.tameDataManager = await TameDataManager.getInstance(this.hostContext as Context)
       // 每局开始重置指令状态，避免跨页面残留
@@ -59,26 +59,10 @@ struct GameMain {
     const gsm = GameStateManager.getInstance()
     let src: CharacterInstance | undefined = undefined
     if (params && params['characterId']) {
-      const characterId = params['characterId']
-      // 优先内存表（新创建/本次会话注册的角色）
-      src = this.characterManager.getCharacter(characterId)
-      // 其次当前约会对象（含从存档加载、未注册进内存表的角色）
-      if (!src) {
-        const cur = gsm.getState().currentCharacter
-        if (cur && cur.instanceId === characterId) {
-          src = cur
-        }
-      }
-      // 再回退 dateList
-      if (!src) {
-        const list = gsm.getDateList()
-        for (const c of list) {
-          if (c.instanceId === characterId) {
-            src = c
-            break
-          }
-        }
-      }
+      // 查找回退链（内存表 → 当前约会对象 → dateList）收敛到 GameStateManager
+      src = gsm.resolveDateCharacter(params['characterId'],
+        (id: string) => this.characterManager.getCharacter(id)
+      )
       console.log('[GameMain] 角色实例获取结果:', src ? `成功，角色名: ${src.name}` : '失败，未找到角色')
     } else {
       // 无参数：尝试用当前选中约会对象；否则警告并兜底
@@ -111,7 +95,7 @@ struct GameMain {
 
     // 载入词条定义（默认+运行时覆盖），保证结算时按当前定义解析词条数值
     try {
-      const ctx = this.getUIContext().getHostContext() as Context
+      const ctx = Runtime.contextOf(this.getUIContext())
       await TraitDefinitionManager.getInstance(ctx)
     } catch (e) {
       console.error('[GameMain] 初始化词条定义失败:', e)
@@ -243,6 +227,28 @@ struct GameMain {
     this.checkStaminaExit()
   }
 
+  // 面板确认一条指令后的统一结算（原散在 CommandPanel 的逻辑上移至此）：
+  // 体力/冷却 → 约会对象欢愉/精力 → 玩家欢愉/精力
+  private handleCommandExecute(cmd: string): void {
+    this.handleStatsSettle(cmd)
+    // 约会对象数值
+    if (this.tameDataManager && this.character) {
+      const effProfile = this.effProfile()
+      const lustGain: number = this.tameDataManager.calculateLustValueFor('partner', cmd, effProfile)
+      this.handleLustGain(lustGain)
+      const energyGain: number = this.tameDataManager.calculateEnergyValueFor('partner', cmd, effProfile)
+      this.handleEnergyGain(energyGain)
+    }
+    // 玩家数值（playerEffProfile 恒构建快照；无玩家时 handler 内部 no-op）
+    if (this.tameDataManager) {
+      const pEff = this.playerEffProfile()
+      const pLust = this.tameDataManager.calculateLustValueFor('player', cmd, pEff)
+      this.handlePlayerLustGain(pLust)
+      const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', cmd, pEff)
+      this.handlePlayerEnergyGain(pEnergy)
+    }
+  }
+
   // 射精：额外扣体力 + 进入 5 条体位冷却
   private handleEjac(): void {
     if (!this.character || !this.tameDataManager) {
@@ -323,10 +329,7 @@ struct GameMain {
         // 指令面板
         CommandPanel({
           character: this.character,
-          lustMultiplier: this.lustMultiplier,
           ejacCools: this.ejacCools,
-          playerLustProfile: this.playerEffProfile(),
-          playerLustMultiplier: this.playerLustMultiplier,
           onConfirm: (textParagraph) => {
             this.textParagraph = textParagraph
             this.textList.push(textParagraph)
@@ -334,17 +337,13 @@ struct GameMain {
               const ctx = this.hostContext
               if (ctx) {
                 (async () => {
-                  await writeToTxt(ctx, ctx.filesDir + '/novel.txt', this.textList)
+                  await NovelExporter.writeTxt(ctx, ctx.filesDir + '/novel.txt', this.textList)
                 })();
               }
             }
           },
           onChange: (commandText) => { this.commandText = commandText },
-          onLustGain: (gain: number) => { this.handleLustGain(gain) },
-          onEnergyGain: (gain: number) => { this.handleEnergyGain(gain) },
-          onPlayerLustGain: (gain: number) => { this.handlePlayerLustGain(gain) },
-          onPlayerEnergyGain: (gain: number) => { this.handlePlayerEnergyGain(gain) },
-          onStatsSettle: (cmd: string) => { this.handleStatsSettle(cmd) }
+          onExecuteCommand: (cmd) => { this.handleCommandExecute(cmd) }
         })
       }
       .width('100%')
@@ -377,27 +376,5 @@ struct GameMain {
       .fontColor($r('app.color.Card_text_color_main'))
       .backgroundColor($r('app.color.Background_color'))
     }
-  }
-}
-
-async function writeToTxt(context: Context, filePath: string, stringList: string[]): Promise<void> {
-  try {
-    if (!fs.accessSync(context.filesDir)) {
-      fs.mkdirSync(context.filesDir, true)
-      console.info('创建目录:', context.filesDir)
-    }
-
-    const content = stringList.join('\n') + '\n';
-    const file = fs.openSync(filePath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
-    try {
-      const written = fs.writeSync(file.fd, content);
-      console.info('写入成功');
-      console.info('路径:', filePath);
-      console.info('写入字节数:', written);
-    } finally {
-      fs.closeSync(file);
-    }
-  } catch (error) {
-    console.error('写入失败:', JSON.stringify(error));
   }
 }

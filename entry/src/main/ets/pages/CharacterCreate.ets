@@ -1,10 +1,11 @@
 // pages/CharacterCreate.ets
 import { CharacterManager } from '../managers/CharacterManager'
-import { GameStateManager } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterInstance } from '../models/Character'
 import { SaveManager } from '../managers/SaveManager'
 import { SaveSlot } from '../models/SaveSlot'
 import { AppExit } from '../utils/AppExit'
+import { Runtime } from '../utils/Runtime'
 import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
 import { getAllTraits } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
@@ -39,7 +40,7 @@ struct CharacterCreate {
     }
     // 载入词条定义（含用户覆盖），刷新可选词条
     try {
-      const ctx = this.getUIContext().getHostContext() as Context
+      const ctx = Runtime.contextOf(this.getUIContext())
       const mgr = await TraitDefinitionManager.getInstance(ctx)
       this.traitOptions = getAllTraits().map(t => t.name)
     } catch (e) {
@@ -507,7 +508,7 @@ struct CharacterCreate {
   // 创建玩家后自动建立初始进度存档（dateList 初始为空，后续在游戏中逐步追加旅客）
   private async createInitialSave(player: CharacterInstance): Promise<void> {
     try {
-      const ctx = this.getUIContext().getHostContext() as Context
+      const ctx = Runtime.contextOf(this.getUIContext())
       const sm = await SaveManager.getInstance(ctx)
       const slot: SaveSlot = {
         slotId: sm.generateSlotId(),

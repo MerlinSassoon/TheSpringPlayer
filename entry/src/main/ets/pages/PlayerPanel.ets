@@ -4,7 +4,7 @@
 //   player   —— 展示玩家(GameState.player)，含“设置”按钮
 //   traveler —— 展示当前约会对象(GameState.currentCharacter)，无设置按钮
 // 展示信息：姓名、三状态条(欢愉/精力/体力)、性格、职业、词条。
-import { GameStateManager } from '../models/GameState'
+import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterInstance } from '../models/Character'
 import { AppExit } from '../utils/AppExit'
 
