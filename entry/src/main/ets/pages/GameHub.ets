@@ -8,7 +8,7 @@
 // 无子视图、无选中高亮态。
 import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterInstance } from '../models/Character'
-import { PortraitCarousel, PortraitItem } from '../components/gameMainComponents/PortraitCarousel'
+import { PortraitCarousel, PortraitItem } from '../components/PortraitCarousel'
 import { display } from '@kit.ArkUI'
 import { AppExit } from '../utils/AppExit'
 

@@ -11,6 +11,7 @@
 // 玩家身份一律以 player.instanceId 识别，不依赖姓名。
 import { SaveManager, PLAYER_SLOT_KEYS, MAX_SLOTS_PER_PLAYER } from '../managers/SaveManager'
 import { SaveSlot } from '../models/SaveSlot'
+import { SaveNote } from '../components/SaveNote'
 import { GameStateManager } from '../managers/GameStateManager'
 import { AppExit } from '../utils/AppExit'
 import { Runtime } from '../utils/Runtime'
@@ -273,12 +274,6 @@ struct SaveSlotSelect {
     return (cell.note ?? '').trim()
   }
 
-  // 空存档槽的展示文案：优先该空槽自身的「待呈现」备注，否则"备注：..."
-  private emptyNoteText(emptyKey: string): string {
-    const shown = this.pendingNotes[emptyKey]
-    return shown ? `备注：${shown}` : '备注：...'
-  }
-
   // 切换模式或保存后清空待存态
   private clearPending(): void {
     this.editingCellKey = ''
@@ -395,17 +390,6 @@ struct SaveSlotSelect {
     return `旅客${n}位：${ns}`
   }
 
-  private noteDisplay(cell: SaveSlot | null): string {
-    if (!cell) {
-      return '...' // 空档备注占位
-    }
-    const raw = cell.note ? cell.note.trim() : ''
-    if (!raw) {
-      return '...'
-    }
-    return raw
-  }
-
   private cellKey(view: PlayerSaveView, cell: SaveSlot | null, idx: number): string {
     if (cell) {
       return cell.slotId
@@ -425,40 +409,23 @@ struct SaveSlotSelect {
   buildCell(view: PlayerSaveView, cell: SaveSlot | null, idx: number) {
     if (!cell) {
       // ===== 空档占位 =====
-      Row({ space: 15}) {
-        Row() {
-          if (this.mode === 'save' && this.editingCellKey === this.cellKey(view, null, idx)) {
-            // 存档模式 + 正在编辑该空槽备注 → 就地输入框
-            TextInput({ text: this.noteDraft })
-              .width('100%')
-              .height(28)
-              .fontSize(13)
-              .backgroundColor($r('app.color.Card_secondary_color'))
-              .fontColor($r('app.color.Card_text_color_secondary'))
-              .placeholderColor($r('app.color.Card_shadow_color'))
-              .onChange((v: string) => {
-                this.noteDraft = v
-              })
-              .onSubmit(() => {
-                this.confirmNote(this.cellKey(view, null, idx))
-              })
-          } else {
-            // 显示：仅呈现该空槽自身的「待呈现」备注，未设置则"备注：..."
-            Text(this.emptyNoteText(this.cellKey(view, null, idx)))
-              .fontSize(14)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-              .layoutWeight(1)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .onClick(() => {
-                // 仅存档模式且该空槽可写时，可点击输入备注
-                if (this.mode === 'save' && this.isWritable(view)) {
-                  this.openEditor(this.cellKey(view, null, idx), '')
-                }
-              })
+      Row({ space: 15 }) {
+        SaveNote({
+          content: this.pendingNotes[this.cellKey(view, null, idx)] ?? '',
+          editable: this.mode === 'save' && this.editingCellKey === this.cellKey(view, null, idx),
+          writable: this.isWritable(view),
+          draft: this.noteDraft,
+          noteKey: this.cellKey(view, null, idx),
+          onEdit: (key: string) => {
+            this.openEditor(key, '')
+          },
+          onSubmit: (key: string) => {
+            this.confirmNote(key)
+          },
+          onDraftChange: (v: string) => {
+            this.noteDraft = v
           }
-        }
-        .height(28)
+        })
         .layoutWeight(1)
 
         if (this.mode === 'save') {
@@ -505,50 +472,25 @@ struct SaveSlotSelect {
         }
         .width('100%')
 
-        // 第二行：备注（统一带「备注：」前缀）+ 操作按钮
+        // 第二行：备注（统一格式）+ 操作按钮
         Row({ space: 10 }) {
-          if (this.mode === 'load') {
-            // 读档模式：备注不可点击
-            Text(`备注：${this.noteDisplay(cell)}`)
-              .fontSize(13)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-              .layoutWeight(1)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-          } else {
-            // 存档模式：本人槽位备注可点击就地编辑，非本人只读
-            if (this.editingCellKey === this.cellKey(view, cell, idx)) {
-              TextInput({ text: this.noteDraft })
-                .width('100%')
-                .height(32)
-                .layoutWeight(1)
-                .fontSize(13)
-                .backgroundColor($r('app.color.Card_secondary_color'))
-                // 输入框内旧内容用 secondary 色
-                .fontColor($r('app.color.Card_text_color_secondary'))
-                .placeholderColor($r('app.color.Card_shadow_color'))
-                .onChange((v: string) => {
-                  this.noteDraft = v
-                })
-                // 回车确认并收起输入框（保留为待呈现备注）
-                .onSubmit(() => {
-                  this.confirmNote(this.cellKey(view, cell, idx))
-                })
-            } else {
-              // 优先呈现「回车确认后的待存备注」，否则显示存档原备注
-              Text(`备注：${this.effectiveNote(cell, this.cellKey(view, cell, idx))}...`)
-                .fontSize(13)
-                .fontColor(this.isWritable(view) ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
-                .layoutWeight(1)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .onClick(() => {
-                  if (this.isWritable(view)) {
-                    this.openEditor(this.cellKey(view, cell, idx), cell.note ?? '')
-                  }
-                })
+          SaveNote({
+            content: this.effectiveNote(cell, this.cellKey(view, cell, idx)),
+            editable: this.mode === 'save' && this.editingCellKey === this.cellKey(view, cell, idx),
+            writable: this.isWritable(view),
+            draft: this.noteDraft,
+            noteKey: this.cellKey(view, cell, idx),
+            onEdit: (key: string) => {
+              this.openEditor(key, cell.note ?? '')
+            },
+            onSubmit: (key: string) => {
+              this.confirmNote(key)
+            },
+            onDraftChange: (v: string) => {
+              this.noteDraft = v
             }
-          }
+          })
+          .layoutWeight(1)
 
           if (this.mode === 'save') {
             // 覆盖按钮始终显示；非本人 ID 或无身份时置灰（不消失）
@@ -575,6 +517,7 @@ struct SaveSlotSelect {
                 this.loadSlot(cell)
               })
           }
+
           Button('删除')
             .fontSize(12)
             .height(28)

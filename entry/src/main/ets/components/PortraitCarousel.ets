@@ -6,7 +6,7 @@
 //   - 相邻项缩小 + 轻微倾斜构建轮盘感。
 //   - 项集为“轮转数组”：最后一项的下一个是第一项（无限循环）。
 //   - 通过 onIndexChange 回调同步当前选中项。
-import { CharacterInstance } from '../../models/Character'
+import { CharacterInstance } from '../models/Character'
 
 // 轮盘项：约会对象或创建槽
 export interface PortraitItem {
