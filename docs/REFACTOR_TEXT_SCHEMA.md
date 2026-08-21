@@ -180,10 +180,10 @@
 ## 6. 已知数据事实与待办
 
 - ✅ **旧库延伸键超出 reachability 已被 D3 消除**：原编译期 warning（~百余键不可达）在 B 决策下随死键一并剔除，`--write` 后 **0 warning**，存活的延伸键均在可达表内。
-- **覆盖率基线（当前适配规则，`tools/analyze_text_coverage.py`）**：合法指令 **9867** → 库覆盖（非通用降级句）**8256（83.7%）**，未覆盖 1611（单段 71 · 双段 1528 · 体位转换 10）。报告见 `tools/text_coverage_report.json`。双段组合器是覆盖率主力（83.7% 中 7300 来自双段组合）。
-- **漂移点**：`操干-体位转换` 生成器枚举 100 条 `A到B`（10×10），库仅 90 条合法转换（option_parts 第 2 层授权子集）→ 10 条未覆盖且是 9857/9867 快照漂移根源。
+- **覆盖率基线（当前适配规则，`tools/analyze_text_coverage.py`）**：合法指令 **9857**（生成器修正后归正；早期基线 9867 系旧生成器多计 10 条非法同位转换）→ 库覆盖（非通用降级句）**8256（83.7%）**，未覆盖 1611（单段 71 · 双段 1528 · 体位转换 10）。报告见 `tools/text_coverage_report.json`。双段组合器是覆盖率主力（83.7% 中 7300 来自双段组合）。
+- **体位转换计数（纠偏 + 已修正生成器，`2026-08` 会话）**：`操干-体位转换` 的真实合法数量 = **90**（跨体位，option_parts 第 2 层授权子集；库 `converts`=90、同位 `from==to` 为 0，正确）。旧生成器枚举 100（L126 按全集 `A到B` 10×10）属枚举缺陷——含 **10 条非法同位自我转换**（如`传教士位（主动）到传教士位（主动）`），引擎 `derivePostureState`（`CommandSystem.ets` L470-482）在 `from===newPosture` 时直接返单体位、从不产生 `A到A`。**已修正**：新增 `Vocabulary.posture_transitions()`（第 2 层授权 ∪主动/被动 + 标记 + 同位去重），生成 90 与库零差异。**不是约束漂移**；早期文档把 100 vs 90 记为「指令空间与第 2 层约束漂移」是误记，现纠正。
 - **`option_parts` 有 `后穴 / 臀部`，旧文本库无对应键**：不作为诊断问题，新 schema 以 option_parts 为真源，部位维度已含；后续补文本可选。
-- **下一步（调用方替换）**：把 `utils/TextLibrary.ets` 由「字符串键规约查表」改为「三段维度索引寻址」（`index(action_texts, posture, action, from, to)` + 查 `sustains`/`converts`），`CommandSystem` 零改动；完成后跑覆盖率脚本确认行为不变。配套：重跑 `gen_legal_commands.py` 同步 `legal_commands.txt` 到 9867，并澄清「转换 100 vs 90」漂移来源。
+- **下一步（调用方替换）**：把 `utils/TextLibrary.ets` 由「字符串键规约查表」改为「三段维度索引寻址」（`index(action_texts, posture, action, from, to)` + 查 `sustains`/`converts`），`CommandSystem` 零改动；完成后跑覆盖率脚本确认行为不变。配套：`gen_legal_commands.py` 体位转换已修正归正 90（总计数 9857，与提交快照一致）。
 
 ---
 

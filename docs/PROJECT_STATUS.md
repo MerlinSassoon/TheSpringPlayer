@@ -39,9 +39,9 @@
   - 迁移脚本 `tools/migrate_text_scenario.py`（`--dry-run` / `--write` 可复现，审计报告 `tools/migrate_text_report.json`，原文案逐字段比对零丢失）；原扁平库备份在 `.bak`。
   - 设计见 [`docs/REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。**未做**：`TextLibrary` 由字符串键查表改维度索引（即方案二调用方替换，见 §4 路线）。
 - **文本库覆盖率基线（当前适配规则）** **✅ 已量化（`tools/analyze_text_coverage.py`，报告 `tools/text_coverage_report.json`）**：
-  - 合法指令 **9867**（刷新 `legal_commands.txt` 的 9857，当前数据已漂移）→ **库覆盖（非通用降级句）8256（83.7%）**，未覆盖 1611（落通用降级句，永不空屏）。
+  - 合法指令 **9857**（旧基线 9867 系旧生成器多计 10 条非法同位转换，本次已修正生成器归正，与提交快照一致）→ **库覆盖（非通用降级句）8256（83.7%）**，未覆盖 1611（落通用降级句，永不空屏）。
   - 按形态：单段 856/71 · 双段复合 7300/1528 · 体位确立 10/0 · 体位转换 90/10。
-  - 结论：双段组合器是覆盖率主力（83.7% 中 7300 来自双段组合）；10 条转换未覆盖源于**指令空间与 option_parts 第 2 层约束漂移**（生成器枚举 100 条 `A到B`，库仅 90 条合法转换）。
+  - 结论：双段组合器是覆盖率主力（83.7% 中 7300 来自双段组合）。「体位转换 90/10」的 10 条未覆盖，**非约束漂移**——是旧生成器 `gen_legal_commands.py` L126 按全集 `A到B`(10×10) 枚举出 10 条**非法同位自我转换**（如`传教士位（主动）到传教士位（主动）`）所致，引擎 `derivePostureState`（`CommandSystem.ets` L470-482）同位直接返单体位、永不产生 `A到A`，库 `converts`=90 且同位为 0。**真实合法转换=90，10 条差异是生成器枚举缺陷，非数据漂移**（早期文档误记为漂移，已纠正）。**本次已修正**：新增 `Vocabulary.posture_transitions()`（第 2 层授权 ∪主动/被动 + 标记 + 同位去重），`操干-体位转换` 归正 90，与库零差异。
 - **双主体数值结算**：`CommandSystem` 的 `calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`（接口统一改 `CommandState` 入参）。
   - **约会对象（partner）** 与 **玩家（player）** 各用自己的 `LustProfile`、各自解析性器官敏感度。
 - **词条系统**：`TraitConfig.ets` + `LustProfile.traits` + `TraitDefinitionManager.ets`
@@ -134,7 +134,7 @@ resources/        资源与配置数据（rawfile JSON、media 立绘、element�
 4. ✅ ~~**文本库适配层（方案一）**~~ —— **已完成并验证成功（`20260821.1.033`）**：新增 `utils/TextLibrary.ets`（唯一键规约 + 纯字符串键级查表），收敛 `CommandSystem` 散落的 `scenarioInteraction[key]` 拼键；**文本库暂不改、精写优先**，行为零变化。完整设计见 [`docs/REFACTOR_TEXT_ADAPTER.md`](REFACTOR_TEXT_ADAPTER.md)。
 5. ✅ ~~**文本库结构化迁移（方案二·数据层）**~~ —— **已完成**：`scenarios_interaction.json` 重排为 `sustains/converts/action_texts` 三段维度寻址（774 载荷，D1 废弃部位删 110、D2 转换键入 converts、D3 死键按运行时规则剔 121）。设计见 [`docs/REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。**尚未做调用方替换**：
    - **下一步（核心）**：把 `utils/TextLibrary.ets` 由「字符串键规约查表」改为「三段维度索引寻址」——`index(action_texts, posture, action, from, to)` + 查 `sustains`/`converts`。**调用方 `CommandSystem` 零改动**（这是方案一预留唯一替换入口的目的所在）。完成后需重新跑覆盖率脚本（`analyze_text_coverage.py`）确认行为不变。
-   - **配套**：① 重跑 `tools/gen_legal_commands.py` 同步 `legal_commands.txt` 快照到 9867（消除 9857 漂移）；② 澄清"操干-体位转换 100 vs 库 90"的漂移点（生成器枚举全 `A到B`，option_parts 第 2 层只授权部分转换）。
+   - **配套（已全部完成，本次会话）**：① 重跑 `tools/gen_legal_commands.py` 修正后 `legal_commands.txt` 归正到 **9857**（与提交快照一致，漂移消除）；② **修正生成器体位转换**（新增 `Vocabulary.posture_transitions()`：按 option_parts 第 2 层授权 ∪主动/被动 + 标记 + 同位去重），`操干-体位转换` 由误计 100 归正为 **90**，与库 `converts` 零差异——「100 vs 90」是旧生成器把 10 条**非法同位自我转换** `A到A` 计入指令空间所致，非数据漂移（见 §1.1 覆盖率纠偏说明）。
 6. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
 7. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
 8. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。

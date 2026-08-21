@@ -19,7 +19,9 @@
   * 双段(亲吻并爱抚 或 爱抚并亲吻)：两段各目标受当前状态对应动作层词集约束，段间不做可达校验；
          仅末段允许延伸（如前段为单目标、后段可单目标或延伸）。
   * 体位指令以 '体位名' 为前缀 + '你' + 动作序列；词集使用该体位亲吻/爱抚层。
-  * 操干体位类: '体位名'（确立）与 '体位A到体位B'（转换）。
+  * 操干体位类: '体位名'（确立）与 '体位A到体位B'（转换）。转换仅限跨体位（A≠B），
+        排除同位自我转换 'A到A'（引擎 derivePostureState 同位直接返单体位、从不产生 'A到A'），
+        目标体位由 option_parts 第 2 层授权（主动∪被动目标名 × 主/被动标记）决定。
   * 停止类: '拔出' 与 '射精'。
 
 用法示例：
@@ -95,6 +97,37 @@ class Vocabulary:
         ws = self.words_for(posture, action)
         return src in ws and dst in ws and self.can_reach(src, dst)
 
+    def posture_transitions(self):
+        """全部合法体位转换，形如 '源体（主动）到目标体（主动/被动）'。
+
+        依据 option_parts 第 2 层（操干层）授权：
+          - 每个体位 p 的第 2 层为 {'主动': [目标名...], '被动': [目标名...], '停止': [...]}，
+            目标名为无标记体位名（如 '侧躺插入'）。
+          - 合法目标 = 取「主动 ∪ 被动」两个列表的全部目标名，分别配以（主动）/（被动）标记
+            形成完整体位名，且须为真实体位（在 option_parts 顶层键中）。
+          - **排除同位自我转换**（目标 == 源体位，如 '传教士位（主动）到传教士位（主动）'）：
+            引擎 derivePostureState 在目标 == 源时直接返回单体位、从不成转换成 'A到A'，属非法指令。
+        此规则生成的转换集与文本库 scenarios_interaction.json 的 converts 完全一致（90 条）。
+        历史注：早期版本在此直接枚举全集 'A到B'（10×10=100），把 10 条非法同位自我转换混入指令空间，
+        造成「100 vs 90」误判——已修正，详见 docs/TEXT_SYSTEM.md §3.2 纠偏说明。
+        """
+        convs = set()
+        for a in self.postures:
+            layer2 = self.option_parts[a][2]
+            targets = []
+            targets += layer2.get('主动', []) if isinstance(layer2.get('主动'), list) else []
+            targets += layer2.get('被动', []) if isinstance(layer2.get('被动'), list) else []
+            targets = list(dict.fromkeys(targets))  # 去重（保持顺序）
+            for mark in ('（主动）', '（被动）'):
+                for t in targets:
+                    b = t + mark
+                    if b not in self.postures:
+                        continue          # 目标必须是真实体位（带标记）
+                    if b == a:
+                        continue          # 排除同位自我转换（'A到A'）
+                    convs.add('{}{}{}'.format(a, SEP_TO, b))
+        return sorted(convs)
+
 
 def seg_options(vocab, posture, action):
     """返回某状态/动作下所有合法段，各含 (text, words)。
@@ -123,7 +156,7 @@ def generate(vocab, include_posture=True):
 
     # ---- 操干体位 / 停止（与词集无关） ----
     add('操干-体位确立', list(vocab.postures))
-    add('操干-体位转换', [f'{a}{SEP_TO}{b}' for a in vocab.postures for b in vocab.postures])
+    add('操干-体位转换', vocab.posture_transitions())
     add('操干-停止', ['拔出', '射精'])
 
     # ---- 动作（无体位 或 各体位） ----
