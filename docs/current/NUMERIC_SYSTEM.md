@@ -369,7 +369,7 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 ## 14. 相关文档
 
 - 项目总览（入口/导航）：[`../README.md`](../README.md)
-- 情欲专精等级解锁/降级指令（设计）：[`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)（本档 §2.6 为其派生层实现）
+- 情欲专精等级解锁/降级指令（v2 已实现）：[`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)（本档 §2.6 为其派生层实现）
 - 文本系统（指令文本组合）：[`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)（§2.4.1 体位转换态落点规约在本档 §2.4.1，见上）
 - 文本库结构化 Schema（方案二，当前实现）：[`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
 - 文本库适配层（方案一，历史归档）：[`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)

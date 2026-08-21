@@ -1,6 +1,6 @@
 # 情欲专精等级解锁指令系统（Lust Mastery Level · 设计规范 v2）
 
-> 状态：`◐ 设计反转修订待实现`（v2 已确立规范，代码保持回退基线，实现待确认后单独接）
+> 状态：`✅ v2 已实现并真机抽查通过`（`20260822.1.040`，派生降级 + 计数/升级，见 §7b）
 > 本文档是**「按情欲专精等级解锁 / 降级指令组合」功能的设计与唯一理解源**。
 > 关联：等级数据 `lustLevel` 属人物系统（[`CHARACTER_SYSTEM.md`](CHARACTER_SYSTEM.md)）；指令派生状态机见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2；全局进度与占位登记见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
 
@@ -139,7 +139,7 @@ private deriveCandidate(categoryIndex, categoryItem, optionParts, level): Comman
 
 ## 4. 升级与计数（进局次数口径，暂定占位）
 
-> 本版只确立**派生降级**这一玩法耦合；计数/升级为**占位口径**，属同一系统的独立待办（是否随 v2 一并实现，见 §7 交付边界）。
+> 派生降级（范围 A）与计数/升级（范围 B）**均已实现**（`20260822.1.040`）。计数口径仍为**占位口径**（进局次数），严格口径（§5.1）留待后续。
 
 ### 4.1 计数口径（用户已确认概念，暂定）
 - **「约会轮次」= 进局次数**。默认：调用 `DateSessionManager.create` 完成一次会话创建计一次。
@@ -151,7 +151,7 @@ private deriveCandidate(categoryIndex, categoryItem, optionParts, level): Comman
 - **进局计数**：设计建议落为玩家 `CharacterInstance.dateCount?: number`（缺省 0）——经 `SaveSlot.player` 与 `deepCopyCharacter` 自动进出存档，持久化零额外接线（与 `lustLevel` 一致，仅手动存档时落盘）。
 - **升级写回玩家 `lustLevel`/`lustBaseValue`**：复用 `CharacterManager.upgradeLustLevel`（`NUMERIC_SYSTEM.md`/`CHARACTER_SYSTEM.md` 已具备，见 `CharacterManager.ets L226`）。
 
-### 4.3 挂载点与模块划分（实现 v2 时参照）
+### 4.3 挂载点与模块划分（已按此落地，参照）
 
 | 关注点 | 归属 | 说明 |
 |---|---|---|
@@ -176,7 +176,7 @@ private deriveCandidate(categoryIndex, categoryItem, optionParts, level): Comman
 
 ---
 
-## 6. 实现改动清单（待实现，v2 参照）
+## 6. 实现改动清单（v2 已落地，参照）
 
 | 文件 | 改动 |
 |---|---|

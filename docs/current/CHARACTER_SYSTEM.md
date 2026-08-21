@@ -11,7 +11,7 @@
 **玩家与约会对象（异界旅客）是同构的 `CharacterInstance` 实体**，由 `CharacterManager` 单例管理模板/实例/复制；
 人物数据 = 模板身份字段 + 三状态条 `VitalStats` + 情欲上下文 `LustProfile`（含 20 部位敏感度）。
 当前已完成「创建→编辑→定制（词条/部位敏感度）→进局结算→存档」的完整可玩链路；
-**职业/性格仅为标签**（绑定战斗/休闲系统，与约会系统隔离，见 §5），**情欲专精成长尚未接触发点**（见 §6 占位）。
+**职业/性格仅为标签**（绑定战斗/休闲系统，与约会系统隔离，见 §5）；**情欲专精成长已接触发点**（进局计数 `recordDateSession` 按阈值升级，见 §2 管理表与 §6）。
 
 ---
 
@@ -45,7 +45,7 @@ CharacterTemplate（模板身份）
 | 内置模板 | `initializeTemplates` | 2 个旅客：学者「竹青」、秘书「月影」 |
 | 创建 | `createCharacter` / `createCustomCharacter` | 玩家与旅客共用；自定义支持姓名/性格/职业/词条 |
 | 复制 | `cloneCharacter`(局内工作副本) / `deepCopyCharacter`(存档快照副本) / `copyCharacter` | 封闭局内状态、切断存档对象引用 |
-| 情欲专精 | `upgradeLustLevel` | 等级+1、按 `LUST_BASE_BY_LEVEL` 取新基础值；**当前无触发点（占位）** |
+| 情欲专精 | `upgradeLustLevel` / `upgradeLustLevelOn` / `recordDateSession` | 等级+1、按 `LUST_BASE_BY_LEVEL` 取新基础值；`recordDateSession` 进局+1 并按 `LUST_MASTERY_UPGRADE_ROUNDS` 阈值自动升级（触发点已接入，见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)） |
 | 三状态条 | `updateVitals` | 同步 `vitals` 与 `lustProfile.pleasureBar` |
 | 敏感度 | `createDefaultBodySensitivity` | 20 部位默认 `DEFAULT_BODY_SENSITIVITY=0.05`（占位） |
 | 查询/ID | `getCharacter` / `generateInstanceId` | — |
@@ -109,7 +109,7 @@ CharacterTemplate（模板身份）
 
 | 系统 | 现状 | 目标 |
 |---|---|---|
-| **情欲专精成长** | `upgradeLustLevel` 方法存在**但无触发点**；`lustLevel` 恒为 1、`lustBaseValue` 恒为 10 | 接真实触发点，让「专精升级」可玩。**已出设计**：按 `lustLevel` 解锁指令组合（以玩家等级为准，进局 100/500 升级占位）见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md) |
+| **情欲专精成长** | ✅ **已实现**（`20260822.1.040`）：`recordDateSession` 进局+1 + 按 `LUST_MASTERY_UPGRADE_ROUNDS=[100,500]` 阈值升级，`lustLevel`/`lustBaseValue` 随之抬升（见 `LUST_LEVEL_SYSTEM.md`）；派生命令按等级**降级派生** | 留档：进局计数为占位口径，「一局」严格口径（各自欢愉>10 且射精≥1）待后续替换（`LUST_LEVEL_SYSTEM.md` §5.1） |
 | **部位敏感度定制** | ✅ **已提供手动编辑 UI**（§4.2，Slider+点击改值）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位 | 人物/词条数据化推导敏感度后替换占位 |
 | **词条接入敏感度** | `bodyBonuses` 与部位敏感度尚未联动 | 词条维度联动敏感度 |
 | **玩家系统** | 与旅客同构、无专属特性（职业/性格仅标签） | 独立玩家职业/词条/成长（依赖战斗/休闲落地） |
@@ -122,6 +122,7 @@ CharacterTemplate（模板身份）
 CharacterManager.createCustomCharacter → CharacterInstance(player 或 currentCharacter)
   └─ 编辑模式开启 → 私密属性(BodySensitivityEditor 写 bodySensitivity) / 挂载词条(TraitMount 写 traits)
   └─ 进局 DateSessionManager.create → cloneCharacter 局内工作副本（双主体）
+       ├─ recordDateSession(玩家) 进局 +1 → 达阈值 upgradeLustLevelOn 升级 lustLevel（情欲专精，见 LUST_LEVEL_SYSTEM.md）
        └─ 指令结算 BattleEngine 读 LustProfile.bodySensitivity/traits（PersonaProvider 桥接）
   └─ 手动存档 → SaveManager.saveSlot → deepCopyCharacter 快照（含 bodySensitivity/traits，跨局保留）
 ```
@@ -139,5 +140,5 @@ CharacterManager.createCustomCharacter → CharacterInstance(player 或 currentC
 - 项目总览（入口/导航）：[`../README.md`](../README.md)
 - 进度与占位辨析（唯一真源）：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 - 数值系统（指令/词条公式）：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
-- 情欲专精等级解锁指令（设计）：[`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)
+- 情欲专精等级解锁/降级指令（v2 已实现，派生层衔接见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2.6）：[`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)
 - 架构分层与依赖方向：[`ARCHITECTURE.md`](ARCHITECTURE.md)
