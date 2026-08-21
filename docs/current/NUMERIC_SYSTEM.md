@@ -91,8 +91,37 @@
 >
 > **附带影响**：`parseLustInfo` 对「转换态+动作」指令会命中 `lustRates.postures[B]` → 用**体位倍率**结算（此前误用动作倍率，属隐性数值偏差，已修正）。
 
-### 2.5 UI 预判
-`canDerive(...)` 供 UI 置灰不可派生选项（选中部位可否长出合法指令），内部复用同一 `deriveCandidate` 判断，与真正派生**同源、无双逻辑**。
+### 2.5 UI 预判：置灰机制（`CommandPanel` 实现层，✅ 已留档）
+
+> 本节固化「指令合法性校验 → UI 置灰」的**完整实现链路**。引擎侧校验真源见 §2.2~§2.4（`deriveCandidate`/`candidateLegal`）；本节聚焦 **UI 层 `CommandPanel` 如何消费引擎判定做置灰**，避免重复拆解。
+> 关联：**按情欲专精等级解锁指令**（新增一级档位预检 `masteryLegal`）的设计见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)，等级在 `candidateLegal` 之后追加校验、复用本置灰链路。
+
+**职责分层（关键认知）**：
+- **展示全集、校验裁量**：`CommandPanel.getCurrentOptions()` 的候选选项**恒取 `optionPartsData['']`**（`option_parts.json` 的空键"全部位全表"，见该文件 `L276`）——UI 展示全部候选部位；
+- **引擎侧裁量**：某部位在当前体位下是否**可达/合法**，由 `isTargetIn`（当前体位词集）+ `deriveCandidate` 判定，UI 不重复实现 → **展示全量 + 校验兜底**的干净分层。
+
+#### 2.5.1 置灰状态容器：`enabledMap`
+- `@State enabledMap: Record<string, boolean> = {}`：每个部位按钮的真/假。
+- 渲染时驱动：`.enabled(enabledMap[part] ?? true)` + `.opacity(灰色 ? 0.35 : 1.0)`。
+- **`?? true` 兜底**：`enabledMap` 中尚无该 key 时默认「可点」，避免首帧/数据未就绪误置灰。
+
+#### 2.5.2 判定入口 `isOptionDerivable(part)`：**双层拦截**
+```
+1) 冷却拦截：ejacCools > 0 且 currentCategoryIndex 类别 === '操干' → 该类别全体置灰
+2) 派生拦截：onCanDerive(index, item, part) → 引擎 canDerive → (deriveCandidate !== null)
+```
+- `ejacCools` 由父级 `GameMain` 从 `DateSessionSnapshot.partnerEjacCools` 注入（默认 `EJAC_COOL_DURATION=5`），冷却期整个「操干」类别置灰。
+- 回调链路（解耦后）：`CommandPanel.onCanDerive` → `GameMain.handleCanDerive` → `TameDataManager.canDerive` → `CommandSystem.canDerive`。UI 真执行（`onExecuteCommand`）与预判走**同一 `deriveCandidate`**，同源无双逻辑。
+
+#### 2.5.3 刷新时机 `refreshEnabled()`（重算整个 `enabledMap`）
+在四类时机触发：**(1)** 点击顶部类别条目、**(2)** 切换类别滚轮 `CategoryWheel.onChange`、**(3)** 确认指令后 `onConfirmCommand`、**(4)** 数据就绪初始化 `initialize`。
+
+#### 2.5.4 默认项逃生机制（防「点确认报非法」）
+- `getDefaultOptionPart()`：默认只选**第一个可派生**选项，从源头避免默认值非法。
+- `refreshEnabled()` 内兜底：若当前选中项已被置灰，自动切到第一个可派生项（`opts.find(o => map[o])`）。
+
+#### 2.5.5 确认后的冷却闭环
+确认指令后 `handleCommandExecute` 经 `DateSessionManager.executeCommand` 结算（含射精触发 → `ejacCools=5`）→ `applySnapshot` 写回 `ejacCools` → `refreshEnabled()` 用新冷却重算 `enabledMap` → 冷却期体位按钮即时置灰。结算层另有防御：`DateSessionManager.handleStatsSettle` 用 `wasPostureAllowed`（指令开始前 `ejacCools<=0`）判定本次体位是否扣体，**即使 UI 被绕过，冷却期体位指令也不误算体力**。双层防御。
 
 ---
 
@@ -285,6 +314,7 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 
 - 本文档是**数值系统唯一理解源**；改数值公式/调参/新增词条前先读此文档。
 - 有新增决策（如新公式、新乘区、部位敏感度接入）在此追加，避免重复理解。
+- 指令**合法性校验 + UI 置灰**的完整链路见 §2.5（引擎侧校验 §2.2~§2.4，UI 实现层 §2.5）；改 `CommandPanel`/`canDerive` 相关逻辑前先读此节。
 - 占位系统落地时，同步在 §9 勾除并从 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) 占位清单登记移除。
 - 状态标记随实现推进勾除。
 

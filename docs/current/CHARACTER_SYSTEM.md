@@ -74,7 +74,7 @@ CharacterTemplate（模板身份）
 
 - **入口**：玩家/旅客面板词条下方「私密属性」行（右侧「进行编辑」），**仅编辑态显示**。
 - **路由**：`pushUrl BodySensitivityEditor?mode=player|traveler`，目标 = `player` 或 `currentCharacter`。
-- **UI**：20 部位（`BODY_PART_NAMES`）逐行「base/sync」两列；每列 = **原生 Slider（圆形 OutSet，范围 0.00~1.00，步长 0.01）+ 可点击数值**（点击唤出修改框、回车确定、越界夹取最值）。
+- **UI**：20 部位按「面庞 / 身躯 / 手足 / 阳物」四类分组展示（分组常量 `BODY_PART_CATEGORIES`，见 `TraitConfig.ets`，与 `option_parts.json` 亲吻层分类一致）；每组为可**展开/收起的折叠栏**（样式与项目流行的展开折叠栏一致）：**标题行 = 分类名 + 部位数 + 右侧「展开 ▼ / 收起 ▲」**，**折叠时默认只展示前两行部位**，展开后展示该分类全部部位。每个部位行「base/sync」两列；每列 = **原生 Slider（圆形 OutSet，范围 0.00~1.00，步长 0.01）+ 可点击数值**（点击唤出修改框、回车确定、越界夹取最值）。
 - **数据落点**：写回目标角色 `lustProfile.bodySensitivity[part] = { base, sync }`。
 - **持久化**：仅内存；跨局由「手动到存档界面覆盖/新建」经 `deepCopyCharacter` 快照承载。
 
@@ -109,7 +109,7 @@ CharacterTemplate（模板身份）
 
 | 系统 | 现状 | 目标 |
 |---|---|---|
-| **情欲专精成长** | `upgradeLustLevel` 方法存在**但无触发点**；`lustLevel` 恒为 1、`lustBaseValue` 恒为 10 | 接真实触发点，让「专精升级」可玩 |
+| **情欲专精成长** | `upgradeLustLevel` 方法存在**但无触发点**；`lustLevel` 恒为 1、`lustBaseValue` 恒为 10 | 接真实触发点，让「专精升级」可玩。**已出设计**：按 `lustLevel` 解锁指令组合（以玩家等级为准，进局 100/500 升级占位）见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md) |
 | **部位敏感度定制** | ✅ **已提供手动编辑 UI**（§4.2，Slider+点击改值）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位 | 人物/词条数据化推导敏感度后替换占位 |
 | **词条接入敏感度** | `bodyBonuses` 与部位敏感度尚未联动 | 词条维度联动敏感度 |
 | **玩家系统** | 与旅客同构、无专属特性（职业/性格仅标签） | 独立玩家职业/词条/成长（依赖战斗/休闲落地） |
@@ -139,4 +139,5 @@ CharacterManager.createCustomCharacter → CharacterInstance(player 或 currentC
 - 项目总览（入口/导航）：[`../README.md`](../README.md)
 - 进度与占位辨析（唯一真源）：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 - 数值系统（指令/词条公式）：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
+- 情欲专精等级解锁指令（设计）：[`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)
 - 架构分层与依赖方向：[`ARCHITECTURE.md`](ARCHITECTURE.md)

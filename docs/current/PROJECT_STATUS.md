@@ -62,7 +62,7 @@
 
 | 系统 | 位置 | 现状 |
 |---|---|---|
-| **人物成长（情欲专精）** | `upgradeLustLevel` | 方法存在但无触发点 |
+| **人物成长（情欲专精）** | `upgradeLustLevel` | 方法存在但无触发点；**已出设计**（按 `lustLevel` 解锁指令，见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)，未实现） |
 | **玩家系统** | `PlayerPanel`、玩家结算 | 玩家与约会对象同构，无专属特性 |
 | **战斗 / 休闲** | `GameBattle` / `GameRelax` | 占位页 |
 | **时间系统** | `GameHub` 顶部卡片 | `Day`/时段仅可点，不推进 |
@@ -111,7 +111,7 @@
 
 | 系统 | 待办 | 位置 |
 |---|---|---|
-| **情欲专精成长** | 给 `upgradeLustLevel` 接真实触发点，让「专精升级」可玩 | `CharacterManager` |
+| **情欲专精成长** | 给 `upgradeLustLevel` 接真实触发点，让「专精升级」可玩。**设计已完成**（按 `lustLevel` 解锁指令 + 进局 100/500 升级占位），见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)，待实现 | `CharacterManager`/`CommandSystem` |
 | **精力/体力规则** | 补回复、消耗与体力作为资源约束的闭环 | `GameConfig`/`BattleEngine` |
 | **设置系统** | 难度、文本速度等从枚举占位变为可用（含偏好持久化） | `Index`/`GameState` |
 | **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |

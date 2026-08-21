@@ -8,8 +8,13 @@
 //      跨局保留由「手动到存档界面覆盖/新建」经 deepCopyCharacter 快照承载。
 // 数值编辑用原生 Slider（圆形滑块）+ 旁侧可点击数值（点击唤出修改框、回车确定、越界取最值）。
 // 范围 0.00 ~ 1.00，步长 0.01。
+//
+// 布局（2026 新增）：20 部位按「面庞 / 身躯 / 手足 / 阳物」四类分组展示，
+// 每组为可展开/收起的折叠栏（样式与项目流行的展开折叠栏一致）：
+//   标题行 = 分类名 + 部位数 + 右侧「展开 ▼ / 收起 ▲」；
+//   折叠态默认只展示前两行部位，展开后展示该分类全部部位。
 import { AppExit } from '../utils/AppExit'
-import { BODY_PART_NAMES } from '../configs/TraitConfig'
+import { BODY_PART_CATEGORIES, BodyPartCategory } from '../configs/TraitConfig'
 import { CharacterInstance, BodySensitivity } from '../models/Character'
 import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterManager } from '../managers/CharacterManager'
@@ -18,6 +23,8 @@ import { CharacterManager } from '../managers/CharacterManager'
 const SENS_MIN = 0
 const SENS_MAX = 1
 const SENS_STEP = 0.01
+// 每个分类折叠时默认展示的部位行数
+const COLLAPSED_ROWS = 2
 
 @Entry
 @Component
@@ -27,7 +34,9 @@ struct BodySensitivityEditor {
   private target: string = 'player'
   // 目标角色（只在约见时确定，保存时写回）
   private character: CharacterInstance | null = null
-  // 20 部位名称（顺序固定，与 BODY_PART_NAMES 一致）
+  // 四类分组（面庞/身躯/手足/阳物）
+  private categories: BodyPartCategory[] = BODY_PART_CATEGORIES.slice()
+  // 全部 20 部位（按分类顺序展平，作为 partBase/partSync 等索引基准）
   private partNames: string[] = []
   // 每部位 base / sync（数值承载，Slider 直接读写；显示时 toFixed(2)）
   @State partBase: number[] = []
@@ -36,17 +45,26 @@ struct BodySensitivityEditor {
   @State baseEditing: boolean[] = []
   @State syncEditing: boolean[] = []
   @State draft: string = '0'
+  // 各分类展开态（默认收起）
+  @State expandedCategories: boolean[] = []
 
   aboutToAppear(): void {
     const params = this.getUIContext().getRouter().getParams() as Record<string, string>
     if (params && params['mode']) {
       this.target = params['mode']
     }
-    this.partNames = BODY_PART_NAMES.slice()
+    // 展平分类顺序得到全部部位名（分类展示与图片索引都基于此）
+    for (const cat of this.categories) {
+      for (const p of cat.parts) {
+        this.partNames.push(p)
+      }
+    }
+    const n = this.partNames.length
     this.partBase = this.partNames.map(() => 0)
     this.partSync = this.partNames.map(() => 0)
     this.baseEditing = this.partNames.map(() => false)
     this.syncEditing = this.partNames.map(() => false)
+    this.expandedCategories = this.categories.map(() => false)
     this.loadTarget()
   }
 
@@ -110,6 +128,11 @@ struct BodySensitivityEditor {
     this.getUIContext().getRouter().back()
   }
 
+  // 某部位名在展平 partNames 中的索引（每个部位只出现一次）
+  private indexOfPart(part: string): number {
+    return this.partNames.indexOf(part)
+  }
+
   // —— 数值点击编辑：base ——
   private startBaseEdit(i: number): void {
     this.draft = this.partBase[i].toFixed(2)
@@ -139,6 +162,14 @@ struct BodySensitivityEditor {
   private commitSyncEdit(i: number): void {
     this.partSync[i] = this.clamp(this.parseNum(this.draft))
     this.syncEditing = this.syncEditing.map(() => false)
+  }
+
+  // 当前分类折叠态应展示的部位（展开时全量，折叠时前 COLLAPSED_ROWS 行）
+  private visibleCategoryParts(catParts: string[], expanded: boolean): string[] {
+    if (expanded || catParts.length <= COLLAPSED_ROWS) {
+      return catParts
+    }
+    return catParts.slice(0, COLLAPSED_ROWS)
   }
 
   // ===== 构建 =====
@@ -272,15 +303,48 @@ struct BodySensitivityEditor {
     .borderRadius(8)
   }
 
+  // 分类标题行：分类名 + 部位数 + 右侧「展开 ▼ / 收起 ▲」
   @Builder
-  buildSensitivityList() {
+  buildCategoryHeader(name: string, count: number, catIdx: number) {
+    Row() {
+      Text(name)
+        .fontSize(16)
+        .fontColor($r('app.color.Card_text_color_orange'))
+        .fontWeight(FontWeight.Bold)
+      Text(`${count} 处`)
+        .fontSize(12)
+        .fontColor($r('app.color.Card_text_color_secondary'))
+        .margin({ left: 8 })
+      Blank()
+      if (count > COLLAPSED_ROWS) {
+        Button(this.expandedCategories[catIdx] ? '收起 ▲' : '展开 ▼')
+          .fontSize(12)
+          .fontColor($r('app.color.Card_text_color_secondary'))
+          .stateEffect(false)
+          .backgroundColor(Color.Transparent)
+          .padding({ left: 8, right: 8 })
+          .onClick(() => {
+            const next = this.expandedCategories.map(() => false)
+            next[catIdx] = !this.expandedCategories[catIdx]
+            this.expandedCategories = next
+          })
+      }
+    }
+    .width('100%')
+    .padding({ left: 4, right: 4, top: 4, bottom: 4 })
+  }
+
+  // 单个分类：标题 + 部位行列表（折叠时默认只展示前 COLLAPSED_ROWS 行）
+  @Builder
+  buildCategory(cat: BodyPartCategory, catIdx: number) {
     Column({ space: 8 }) {
-      ForEach(this.partNames, (part: string, i: number) => {
-        this.buildSensitivityRow(part, i, i)
+      this.buildCategoryHeader(cat.name, cat.parts.length, catIdx)
+      ForEach(this.visibleCategoryParts(cat.parts, this.expandedCategories[catIdx]), (part: string) => {
+        this.buildSensitivityRow(part, this.indexOfPart(part), this.indexOfPart(part))
       }, (part: string) => part)
     }
     .width('100%')
-    .padding({ left: 12, right: 12 })
+    .alignItems(HorizontalAlign.Start)
   }
 
   build() {
@@ -309,12 +373,13 @@ struct BodySensitivityEditor {
         .padding({ left: 16, right: 16, bottom: 8 })
 
       Scroll() {
-        Column({ space: 12 }) {
-          this.buildSensitivityList()
-          Divider().strokeWidth(1).color($r('app.color.Card_border_color')).width('92%')
+        Column({ space: 24 }) {
+          ForEach(this.categories, (cat: BodyPartCategory, catIdx: number) => {
+            this.buildCategory(cat, catIdx)
+          }, (cat: BodyPartCategory) => cat.name)
         }
         .alignItems(HorizontalAlign.Start)
-        .padding({ bottom: 16 })
+        .padding({ left: 12, right: 12, bottom: 16 })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Auto)

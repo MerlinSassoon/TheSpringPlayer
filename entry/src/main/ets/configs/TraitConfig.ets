@@ -35,6 +35,32 @@ export const BODY_PART_NAMES: string[] = [
   '臀部', '额头', '鸡巴', '鼻梁'
 ]
 
+// 部位按「面庞 / 身躯 / 手足 / 阳物」四类分组（与 option_parts.json 的亲吻层分类一致），
+// 用于部位敏感度定制页的分类展示。顺序与 BODY_PART_NAMES 无关，按部位自然分组排列。
+export interface BodyPartCategory {
+  name: string
+  parts: string[]
+}
+
+export const BODY_PART_CATEGORIES: BodyPartCategory[] = [
+  {
+    name: '面庞',
+    parts: ['额头', '鼻梁', '脸颊', '嘴唇', '耳廓', '脖颈']
+  },
+  {
+    name: '身躯',
+    parts: ['胸肌', '乳粒', '腹肌', '背脊']
+  },
+  {
+    name: '手足',
+    parts: ['手臂', '手指', '小腿', '脚掌', '脚趾', '脚踝']
+  },
+  {
+    name: '阳物',
+    parts: ['鸡巴', '卵蛋', '臀部', '后穴']
+  }
+]
+
 // 10 体位名（与 rawfile/lust_stats.json 的 postures keys 一致）
 export const POSTURE_NAMES: string[] = [
   '传教士位（主动）', '侧躺插入（主动）', '背后抱操（主动）', '骑乘位（主动）', '火车便当（主动）',
