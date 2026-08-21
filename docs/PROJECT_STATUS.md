@@ -26,11 +26,12 @@
 
 ### 1.1 已实现的机制（真实逻辑，非占位）
 
-- **指令系统**：`CommandSystem.ets`
-  - 指令串作为唯一真源，解析/派生/校验/渲染闭环。
-  - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性。
-  - 文本生成（start/holding/end + `{target}` 占位替换）。
-- **双主体数值结算**：`CommandSystem` 的 `calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`。
+- **指令系统**：`CommandSystem.ets`（`20260821.1.029` 已重构为「结构化真源」）
+  - **结构化 `CommandState` 为唯一真源**：`currentState`（`kind: none|normal|withdraw|ejaculate` + `posture` + `segments[]`）承载派生/校验/数值状态，替代字符串 `instantCommand`；`sustainPosture` 替代 `sustainCommand`。字符串仅在文本查键/日志时经 `renderState()` 瞬时生成，无「序列化 ↔ 反序列化」往返。
+  - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性（`deriveActionState` / `derivePostureState` / `candidateLegal` / `canDerive`）。
+  - 文本生成（`organizeLanguage`：normal 取 start/holding，withdraw 取 end，ejaculate 射精句，none 开场句 + `{target}` 占位替换）。
+  - 专项理解文档：指令数值（乘区公式/双主体/词条注入/占位辨析）→ [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；文本库/指令空间硬约束/组合规划 → [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)。
+- **双主体数值结算**：`CommandSystem` 的 `calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`（接口统一改 `CommandState` 入参）。
   - **约会对象（partner）** 与 **玩家（player）** 各用自己的 `LustProfile`、各自解析性器官敏感度。
 - **词条系统**：`TraitConfig.ets` + `LustProfile.traits` + `TraitDefinitionManager.ets`
   - 词条不再只是标签：每个词条声明它对数值各维度的影响，经 `sumTraits()` 聚合。
@@ -75,27 +76,20 @@ pages/            @Entry 的页面（Index / CharacterCreate / GameHub / GameMai
                    GameBattle / GameRelax / PlayerPanel / SaveSlotSelect /
                    TraitMount / TraitEditor）
 components/       复用 UI 组件（gameMainComponents/*：CommandPanel、StatusBar、HpBars、
-                  CategoryWheel、ConfirmButton、CurrentCommandArea、ScenarioInteractionArea、
-                  PortraitCarousel）
+                  CategoryWheel、ScenarioInteractionArea、PortraitCarousel；
+                  另：SavePlayerZone、SaveNote）
+                  （CurrentCommandArea 为 GameMain 页内私有 builder，非独立组件）
 managers/         业务逻辑（单例 Manager）
                   ├─ CharacterManager       —— 人物模板/创建/深拷贝/升级
-                   ├─ CommandSystem          —— 指令+数值引擎
-                   ├─ TameDataManager        —— 指令/数值门面，组合 CommandSystem
-                   ├─ GameDataLoader         —— 数据加载（rawfile → CommandSystemContext）
-                   ├─ BattleEngine           —— 纯结算引擎（无 UI/无状态）
-                   ├─ SaveManager            —— 存档读/写/删
-                   ├─ GameStateManager       —— 会话状态管理
-                   ├─ TraitResolver          —— 词条聚合/清理（纯函数）
-                   └─ TraitDefinitionManager —— 词条定义覆盖管理
-                  ├─ CommandSystem          —— 指令+数值引擎
-                   ├─ TameDataManager        —— 指令/数值门面，组合 CommandSystem
-                   ├─ GameDataLoader         —— 数据加载（rawfile → CommandSystemContext）
-                  ├─ CommandSystem
+                  ├─ CommandSystem          —— 指令+数值引擎（结构化 CommandState 真源）
+                  ├─ TameDataManager        —— 指令/数值门面，组合 CommandSystem
+                  ├─ GameDataLoader         —— 数据加载（rawfile → CommandSystemContext）
                   ├─ BattleEngine           —— 纯结算引擎（无 UI/无状态）
-                   ├─ SaveManager            —— 存档读/写/删
-                   ├─ GameStateManager       —— 会话状态管理
-                   ├─ TraitResolver          —— 词条聚合/清理（纯函数）
-                   └─ TraitDefinitionManager —— 词条定义覆盖管理
+                  ├─ DateSessionManager     —— 约会会话：统一 executeCommand 双主体结算编排
+                  ├─ SaveManager            —— 存档读/写/删 + 领域视图（PlayerSaveView）
+                  ├─ GameStateManager       —— 会话状态管理
+                  ├─ TraitResolver          —— 词条聚合/清理（纯函数）
+                  └─ TraitDefinitionManager —— 词条定义覆盖管理
 models/           领域模型纯类型（Character、GameState、SaveSlot）
 configs/          纯数值/定义常量（GameConfig、TraitConfig）
 utils/            跨层通用工具（DataStore、NovelExporter、Runtime、AppExit）
@@ -103,7 +97,7 @@ resources/        资源与配置数据（rawfile JSON、media 立绘、element�
 ```
 
 **数据流（约定）**：
-`CommandPanel` 负责拼单 → 回调 `GameMain` → `GameMain` 调 `BattleEngine` 纯函数结算 → 拿到新值刷 `@State` → `StatusBar` 展示。`TameDataManager` 组合 `CommandSystem` 承担具体数值公式。
+`CommandPanel` 负责拼单 → 回调 `GameMain` → `GameMain` 经 `TameDataManager.getCurrentCommand` 生成结构化状态（`currentState: CommandState`）→ `DateSessionManager.executeCommand(state)` 统一双主体结算编排 → 拿 `DateSessionSnapshot` → `applySnapshot` 刷 `@State` → 展示。`DateSessionManager` 组合 `CommandSystem`/`BattleEngine` 承担具体数值公式。
 
 ---
 
@@ -119,16 +113,18 @@ resources/        资源与配置数据（rawfile JSON、media 立绘、element�
 
 ## 4. 规范化方向与下一步路线
 
-> **声明**：下列方向**不含「存档系统」**。存档系统（玩家/约会对象/上次选中跨局持久）**属于未来系统**，不在当前「已规范化范围」内，需另行立项。
+> **声明**：存档系统（玩家/约会对象/上次选中跨局持久）**已于 `20260816.1.027/028` 正式落地**，见 §1.2 存档系统行与 [`docs/REFACTOR_SAVE_SLOT_SELECT.md`](REFACTOR_SAVE_SLOT_SELECT.md)；下文不再重复列为占位方向。
 
 优先推进方向（按价值/依赖排序）：
 
 1. ✅ ~~**词条系统落地**~~ —— 已完成：`traits` 经 `TraitConfig` 聚合进 `traitGains`，覆盖指令（亲吻/爱抚/体位）/身体（20 部位）/精力（独立乘区）/体位扣体/射精扣体。后续可扩充定义表词条、接入部位敏感度定制。
-2. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
-3. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
-4. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。
-5. **时间系统推进** —— `Day`/时段真正随玩法变化，作为后续系统（如运势）的时间基座。
-6. **玩家系统** —— 从「与约会对象同构」演进到独立玩家特性。
+2. ✅ ~~**指令系统结构化真源**~~ —— 已完成（`20260821.1.029`）：`CommandState` 为唯一真源，派生/校验/数值/文本统一消费结构化状态。理解见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)。
+3. ◐ **文本系统 B 阶段** —— 进行中（规划已归档 [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §B：B5-1~B5-7）。目标：让复合段（~7750 条合法指令，现 92% 无文本）产出组合文本 + 永不空屏；核心决策按「口 / 手身体工具」双轨连接，放弃动词提炼。
+4. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
+5. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
+6. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。
+7. **时间系统推进** —— `Day`/时段真正随玩法变化，作为后续系统（如运势）的时间基座。
+8. **玩家系统** —— 从「与约会对象同构」演进到独立玩家特性。
 
 **演进原则**：
 - 每步小步、可构建、行为可控。

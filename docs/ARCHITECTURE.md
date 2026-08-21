@@ -60,7 +60,7 @@
 
 ### E 档：约会会话与组件彻底解耦（本次新增）
 - [x] **E1 新增 `DateSessionManager`**（`managers/DateSessionManager.ets`）：约会会话管理器。
-  - 持有约会对象 + 玩家工作副本，统一 `executeCommand(cmd)` 完成双主体结算编排。
+  - 持有约会对象 + 玩家工作副本，统一 `executeCommand(state)` 完成双主体结算编排。
   - 管理射精冷却、体力耗尽检测。
   - 暴露 `DateSessionSnapshot` 状态快照，GameMain 只需「调一次、拿快照、刷 @State」。
   - 不 import 任何 UI 组件/页面，依赖方向仅 managers/models/configs/utils。
@@ -76,6 +76,12 @@
   - `applySnapshot(snapshot)` 单一入口刷新全部状态条。
   - CommandPanel 数据经页面注入、操作经页面转交 session 处理。
 
+### G 档：指令系统结构化真源（`20260821.1.029`）
+- [x] **G1 结构化 `CommandState` 为唯一真源**：`CommandSystem` 以 `currentState`（`kind: none | normal | withdraw | ejaculate` + `posture` + `segments[]`）与 `sustainPosture` 承载派生 / 校验 / 数值状态，替代字符串 `instantCommand` / `sustainCommand`；字符串仅在文本查键 / 日志时经 `renderState()` 瞬时生成，消除「序列化 ↔ 反序列化」往返。
+- [x] **G2 指令/数值接口一步到位改 `CommandState`**：`CommandSystem` / `TameDataManager` / `DateSessionManager` 的指令/数值接口（`executeCommand` / `calculateLustValueFor` / `calculateEnergyValueFor` / `staminaCostByPosture` / `ejacStaminaCostFor` / `isPostureCommand` / `parseLustInfo` 等）统一直接消费结构化状态；`DateSessionManager.lastState` 取代 `lastCommand`。
+  - 影响文件：`CommandSystem.ets`、`TameDataManager.ets`、`DateSessionManager.ets`、`GameMain.ets`。
+  - 理解文档：指令数值（乘区公式 / 双主体结算 / 词条注入 / 占位辨析）见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；文本系统（指令空间硬约束 / 文本库 / 组合规划）见 [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)。
+
 ---
 
 ## 3. 每步原则（验收标准）
@@ -86,7 +92,7 @@
 4. `models` 层**零业务 import**；`configs` 层只留纯常量。
 5. 每完成一项，把本节对应 `[x]` 勾除，并将状态同步到 `Readme.md`。
 
-> **当前状态**：A/B/C/D 全部完成。`models` 层仅剩指向 `./Character` 的纯类型 import；`configs` 层零 import。分层已达标（见 §0 铁律）。后续可选深化：进一步接口化/依赖注入容器。
+> **当前状态**：A/B/C/D 全部完成。`models` 层仅剩指向 `./Character` 的纯类型 import；`configs` 层零 import。分层已达标（见 §0 铁律）。E/F/G 档已完成（G 档 = 指令系统结构化真源）。后续可选深化：进一步接口化/依赖注入容器。
 >
 > **F 档：存档页解耦合 SaveSlotSelect（✅ 完成，见 `docs/REFACTOR_SAVE_SLOT_SELECT.md`）**
 > - F1 存档领域视图下沉：`PlayerSaveView` 类型 + `buildPlayerViews` 移入 `SaveManager`；归属/可写判定 `isCurrentPlayerOwner`/`canSaveInto` 以 `playerId` 入参进 manager（不碰 UI 单例），消除页内 `playerIdOf`/`refreshViews` 领域重复。
@@ -100,3 +106,5 @@
 - 进度与占位辨析：`docs/PROJECT_STATUS.md`
 - 项目总览：`Readme.md`
 - 存档页解耦合方案：`docs/REFACTOR_SAVE_SLOT_SELECT.md`
+- 指令数值系统理解：`docs/NUMERIC_SYSTEM.md`
+- 文本系统理解与规划：`docs/TEXT_SYSTEM.md`

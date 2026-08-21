@@ -253,8 +253,8 @@ multiTerm = 1 + lustMultiplier                              # 倍率乘区（性
 ## 11. 端到端数据流
 
 ```
-指令串(instantCommand)
-  └─ parseLustInfo ──► LustCommandInfo(baseRate/syncRate/baseBody/syncBodies/syncActions)
+结构化状态(CommandState / currentState)   // 真源；字符串仅文本查键/日志时经 renderState() 瞬时生成
+  └─ parseLustInfo(state) ──► LustCommandInfo(baseRate/syncRate/baseBody/syncBodies/syncActions)
         │  经 PersonaProvider（封装 LustProfile + traitGains/traitSource）
         ├─ calculateLustValueFor ──► 双主体欢愉增益
         ├─ calculateEnergyValueFor ─► 精力增益（→射精判定）

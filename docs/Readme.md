@@ -20,14 +20,16 @@
 
 ---
 
-## 二、当前进度快照（版本 `20260816.1.021`）
+## 二、当前进度快照（版本 `20260821.1.029`）
 
 ### 2.1 已实现的真实机制
 
-- **指令系统**（`CommandSystem.ets`）
-  - 指令串是唯一真源：解析 / 派生 / 校验 / 渲染闭环。
-  - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性。
-  - 文本生成（start / holding / end + `{target}` 占位替换）。
+- **指令系统**（`CommandSystem.ets`）**✅ 已重构为「结构化真源」（`20260821.1.029`）**
+  - **结构化 `CommandState` 为唯一真源**：`currentState`（`kind: none | normal | withdraw | ejaculate` + 体位 + 动作段）承载派生 / 校验 / 数值状态，替代原字符串 `instantCommand`；`sustainPosture` 替代 `sustainCommand`。字符串仅在文本查键 / 日志时经 `renderState()` 瞬时生成，无「序列化 ↔ 反序列化」往返。
+  - **接口一步到位改 `CommandState`**：`executeCommand` / `parseLustInfo` / `calculateLustValueFor` / `calculateEnergyValueFor` / `staminaCostByPosture` / `ejacStaminaCostFor` / `isPostureCommand` 等均直接消费结构化状态。
+  - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性（`deriveActionState` / `derivePostureState` / `candidateLegal` / `canDerive`）。
+  - 文本生成（`organizeLanguage`：normal 取 start/holding，withdraw 取 end，ejaculate 射精句，none 开场句 + `{target}` 占位替换）。
+  - **专项理解文档**：指令数值（乘区公式 / 双主体 / 词条注入 / 占位辨析）→ [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；指令空间硬约束 / 文本库 / 组合规划 → [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)。
 - **双主体数值结算**（`CommandSystem`）
   - 约会对象（partner）与玩家（player）各有独立的 `LustProfile`，各自解析性器官敏感度。
   - 欢愉值 = `lustBase × cmdTerm × bodyTerm × multiTerm`；精力值 / 射精体力有独立公式。
@@ -95,7 +97,7 @@
 | `CharacterManager` | 人物模板注册、创建实例、深拷贝（局内副本/存档快照）、情欲专精升级、三状态条更新 |
 | `CommandSystem` | 指令 + 数值合一的引擎：词集构建、派生状态机、文本生成、双主体数值公式 |
 | `GameDataLoader` | 游戏数据加载器：从 rawfile 读取/解析 JSON，组装 `CommandSystemContext` |
-| `TameDataManager` | 指令/数值门面：持有 `CommandSystem`，向上层暴露统一接口（数据加载已分离到 `GameDataLoader`） |
+| `TameDataManager` | 指令/数值门面：持有 `CommandSystem`，向上层暴露统一接口；`currentCommand: CommandState` / `sustainPosture` 取代字符串 `instantCommand` / `sustainCommand`（数据加载已分离到 `GameDataLoader`） |
 | `BattleEngine` | 纯结算引擎：欢愉 / 精力 / 体力 / 冷却 / 快照构造，无 UI、无状态 |
 | `DateSessionManager` | 约会会话管理器：持有双主体工作副本，统一 `executeCommand` 结算编排，暴露状态快照 |
 | `SaveManager` | 存档读 / 写 / 删（Preferences + JSON）；`getInstance(context)` 惰性初始化；并导出 `PlayerSaveView` 领域视图类型与 `buildPlayerViews`/`isCurrentPlayerOwner`/`canSaveInto`（领域视图投影 + 归属/可写规则） |
@@ -126,7 +128,7 @@
   - `lust_stats.json`：类别倍率 / 体位倍率 / 停止倍率。
   - `scenarios_interaction.json`：场景文本库（约 290 KB，字库最大）。
 - `tools/`：`gen_legal_commands.py` 根据数据文件枚举全部合法指令，输出到 `legal_commands.txt`。
-- `components/gameMainComponents/`：`StatusBar`、`HpBars`、`CurrentCommandArea`、`ScenarioInteractionArea`、`CommandPanel`、`CategoryWheel`、`PortraitCarousel`。
+- `components/gameMainComponents/`：`StatusBar`、`HpBars`、`ScenarioInteractionArea`、`CommandPanel`、`CategoryWheel`、`PortraitCarousel`（`CurrentCommandArea` 为 `GameMain` 页内私有 builder，非独立组件文件）。
 - `components/`：`SavePlayerZone`（存档玩家分区：标题/展开收起/数据格卡片，纯 props+回调）、`SaveNote`（备注展示/编辑，纯 props+回调）。
 
 ---
@@ -136,12 +138,13 @@
 ```
 CommandPanel 拼单
    → 回调 GameMain
-   → 调 BattleEngine 纯函数结算（或经 TameDataManager→CommandSystem 走数值公式）
-   → 拿到新值刷新 @State
+   → GameMain 经 TameDataManager.getCurrentCommand 生成结构化状态（currentState: CommandState）
+   → DateSessionManager.executeCommand(currentState) 统一双主体结算编排
+   → 拿到 DateSessionSnapshot → GameMain.applySnapshot 刷新 @State
    → StatusBar / 指令区 / 文本区展示
 ```
 
-关键点：`TameDataManager` 组合 `CommandSystem` 承担具体数值公式；`GameMain` 只负责「调一次、拿结果、刷 @State」。局内结算写 `cloneCharacter` 出的工作副本，避免污染全局主角对象。
+关键点：`CommandState` 是派生 / 校验 / 数值消费的唯一真源（`TameDataManager.currentCommand`）；`DateSessionManager` 组合 `CommandSystem` 走数值公式；`GameMain` 只负责「调一次、拿快照、刷 @State」。局内结算写 `cloneCharacter` 出的工作副本，避免污染全局主角对象。
 
 ---
 
@@ -173,13 +176,15 @@ tools/          指令合法性校验脚本（Python）
 > 详细占位辨析、演进原则与维护提示见 [`docs/PROJECT_STATUS.md`](PROJECT_STATUS.md)。以下按价值 / 依赖排序：
 
 1. ✅ ~~**词条系统落地**~~ —— **已完成**：`traits` 经 `TraitConfig` 即时聚合（不固化），覆盖指令（亲吻/爱抚/体位）、身体（20 部位）、精力（独立乘区）、体位扣体、射精扣体；词条定义可运行时编辑/新建并持久。后续可扩充定义表词条、接入部位敏感度定制。
-2. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，使「专精升级」成为可玩机制。
-3. **精力 / 体力规则完善** —— 目前仅上限与扣减，需补回复、消耗与体力作为资源约束的闭环。
-4. **设置系统生效** —— 把 `Index` / `GameState` 中的难度、文本速度、音效、音乐等从枚举 / UI 占位变为可用逻辑（含偏好持久化）。
-5. **时间系统推进** —— `Day` / 时段真正随玩法变化，作为后续（如运势）系统的时间基座。
-6. **玩家系统** —— 从「与约会对象同构」演进到独立玩家职业 / 词条 / 成长。
-7. **战斗 / 休闲玩法** —— 从占位页落地为独立玩法系统。
-8. **存档扩展** —— 接入 `SaveSlot.timeData` / `buffData`，把时间与运势纳入跨局持久。
+2. ✅ ~~**指令系统结构化真源**~~ —— **已完成（`20260821.1.029`）**：`CommandState` 作为唯一真源，派生 / 校验 / 数值 / 文本统一消费结构化状态；字符串仅 `renderState` 瞬时生成。理解见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)。
+3. ◐ **文本系统 B 阶段** —— **进行中（规划已归档 `docs/TEXT_SYSTEM.md` §B）**：填补复合段（~7750 条）文本空白 + 永不空屏。分步 B5-1~B5-7：定位器 → 降级句 → 单段/双段组合 → 连接模板池 → 清理。核心决策：按「口 / 手身体工具」双轨连接（**放弃动词提炼**）。
+4. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，使「专精升级」成为可玩机制。
+5. **精力 / 体力规则完善** —— 目前仅上限与扣减，需补回复、消耗与体力作为资源约束的闭环。
+6. **设置系统生效** —— 把 `Index` / `GameState` 中的难度、文本速度、音效、音乐等从枚举 / UI 占位变为可用逻辑（含偏好持久化）。
+7. **时间系统推进** —— `Day` / 时段真正随玩法变化，作为后续（如运势）系统的时间基座。
+8. **玩家系统** —— 从「与约会对象同构」演进到独立玩家职业 / 词条 / 成长。
+9. **战斗 / 休闲玩法** —— 从占位页落地为独立玩法系统。
+10. **存档扩展** —— 接入 `SaveSlot.timeData` / `buffData`，把时间与运势纳入跨局持久。
 
 **演进原则**：小步、可构建、行为可控；每接入一个未来系统，优先替换对应 `GameConfig` 占位常量，并在 `docs/PROJECT_STATUS.md` 的占位清单中同步登记移除。
 
@@ -192,7 +197,7 @@ tools/          指令合法性校验脚本（Python）
 - 单元测试框架：`@ohos/hypium` + `@ohos/hamock`（见 `oh-package.json5`，测试位于 `entry/src/test`）。
 - 构建产物：`oh_modules`、`entry/.preview`（预览缓存）等为自动生成目录，勿手动编辑。
 
-> 版本记录采用 `20260816.1.NNN` 格式，由 git 提交注释维护，详见 `git log`。
+> 版本记录采用 `YYYYMMDD.1.NNN` 格式（日期 + 递增序号），由 git 提交注释维护，详见 `git log`。
 
 ---
 
