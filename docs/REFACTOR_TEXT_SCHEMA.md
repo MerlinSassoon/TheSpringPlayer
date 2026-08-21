@@ -177,7 +177,7 @@
 > 构造时读 `TextSchema` 建立 `sustainStart/Holding/End`（sustains）、`convertStart`（converts）、`actionStart`（action_texts 维度 `(posture,action,from,to)`）；
 > 公开 string-key API（`getStart`/`getHoldingRandom`/`getEndRaw`/`actionCandidates`/`segmentKey`/`has`/…）与方案一完全一致，内部把字符串键解析回维度后精确寻址。
 > **调用方（`CommandSystem`）逻辑零改动**——这正是方案一留唯一替换入口的价值（见 `REFACTOR_TEXT_ADAPTER.md` §4.3）；
-> 仅数据接线类型由 `Record<string, ScenarioMap>` 更新为 `TextSchema`（`CommandSystemContext`/`CommandSystem` 字段/`GameDataLoader`/`TameDataManager`）。
+> 仅数据接线类型由 `Record<string, ScenarioMap>` 更新为 `TextSchema`（`CommandSystemContext`/`GameDataLoader`）；`CommandSystem.scenarioInteraction` 旧字段、`TameDataManager.getScenarioInteraction()` 门面等方案二后失效代码已清理（`20260821.1.037`）。
 > 引用核验 `tools/verify_text_library.py` **PASS**（10+90+674 全部精确命中、文案一致，双段并串/噪声键正确返回 null）。
 
 ---

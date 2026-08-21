@@ -215,7 +215,6 @@ export class CommandSystem {
   readonly optionPartsData: Record<string, StringListDict[]> = {}
   readonly categoryList: string[] = []
   readonly categoryParts: string[][] = []
-  readonly scenarioInteraction: TextSchema = { body_parts: [], postures: [], sustains: {}, converts: [], action_texts: [] }
   readonly lustRates: LustRates = { categories: {}, postures: {}, stop: {} }
 
   // 文本库适配层（方案二）：结构化 schema 维度索引寻址（sustains/converts/action_texts），替代散落 scenarioInteraction[key] 拼接。
@@ -235,7 +234,6 @@ export class CommandSystem {
     this.optionPartsData = context.optionPartsData;
     this.categoryList = context.categoryList;
     this.categoryParts = context.categoryParts;
-    this.scenarioInteraction = context.scenarioInteraction;
     this.lustRates = context.lustRates;
     this.textLibrary = new TextLibrary(context.scenarioInteraction);
 
@@ -303,9 +301,6 @@ export class CommandSystem {
   }
   getOptionPartsData(): Record<string, StringListDict[]> {
     return this.optionPartsData;
-  }
-  getScenarioInteraction(): TextSchema {
-    return this.scenarioInteraction;
   }
 
   // ===== 词集访问 =====

@@ -9,7 +9,6 @@ import {
 } from './CommandSystem';
 import { loadCommandSystemContext } from './GameDataLoader'
 import { LustProfile } from '../models/Character'
-import { TextSchema } from '../utils/TextLibrary'
 
 let instance: TameDataManager | null = null;
 let initPromise: Promise<TameDataManager> | null = null;
@@ -58,9 +57,6 @@ export class TameDataManager {
   }
   getOptionPartsData(): Record<string, StringListDict[]> {
     return this.cs.getOptionPartsData();
-  }
-  getScenarioInteraction(): TextSchema {
-    return this.cs.getScenarioInteraction();
   }
 
   // ===== 指令系统 =====

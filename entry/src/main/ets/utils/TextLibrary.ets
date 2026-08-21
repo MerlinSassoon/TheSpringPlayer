@@ -73,8 +73,6 @@ export interface ScenarioDims {
 export const MARK = '并'          // 段连接
 export const TO = '到'            // 延伸 X到Y / 体位转换 A到B
 export const YOU = '你'           // 体位与动作段之间分隔（体位你亲吻X）
-export const POSTURE_ACTIVE = '（主动）'
-export const POSTURE_PASSIVE = '（被动）'
 
 // 动作段维度内部组合分隔（独立于文本语料的低概率分隔，杜绝与中文字符串键冲突）
 const DIM_SEP = '\u0001'
