@@ -43,10 +43,11 @@
 解析优先级：体位转换 → 纯体位 → 无体位动作段组合。
 
 ### 2.2 类别路由
-- `getCurrentCommand(categoryIndex, categoryItem, optionParts)` 按类别分发：
+- `getCurrentCommand(categoryIndex, categoryItem, optionParts, level=1)` 按类别分发：
   - **操干** → `derivePostureState`（体位确立/转换，重置动作段）
   - **亲吻 / 爱抚** → `deriveActionState`（动作段派生）
-- **非法候选拒绝**：`deriveCandidate` 产出的指令必须通过 `candidateLegal` 全量校验，否则不入押单并打警告。
+- `level` 为情欲专精等级（玩家 `lustLevel`），参与派生**降级**（见 §2.6），不影响类别分发。
+- **非法候选拒绝**：`deriveCandidate` 产出的指令必须通过 `candidateLegal` 全量校验（§2.6 降级后的形态仍须通过），否则不入押单并打警告。
 
 ### 2.3 动作段派生状态机（`deriveActionState`）
 
@@ -123,6 +124,40 @@
 #### 2.5.5 确认后的冷却闭环
 确认指令后 `handleCommandExecute` 经 `DateSessionManager.executeCommand` 结算（含射精触发 → `ejacCools=5`）→ `applySnapshot` 写回 `ejacCools` → `refreshEnabled()` 用新冷却重算 `enabledMap` → 冷却期体位按钮即时置灰。结算层另有防御：`DateSessionManager.handleStatsSettle` 用 `wasPostureAllowed`（指令开始前 `ejacCools<=0`）判定本次体位是否扣体，**即使 UI 被绕过，冷却期体位指令也不误算体力**。双层防御。
 
+### 2.6 情欲专精等级对指令派生的约束（V2 降级派生，✅ 已落地）
+
+> 关联：本系统设计的完整推导见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)（v2：**派生降级，不置灰**）。
+> 本节固化**该约束在数值/派生层的实现形态**，是本档（派生状态机唯一源）与等级系统文档的衔接处。
+
+**一句话**：按玩家情欲专精等级 `lustLevel` 限制派生指令的**复杂度形态**；等级不足时**不拒绝、不置灰**，而是**降级产出**——`deriveActionState`/`derivePostureState` 在派生内部按等级把超越档位的形态生产为「当前等级可执行的较简形态」（保留体位+末段动作）。
+
+#### 2.6.1 等级信号与来源（接口即真源）
+- `CommandSystem` 保持**无角色引用**，`level` 作为入参透传：`getCurrentCommand(..., level=1)` / `canDerive(..., level=1)` → `deriveCandidate(..., level)` → 分派到 `derivePostureState(..., level)` / `deriveActionState(..., level)`。
+- 门面 `TameDataManager` 同形透传（默认 1）；页层由 `GameMain.playerLevel()` 读取「指令发出者（玩家）」的 `lustLevel`（session/player 缺失时兜底 1）。
+- **默认 1 = 最低档**：未取到等级时按 Lv1 降级，最保守不会跑出超等级形态。
+
+#### 2.6.2 等级 → 复杂度档（判定规律，不需枚举指令名）
+| 等级 | `segments.length` 上限 | 允许延伸段（`end != ''`） | 允许体位转换（posture 含「到」） | 语义 |
+|---|---|---|---|---|
+| **Lv1** | ≤ 1 | ❌（单目标） | ❌（仅体位确立） | 单动作·单目标 |
+| **Lv2** | ≤ 1 | ✅（`X到Y`） | ✅（`A到B`） | 单动作·可延伸 |
+| **Lv3** | ≤ 2 | ✅ | ✅ | 双动作并存（亲吻并爱抚） |
+
+> `candidateLegal`（§2.4 硬约束）**零改动**；等级只影响派生产出形态，不动静态合法性。
+
+#### 2.6.3 三档降级规则（实现于派生分支内）
+1. **① 延伸降级（需 Lv2）—— Lv1 去延伸**：同动作 `canReach(stay,new)` 时，Lv2+ 产 `亲吻[停留点]到[新目标]`；**Lv1 改产单段 `亲吻[新目标]`**（丢弃前缀，只保留新落点）。不可达分支本就重置为单段新动作，无需改。
+2. **② 体位转换降级（需 Lv2）—— Lv1 直接确立新体位**：`derivePostureState` 改动体位且 `from != newPosture` 时，Lv2+ 产 `from到newPosture`；**Lv1 产 `newPosture`**（无「到」转换事件）。
+3. **③ 双段降级（需 Lv3）—— Lv<3 保留「体位+末段」**：异动作分支（追加/顶掉段）原本产出 2 段；**Lv<3 改产单段 `[新动作]`**（丢弃旧段，保留体位）。例：`亲吻X`+爱抚Y → `爱抚Y`；`体位+亲吻X`+爱抚Y → `体位+爱抚Y`。**防御守卫**：若现状态已有 2 段而玩家 < Lv3（历史/加载/局内降级），强制降为「体位+新动作」单段。
+
+#### 2.6.4 与 UI 置灰的关系（§2.5 更新）
+- **不再因等级置灰**：等级受限目标经降级派生 `deriveCandidate` 仍非 null → `enabledMap[part]=true` → 可点。
+- §2.5 置灰仅剩：**冷却拦截**（射精冷却期禁体位）+ **基础非法**（目标不在词集 / 不可达 / 部位唯一冲突，`deriveActionState` 返回 null）。
+- `canDerive`（预判）与 `getCurrentCommand`（真执行）走**同一 `deriveCandidate(..., level)`**，对同一目标产**同一**降级形态，同源无双逻辑。
+
+#### 2.6.5 等级升级来源（计数/升级，见 `LUST_LEVEL_SYSTEM.md` §4）
+`lustLevel` 全局独立属性，由 `CharacterManager.upgradeLustLevelOn`/`recordDateSession`（进局计数 + `LUST_MASTERY_UPGRADE_ROUNDS=[100,500]` 阈值）驱动；升级后 `GameMain.playerLevel()` 立即读到新等级，下一指令降级档随之放行。数值侧**不直接改公式**，仅该指令 `lustBaseValue` 按 `LUST_BASE_BY_LEVEL` 变化。
+
 ---
 
 ## 3. 数值基础数据（`resources/rawfile/lust_stats.json`）
@@ -145,7 +180,8 @@
 |---|---|---|
 | `EJAC_COOL_DURATION` | 5 | 射精后禁体位指令条数 |
 | `DEFAULT_LUST_BASE_VALUE` | 10 | 情欲基础值（无 profile 兜底） |
-| `LUST_BASE_BY_LEVEL` | {1:10, 2:15, 3:20} | 情欲专精占位（占位系统） |
+| `LUST_BASE_BY_LEVEL` | {1:10, 2:15, 3:20} | 情欲专精基础值按等级取（占位，见 §9） |
+| `LUST_MASTERY_UPGRADE_ROUNDS` | [100, 500] | 升级进局阈值（升 Lv2=100 / Lv3=500，占位口径，见 §2.6） |
 | `DEFAULT_PLEASURE_BAR_CAP` | 100 | 欢愉条上限 |
 | `DEFAULT_ENERGY_CAP` | 10 | 精力上限 |
 | `DEFAULT_STAMINA_CAP` | 300 | 体力上限 |
@@ -289,7 +325,7 @@ multiTerm = 1 + lustMultiplier                              # 倍率乘区（性
 | 占位数值 | 所属占位系统 | 现状 |
 |---|---|---|
 | `DEFAULT_BODY_SENSITIVITY = 0.05` | 人物/词条系统 | 20 部位同值占位，待部位敏感度定制 |
-| `LUST_BASE_BY_LEVEL = {1:10, 2:15, 3:20}` | 情欲专精系统 | `upgradeLustLevel` 存在但**无触发点** |
+| `LUST_BASE_BY_LEVEL = {1:10, 2:15, 3:20}` | 情欲专精系统 | 按等级取基础值占位；升级触发已接入（进局计数 `recordDateSession`，见 [§2.6](#26-情欲专精等级对指令派生的约束v2-降级派生-已落地) 与 `LUST_LEVEL_SYSTEM.md`） |
 | `DEFAULT_ENERGY_CAP / STAMINA_CAP` | 精力/体力系统 | 仅上限/扣减，无回复/消耗闭环 |
 | `lustBaseValue`（情欲专精属性） | 情欲专精系统 | 全局独立，**不在词条影响范围** |
 
@@ -315,6 +351,7 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 - 本文档是**数值系统唯一理解源**；改数值公式/调参/新增词条前先读此文档。
 - 有新增决策（如新公式、新乘区、部位敏感度接入）在此追加，避免重复理解。
 - 指令**合法性校验 + UI 置灰**的完整链路见 §2.5（引擎侧校验 §2.2~§2.4，UI 实现层 §2.5）；改 `CommandPanel`/`canDerive` 相关逻辑前先读此节。
+- 指令派生的**情欲专精等级约束（降级派生）**见 §2.6（设计推导见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)）；改 `deriveActionState`/`derivePostureState`/`getCurrentCommand`/`canDerive` 增删等级分支前先读此节。
 - 占位系统落地时，同步在 §9 勾除并从 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) 占位清单登记移除。
 - 状态标记随实现推进勾除。
 
@@ -332,6 +369,7 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 ## 14. 相关文档
 
 - 项目总览（入口/导航）：[`../README.md`](../README.md)
+- 情欲专精等级解锁/降级指令（设计）：[`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)（本档 §2.6 为其派生层实现）
 - 文本系统（指令文本组合）：[`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)（§2.4.1 体位转换态落点规约在本档 §2.4.1，见上）
 - 文本库结构化 Schema（方案二，当前实现）：[`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
 - 文本库适配层（方案一，历史归档）：[`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)
