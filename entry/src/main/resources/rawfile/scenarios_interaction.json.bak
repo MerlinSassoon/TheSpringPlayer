@@ -1,0 +1,7257 @@
+{
+  "亲吻发丝到额头": {
+    "start": {
+      "action": "你低头轻吻{target}的发丝, 唇瓣缓缓下移",
+      "body": "{target}的额头微微抬起",
+      "result": "{target}的发梢扫过你的脸"
+    }
+  },
+  "亲吻发丝到鼻梁": {
+    "start": {
+      "action": "你轻吻{target}的发丝, 沿途滑过额头至鼻尖",
+      "body": "{target}微微仰脸, 鼻尖朝上",
+      "result": "{target}鼻翼微翕"
+    }
+  },
+  "亲吻发丝到脸颊": {
+    "start": {
+      "action": "你从{target}的发丝吻下, 经过额角落至脸颊",
+      "body": "{target}的脸庞侧向你",
+      "result": "{target}皮肤微微发热"
+    }
+  },
+  "亲吻发丝到嘴唇": {
+    "start": {
+      "action": "你贴着{target}的发丝下滑, 用唇描画额头直抵双唇",
+      "body": "{target}的嘴唇微张",
+      "result": "{target}呼吸一滞"
+    }
+  },
+  "亲吻发丝到耳廓": {
+    "start": {
+      "action": "你从{target}的发丝吻向耳廓, 唇瓣轻擦过额侧",
+      "body": "{target}的头微微偏开",
+      "result": "{target}耳廓泛红"
+    }
+  },
+  "亲吻额头到发丝": {
+    "start": {
+      "action": "你轻吻{target}的额头, 唇缓缓向上移动至发丝",
+      "body": "{target}的发顶轻触你的下颌",
+      "result": "{target}发间残留你的温度"
+    }
+  },
+  "亲吻额头到鼻梁": {
+    "start": {
+      "action": "你从{target}额头吻下, 沿着鼻梁落至鼻尖",
+      "body": "{target}微微低头配合",
+      "result": "{target}鼻尖微凉"
+    }
+  },
+  "亲吻额头到脸颊": {
+    "start": {
+      "action": "你轻吻{target}额头, 唇贴着肌肤滑到脸颊",
+      "body": "{target}的脸庞贴上你的唇",
+      "result": "{target}脸颊泛起红晕"
+    }
+  },
+  "亲吻额头到嘴唇": {
+    "start": {
+      "action": "你的唇从{target}额头下滑, 经过鼻梁落至双唇",
+      "body": "{target}仰首迎向你",
+      "result": "{target}唇瓣轻颤"
+    }
+  },
+  "亲吻额头到耳廓": {
+    "start": {
+      "action": "你吻过{target}的额头, 沿着鬓角辗转至耳廓",
+      "body": "{target}侧过头露出耳廓",
+      "result": "{target}耳根发烫"
+    }
+  },
+  "亲吻鼻梁到发丝": {
+    "start": {
+      "action": "你轻吻{target}的鼻梁, 唇沿着鼻梁向上移至发丝",
+      "body": "{target}的额头贴近你的唇",
+      "result": "{target}发丝轻拂你的鼻尖"
+    }
+  },
+  "亲吻鼻梁到额头": {
+    "start": {
+      "action": "你从{target}的鼻尖吻起, 沿着鼻梁向上到额头",
+      "body": "{target}的额头微微后仰",
+      "result": "{target}眉头微舒"
+    }
+  },
+  "亲吻鼻梁到脸颊": {
+    "start": {
+      "action": "你的唇离开{target}的鼻尖, 侧移轻吻至脸颊",
+      "body": "{target}的脸颊向你靠拢",
+      "result": "{target}呼吸变轻"
+    }
+  },
+  "亲吻鼻梁到嘴唇": {
+    "start": {
+      "action": "你从{target}的鼻尖吻下, 沿着人中落至双唇",
+      "body": "{target}唇瓣微启",
+      "result": "{target}气息交织"
+    }
+  },
+  "亲吻鼻梁到耳廓": {
+    "start": {
+      "action": "你吻过{target}的鼻尖, 贴着鼻翼滑向耳廓",
+      "body": "{target}的脸颊半侧",
+      "result": "{target}皮肤渐暖"
+    }
+  },
+  "亲吻脸颊到发丝": {
+    "start": {
+      "action": "你轻吻{target}的脸颊, 沿着颧骨向上至发丝",
+      "body": "{target}的头微微低下",
+      "result": "{target}发梢拂过你的唇"
+    }
+  },
+  "亲吻脸颊到额头": {
+    "start": {
+      "action": "你的唇从{target}脸颊上移, 贴着皮肤滑至额头",
+      "body": "{target}的额头轻抬",
+      "result": "{target}眼中闪过一丝柔和"
+    }
+  },
+  "亲吻脸颊到鼻梁": {
+    "start": {
+      "action": "你从{target}的脸颊吻起, 经过颧骨落至鼻尖",
+      "body": "{target}的鼻尖轻轻擦过你的唇",
+      "result": "{target}鼻翼微动"
+    }
+  },
+  "亲吻脸颊到嘴唇": {
+    "start": {
+      "action": "你的唇从{target}脸颊滑落, 直接游移到双唇",
+      "body": "{target}的嘴唇微微张开",
+      "result": "{target}唇瓣湿润"
+    }
+  },
+  "亲吻脸颊到耳廓": {
+    "start": {
+      "action": "你轻吻{target}的脸颊, 唇向后移动至耳廓",
+      "body": "{target}侧脸露出耳廓",
+      "result": "{target}耳尖泛红"
+    }
+  },
+  "亲吻脸颊到脖颈": {
+    "start": {
+      "action": "你的唇从{target}脸颊下滑, 沿着下颌线吻至脖颈",
+      "body": "{target}微微仰头暴露喉结",
+      "result": "{target}颈部脉搏加快"
+    }
+  },
+  "亲吻嘴唇到额头": {
+    "start": {
+      "action": "你轻吻{target}的嘴唇, 然后沿着鼻梁上移至额头",
+      "body": "{target}的头向后微仰",
+      "result": "{target}呼吸加深"
+    }
+  },
+  "亲吻嘴唇到鼻梁": {
+    "start": {
+      "action": "你的唇从{target}唇瓣上移, 沿着人中滑至鼻尖",
+      "body": "{target}的鼻尖顶着你的唇",
+      "result": "{target}鼻息轻促"
+    }
+  },
+  "亲吻嘴唇到脸颊": {
+    "start": {
+      "action": "你离开{target}的嘴唇, 贴着皮肤侧移至脸颊",
+      "body": "{target}的脸颊贴向你的唇",
+      "result": "{target}嘴角微翘"
+    }
+  },
+  "亲吻嘴唇到耳廓": {
+    "start": {
+      "action": "你的唇从{target}嘴角滑开, 沿着下颌线吻至耳廓",
+      "body": "{target}偏头露出耳廓",
+      "result": "{target}耳朵发烫"
+    }
+  },
+  "亲吻嘴唇到脖颈": {
+    "start": {
+      "action": "你轻吻{target}的嘴唇, 随即低头沿下颌吻至脖颈",
+      "body": "{target}仰颈暴露喉结",
+      "result": "{target}颈侧肌肉轻颤"
+    }
+  },
+  "亲吻耳廓到额头": {
+    "start": {
+      "action": "你从{target}的耳廓吻起, 沿着颧骨和太阳穴上移至额头",
+      "body": "{target}的额头轻贴你的鼻尖",
+      "result": "{target}呼吸放缓"
+    }
+  },
+  "亲吻耳廓到鼻梁": {
+    "start": {
+      "action": "你的唇离开{target}的耳廓, 经过脸颊滑至鼻尖",
+      "body": "{target}的鼻尖靠向你的唇",
+      "result": "{target}鼻翼微张"
+    }
+  },
+  "亲吻耳廓到脸颊": {
+    "start": {
+      "action": "你轻吻{target}的耳廓, 唇向前移至脸颊",
+      "body": "{target}的脸颊承接你的温暖",
+      "result": "{target}皮肤升温"
+    }
+  },
+  "亲吻耳廓到嘴唇": {
+    "start": {
+      "action": "你的唇从{target}耳廓滑落, 沿下颌线移至双唇",
+      "body": "{target}的唇瓣微微开启",
+      "result": "{target}气息交融"
+    }
+  },
+  "亲吻耳廓到脖颈": {
+    "start": {
+      "action": "你从{target}的耳廓吻下, 唇贴着颈侧滑至脖颈",
+      "body": "{target}脖子微仰",
+      "result": "{target}颈动脉轻跳"
+    }
+  },
+  "亲吻脖颈到脸颊": {
+    "start": {
+      "action": "你的唇从{target}脖颈上移, 沿着下颌线吻至脸颊",
+      "body": "{target}的脸颊轻蹭你的唇",
+      "result": "{target}脸颊微烫"
+    }
+  },
+  "亲吻脖颈到嘴唇": {
+    "start": {
+      "action": "你从{target}脖颈吻起, 经过下颌落在双唇",
+      "body": "{target}的唇瓣贴住你的唇",
+      "result": "{target}呼吸急促"
+    }
+  },
+  "亲吻脖颈到耳廓": {
+    "start": {
+      "action": "你轻吻{target}的脖颈, 沿着颈侧上移至耳廓",
+      "body": "{target}侧头露出耳廓",
+      "result": "{target}耳垂发红"
+    }
+  },
+  "亲吻脖颈到手臂": {
+    "start": {
+      "action": "你的唇从{target}脖颈滑下, 顺着肩膀吻至手臂",
+      "body": "{target}的手臂自然垂放",
+      "result": "{target}皮肤起细栗"
+    }
+  },
+  "亲吻脖颈到胸肌": {
+    "start": {
+      "action": "你从{target}脖颈吻下, 沿着锁骨滑至胸肌",
+      "body": "{target}胸膛微微挺起",
+      "result": "{target}乳头轻突"
+    }
+  },
+  "亲吻脖颈到乳粒": {
+    "start": {
+      "action": "你的唇离开{target}脖颈, 沿着胸肌下移至乳粒",
+      "body": "{target}胸前皮肤绷紧",
+      "result": "{target}乳粒硬起"
+    }
+  },
+  "亲吻脖颈到腹肌": {
+    "start": {
+      "action": "你从{target}脖颈一路吻下, 经过胸腹直抵腹肌",
+      "body": "{target}腹部收紧",
+      "result": "{target}腹肌线条分明"
+    }
+  },
+  "亲吻脖颈到背脊": {
+    "start": {
+      "action": "你吻过{target}脖颈, 唇贴着肩胛骨滑至背脊",
+      "body": "{target}背部微弓",
+      "result": "{target}脊椎轻颤"
+    }
+  },
+  "亲吻手臂到脖颈": {
+    "start": {
+      "action": "你的唇从{target}手臂吻起, 沿肩膀内侧上行至脖颈",
+      "body": "{target}的脖子微侧",
+      "result": "{target}颈侧皮肤温热"
+    }
+  },
+  "亲吻手臂到手指": {
+    "start": {
+      "action": "你轻吻{target}手臂, 唇沿着小臂内侧滑至手指",
+      "body": "{target}手指微张",
+      "result": "{target}指节轻颤"
+    }
+  },
+  "亲吻手臂到胸肌": {
+    "start": {
+      "action": "你的唇从{target}手臂内侧游移, 经腋下移至胸肌",
+      "body": "{target}手臂放松垂下",
+      "result": "{target}胸肌起伏加快"
+    }
+  },
+  "亲吻手臂到乳粒": {
+    "start": {
+      "action": "你吻过{target}手臂, 沿着胸肌侧面移至乳粒",
+      "body": "{target}胸膛微挺",
+      "result": "{target}乳尖硬挺"
+    }
+  },
+  "亲吻手臂到腹肌": {
+    "start": {
+      "action": "你的唇从{target}手臂内侧滑落, 沿着体侧移至腹肌",
+      "body": "{target}腹部随呼吸起伏",
+      "result": "{target}腹肌绷紧"
+    }
+  },
+  "亲吻手臂到背脊": {
+    "start": {
+      "action": "你从{target}手臂吻起, 唇绕过肩膀落至背脊",
+      "body": "{target}背部肌肉微缩",
+      "result": "{target}脊沟泛红"
+    }
+  },
+  "亲吻手指到手臂": {
+    "start": {
+      "action": "你轻吻{target}的指尖, 沿着手背/掌心向上吻至手臂",
+      "body": "{target}的手腕微微放松",
+      "result": "{target}手臂皮肤微痒"
+    }
+  },
+  "亲吻胸肌到脖颈": {
+    "start": {
+      "action": "你低头从{target}的胸肌向上亲吻至脖颈",
+      "body": "嘴唇贴着滚烫的皮肤滑动",
+      "result": "{target}仰头露出喉结"
+    }
+  },
+  "亲吻胸肌到手臂": {
+    "start": {
+      "action": "你侧头从{target}的胸肌吻向手臂内侧",
+      "body": "唇瓣沿着腋下线条缓缓移动",
+      "result": "{target}手臂微微绷紧"
+    }
+  },
+  "亲吻胸肌到乳粒": {
+    "start": {
+      "action": "你从{target}的胸肌滑吻至乳粒",
+      "body": "舌尖扫过凸起的肌肉边缘",
+      "result": "{target}乳尖悄然挺立"
+    }
+  },
+  "亲吻胸肌到腹肌": {
+    "start": {
+      "action": "你贴着{target}的胸肌向下吻到腹肌",
+      "body": "嘴唇沿中线缓缓下滑",
+      "result": "{target}腹部肌肉微微收缩"
+    }
+  },
+  "亲吻胸肌到背脊": {
+    "start": {
+      "action": "你绕到{target}身后从胸肌吻向背脊",
+      "body": "唇瓣绕过肩胛骨边缘",
+      "result": "{target}脊背绷直"
+    }
+  },
+  "亲吻胸肌到鸡巴": {
+    "start": {
+      "action": "你从{target}的胸肌一路吻下直到鸡巴",
+      "body": "鼻尖蹭过腹股沟的凹陷",
+      "result": "{target}肉棒微微跳动"
+    }
+  },
+  "亲吻胸肌到卵蛋": {
+    "start": {
+      "action": "你沿着{target}的胸肌向下吻到卵蛋",
+      "body": "嘴唇滑过小腹的绒毛",
+      "result": "{target}囊袋轻轻收缩"
+    }
+  },
+  "亲吻胸肌到大腿根": {
+    "start": {
+      "action": "你从{target}的胸肌吻到大腿根部",
+      "body": "唇瓣掠过腰侧的曲线",
+      "result": "{target}大腿微微岔开"
+    }
+  },
+  "亲吻乳粒到脖颈": {
+    "start": {
+      "action": "你从{target}的乳粒向上吻到脖颈",
+      "body": "舌尖沿着锁骨沟痕滑行",
+      "result": "{target}喉结滚动"
+    }
+  },
+  "亲吻乳粒到手臂": {
+    "start": {
+      "action": "你从{target}的乳粒侧吻到手臂",
+      "body": "嘴贴着腋下汗湿的皮肤",
+      "result": "{target}臂肌绷紧"
+    }
+  },
+  "亲吻乳粒到胸肌": {
+    "start": {
+      "action": "你从{target}的乳粒向外吻到胸肌",
+      "body": "嘴唇划过乳晕的突起",
+      "result": "{target}胸肌微微战栗"
+    }
+  },
+  "亲吻乳粒到腹肌": {
+    "start": {
+      "action": "你从{target}的乳粒向下吻到腹肌",
+      "body": "舌尖沿腹中线缓缓下行",
+      "result": "{target}腹部起伏加剧"
+    }
+  },
+  "亲吻乳粒到鸡巴": {
+    "start": {
+      "action": "你从{target}的乳粒一路吻到鸡巴",
+      "body": "嘴唇穿过肚脐的凹陷",
+      "result": "{target}肉棒昂首挺立"
+    }
+  },
+  "亲吻乳粒到卵蛋": {
+    "start": {
+      "action": "你从{target}的乳粒吻向卵蛋",
+      "body": "唇瓣滑过阴毛的边缘",
+      "result": "{target}囊袋微微抖动"
+    }
+  },
+  "亲吻乳粒到大腿根": {
+    "start": {
+      "action": "你从{target}的乳粒吻到大腿根部",
+      "body": "舌尖掠过腰侧的敏感带",
+      "result": "{target}大腿内侧收紧"
+    }
+  },
+  "亲吻腹肌到脖颈": {
+    "start": {
+      "action": "你从{target}的腹肌向上吻到脖颈",
+      "body": "嘴唇沿胸骨线缓缓攀升",
+      "result": "{target}呼吸略显急促"
+    }
+  },
+  "亲吻腹肌到手臂": {
+    "start": {
+      "action": "你从{target}的腹肌侧吻到手臂",
+      "body": "舌面扫过腰侧的弧度",
+      "result": "{target}手臂肌肉隆起"
+    }
+  },
+  "亲吻腹肌到胸肌": {
+    "start": {
+      "action": "你从{target}的腹肌向上吻到胸肌",
+      "body": "唇瓣贴着腹直肌的沟壑",
+      "result": "{target}胸肌微微鼓胀"
+    }
+  },
+  "亲吻腹肌到乳粒": {
+    "start": {
+      "action": "你从{target}的腹肌吻到乳粒",
+      "body": "舌尖绕过胸肌下缘",
+      "result": "{target}乳尖挺立"
+    }
+  },
+  "亲吻腹肌到背脊": {
+    "start": {
+      "action": "你绕到{target}身后从腹肌吻向背脊",
+      "body": "嘴唇滑过腰侧肌肉",
+      "result": "{target}脊梁挺直"
+    }
+  },
+  "亲吻腹肌到鸡巴": {
+    "start": {
+      "action": "你从{target}的腹肌向下吻到鸡巴",
+      "body": "唇瓣掠过腹毛的边缘",
+      "result": "{target}阴茎勃起"
+    }
+  },
+  "亲吻腹肌到卵蛋": {
+    "start": {
+      "action": "你沿着{target}的腹肌吻到卵蛋",
+      "body": "鼻尖埋进阴毛丛中",
+      "result": "{target}睾丸微动"
+    }
+  },
+  "亲吻腹肌到大腿根": {
+    "start": {
+      "action": "你从{target}的腹肌吻向大腿根部",
+      "body": "嘴唇滑过腹股沟的凹陷",
+      "result": "{target}大腿轻轻分开"
+    }
+  },
+  "亲吻背脊到脖颈": {
+    "start": {
+      "action": "你从{target}的背脊向上吻到脖颈",
+      "body": "唇瓣沿着脊柱沟攀升",
+      "result": "{target}后颈汗毛竖起"
+    }
+  },
+  "亲吻背脊到手臂": {
+    "start": {
+      "action": "你从{target}的背脊侧吻到手臂",
+      "body": "嘴唇滑过肩胛骨外侧",
+      "result": "{target}手臂微微后摆"
+    }
+  },
+  "亲吻背脊到胸肌": {
+    "start": {
+      "action": "你绕到{target}身前从背脊吻到胸肌",
+      "body": "舌尖划过腋下的弧度",
+      "result": "{target}胸膛起伏"
+    }
+  },
+  "亲吻背脊到腹肌": {
+    "start": {
+      "action": "你从{target}的背脊向下吻到腹肌",
+      "body": "唇瓣绕过腰侧的曲线",
+      "result": "{target}腹部收紧"
+    }
+  },
+  "亲吻鸡巴到胸肌": {
+    "start": {
+      "action": "你从{target}的鸡巴向上吻到胸肌",
+      "body": "嘴唇沿腹中线攀升",
+      "result": "{target}胸肌微颤"
+    }
+  },
+  "亲吻鸡巴到乳粒": {
+    "start": {
+      "action": "你从{target}的鸡巴吻向乳粒",
+      "body": "舌尖滑过胸肌下缘",
+      "result": "{target}乳头挺立"
+    }
+  },
+  "亲吻鸡巴到腹肌": {
+    "start": {
+      "action": "你从{target}的鸡巴吻到腹肌",
+      "body": "唇瓣贴着龟头滑到肚脐",
+      "result": "{target}腹部绷紧"
+    }
+  },
+  "亲吻鸡巴到卵蛋": {
+    "start": {
+      "action": "你从{target}的鸡巴吻到卵蛋",
+      "body": "嘴唇沿着茎身下滑",
+      "result": "{target}囊袋轻晃"
+    }
+  },
+  "亲吻鸡巴到大腿根": {
+    "start": {
+      "action": "你从{target}的鸡巴吻向大腿根",
+      "body": "唇瓣掠过会阴的皮肤",
+      "result": "{target}大腿内侧收缩"
+    }
+  },
+  "亲吻卵蛋到胸肌": {
+    "start": {
+      "action": "你从{target}的卵蛋向上吻到胸肌",
+      "body": "嘴唇沿腹中线攀升",
+      "result": "{target}胸膛起伏"
+    }
+  },
+  "亲吻卵蛋到乳粒": {
+    "start": {
+      "action": "你从{target}的卵蛋吻到乳粒",
+      "body": "舌尖滑过肚脐凹陷",
+      "result": "{target}乳头变硬"
+    }
+  },
+  "亲吻卵蛋到腹肌": {
+    "start": {
+      "action": "你从{target}的卵蛋吻到腹肌",
+      "body": "唇瓣绕过阴毛边缘",
+      "result": "{target}腹部微颤"
+    }
+  },
+  "亲吻卵蛋到鸡巴": {
+    "start": {
+      "action": "你从{target}的卵蛋吻到鸡巴",
+      "body": "嘴唇沿着囊袋上滑",
+      "result": "{target}肉棒跳动"
+    }
+  },
+  "亲吻卵蛋到大腿根": {
+    "start": {
+      "action": "你从{target}的卵蛋吻向大腿根",
+      "body": "唇瓣滑过会阴皱褶",
+      "result": "{target}大腿轻轻分开"
+    }
+  },
+  "亲吻大腿根到腹肌": {
+    "start": {
+      "action": "你从{target}的大腿根向上吻到腹肌",
+      "body": "嘴唇沿腹股沟上行",
+      "result": "{target}腹部收紧"
+    }
+  },
+  "亲吻大腿根到鸡巴": {
+    "start": {
+      "action": "你从{target}的大腿根吻到鸡巴",
+      "body": "唇瓣掠过阴囊侧面",
+      "result": "{target}阴茎翘起"
+    }
+  },
+  "亲吻大腿根到卵蛋": {
+    "start": {
+      "action": "你从{target}的大腿根吻向卵蛋",
+      "body": "嘴唇滑过会阴皮肤",
+      "result": "{target}睾丸微缩"
+    }
+  },
+  "亲吻大腿根到小腿": {
+    "start": {
+      "action": "你从{target}的大腿根向下吻到小腿",
+      "body": "唇瓣沿着大腿内侧滑落",
+      "result": "{target}腿肌绷紧"
+    }
+  },
+  "亲吻小腿到大腿根": {
+    "start": {
+      "action": "你从{target}的小腿向上吻到大腿根",
+      "body": "嘴唇沿膝盖内侧攀升",
+      "result": "{target}大腿分开"
+    }
+  },
+  "亲吻小腿到脚踝": {
+    "start": {
+      "action": "你从{target}的小腿吻到脚踝",
+      "body": "唇瓣滑过胫骨侧面",
+      "result": "{target}脚踝微转"
+    }
+  },
+  "亲吻小腿到脚掌": {
+    "start": {
+      "action": "你从{target}的小腿吻到脚掌",
+      "body": "嘴唇掠过脚跟凸起",
+      "result": "{target}脚尖蜷曲"
+    }
+  },
+  "亲吻小腿到脚趾": {
+    "start": {
+      "action": "你从{target}的小腿吻到脚趾",
+      "body": "唇瓣沿脚背缓缓滑落",
+      "result": "{target}脚趾张开"
+    }
+  },
+  "亲吻脚踝到小腿": {
+    "start": {
+      "action": "你从{target}的脚踝向上吻到小腿",
+      "body": "嘴唇沿小腿肚攀升",
+      "result": "{target}小腿肌肉微颤"
+    }
+  },
+  "亲吻脚踝到脚掌": {
+    "start": {
+      "action": "你从{target}的脚踝吻到脚掌",
+      "body": "唇瓣滑过脚弓弧度",
+      "result": "{target}脚心发痒"
+    }
+  },
+  "亲吻脚踝到脚趾": {
+    "start": {
+      "action": "你从{target}的脚踝吻到脚趾",
+      "body": "嘴唇沿脚背缓缓滑行",
+      "result": "{target}趾缝轻动"
+    }
+  },
+  "亲吻脚掌到小腿": {
+    "start": {
+      "action": "你从{target}的脚掌向上吻到小腿",
+      "body": "唇瓣绕过脚跟凸起",
+      "result": "{target}小腿绷直"
+    }
+  },
+  "亲吻脚掌到脚踝": {
+    "start": {
+      "action": "你从{target}的脚掌吻到脚踝",
+      "body": "嘴唇滑过脚弓边缘",
+      "result": "{target}脚踝微微转动"
+    }
+  },
+  "亲吻脚掌到脚趾": {
+    "start": {
+      "action": "你从{target}的脚掌吻到脚趾",
+      "body": "唇瓣沿趾缝逐个掠过",
+      "result": "{target}脚趾蜷缩"
+    }
+  },
+  "亲吻脚趾到小腿": {
+    "start": {
+      "action": "你从{target}的脚趾向上吻到小腿",
+      "body": "嘴唇沿脚背攀升至脚踝",
+      "result": "{target}小腿轻轻抬起"
+    }
+  },
+  "亲吻脚趾到脚踝": {
+    "start": {
+      "action": "你从{target}的脚趾吻到脚踝",
+      "body": "唇瓣滑过脚弓曲线",
+      "result": "{target}脚趾微张"
+    }
+  },
+  "亲吻脚趾到脚掌": {
+    "start": {
+      "action": "你从{target}的脚趾吻到脚掌",
+      "body": "嘴唇沿趾缝逐个舔舐",
+      "result": "{target}脚心轻颤"
+    }
+  },
+  "亲吻发丝": {
+    "start": {
+      "action": "你俯身亲吻{target}的发丝",
+      "body": "鼻尖蹭过微湿的发梢",
+      "result": "{target}头皮微微发麻"
+    }
+  },
+  "亲吻额头": {
+    "start": {
+      "action": "你轻吻{target}的额头",
+      "body": "嘴唇贴住温热的皮肤",
+      "result": "{target}睫毛轻颤"
+    }
+  },
+  "亲吻鼻梁": {
+    "start": {
+      "action": "你啄吻{target}的鼻尖",
+      "body": "呼吸交缠在方寸之间",
+      "result": "{target}鼻翼微微翕动"
+    }
+  },
+  "亲吻脸颊": {
+    "start": {
+      "action": "你亲吻{target}的脸颊",
+      "body": "嘴唇陷进柔软的肌肤",
+      "result": "{target}耳根泛红"
+    }
+  },
+  "亲吻嘴唇": {
+    "start": {
+      "action": "你含住{target}的嘴唇",
+      "body": "双唇紧密贴合",
+      "result": "{target}呼吸一滞"
+    }
+  },
+  "亲吻耳廓": {
+    "start": {
+      "action": "你舔吻{target}的耳廓",
+      "body": "舌尖勾勒耳骨轮廓",
+      "result": "{target}缩起脖子"
+    }
+  },
+  "亲吻脖颈": {
+    "start": {
+      "action": "你吮吻{target}的脖颈",
+      "body": "嘴唇贴着跳动的脉搏",
+      "result": "{target}喉结滚动"
+    }
+  },
+  "亲吻手臂": {
+    "start": {
+      "action": "你亲吻{target}的手臂",
+      "body": "嘴唇沿着肌肉线条游走",
+      "result": "{target}手臂绷紧"
+    }
+  },
+  "亲吻手指": {
+    "start": {
+      "action": "你含住{target}的手指",
+      "body": "舌尖缠绕指节",
+      "result": "{target}指尖蜷缩"
+    }
+  },
+  "亲吻胸肌": {
+    "start": {
+      "action": "你舔吻{target}的胸肌",
+      "body": "嘴唇贴着起伏的肌肉",
+      "result": "{target}胸膛起伏加剧"
+    }
+  },
+  "亲吻乳粒": {
+    "start": {
+      "action": "你含住{target}的乳粒",
+      "body": "舌尖拨弄挺立的凸起",
+      "result": "{target}腰腹绷紧"
+    }
+  },
+  "亲吻腹肌": {
+    "start": {
+      "action": "你亲吻{target}的腹肌",
+      "body": "嘴唇贴着块状肌肉的沟壑",
+      "result": "{target}腹肌痉挛般收缩"
+    }
+  },
+  "亲吻背脊": {
+    "start": {
+      "action": "你亲吻{target}的背脊",
+      "body": "嘴唇沿着脊柱凹陷下滑",
+      "result": "{target}弓起背部"
+    }
+  },
+  "亲吻鸡巴": {
+    "start": {
+      "action": "你亲吻{target}的鸡巴",
+      "body": "嘴唇贴住滚烫的茎身",
+      "result": "{target}肉棒跳动"
+    }
+  },
+  "亲吻卵蛋": {
+    "start": {
+      "action": "你含住{target}的卵蛋",
+      "body": "嘴唇包裹住沉甸甸的囊袋",
+      "result": "{target}大腿内侧颤抖"
+    }
+  },
+  "亲吻大腿根": {
+    "start": {
+      "action": "你啃吻{target}的大腿根",
+      "body": "嘴唇贴着敏感的嫩肉",
+      "result": "{target}双腿微微张开"
+    }
+  },
+  "亲吻小腿": {
+    "start": {
+      "action": "你亲吻{target}的小腿",
+      "body": "嘴唇沿着胫骨线条下滑",
+      "result": "{target}脚踝绷直"
+    }
+  },
+  "亲吻脚踝": {
+    "start": {
+      "action": "你吻上{target}的脚踝",
+      "body": "嘴唇贴住突出的骨节",
+      "result": "{target}脚趾蜷起"
+    }
+  },
+  "亲吻脚掌": {
+    "start": {
+      "action": "你亲吻{target}的脚掌",
+      "body": "嘴唇贴着弓起的足弓",
+      "result": "{target}脚背绷紧"
+    }
+  },
+  "亲吻脚趾": {
+    "start": {
+      "action": "你含住{target}的脚趾",
+      "body": "舌尖扫过趾缝",
+      "result": "{target}脚趾痉挛般蜷缩"
+    }
+  },
+  "爱抚发丝": {
+    "start": {
+      "action": "你抚摸{target}的发丝",
+      "body": "手指穿过柔顺的发间",
+      "result": "{target}微微仰头"
+    }
+  },
+  "爱抚额头": {
+    "start": {
+      "action": "你轻抚{target}的额头",
+      "body": "指腹滑过光洁的皮肤",
+      "result": "{target}眉头舒展"
+    }
+  },
+  "爱抚鼻梁": {
+    "start": {
+      "action": "你用指腹摩挲{target}的鼻梁",
+      "body": "手指沿着鼻骨下滑",
+      "result": "{target}呼吸变浅"
+    }
+  },
+  "爱抚脸颊": {
+    "start": {
+      "action": "你抚摸{target}的脸颊",
+      "body": "掌心贴住温热的脸侧",
+      "result": "{target}偏头蹭你的手"
+    }
+  },
+  "爱抚嘴唇": {
+    "start": {
+      "action": "你用拇指摩挲{target}的嘴唇",
+      "body": "指腹按压柔软的唇瓣",
+      "result": "{target}微微张开嘴"
+    }
+  },
+  "爱抚耳廓": {
+    "start": {
+      "action": "你揉捏{target}的耳廓",
+      "body": "手指捻动耳垂",
+      "result": "{target}缩起脖子"
+    }
+  },
+  "爱抚脖颈": {
+    "start": {
+      "action": "你抚摸{target}的脖颈",
+      "body": "手指沿着颈侧滑下",
+      "result": "{target}喉结上下滚动"
+    }
+  },
+  "爱抚手臂": {
+    "start": {
+      "action": "你抚摸{target}的手臂",
+      "body": "手指沿着肌肉线条滑动",
+      "result": "{target}手臂肌肉微微绷紧"
+    }
+  },
+  "爱抚手指": {
+    "start": {
+      "action": "你握住{target}的手指",
+      "body": "指腹摩挲指节",
+      "result": "{target}指尖微微蜷缩"
+    }
+  },
+  "爱抚胸肌": {
+    "start": {
+      "action": "你揉按{target}的胸肌",
+      "body": "手掌覆住起伏的胸膛",
+      "result": "{target}呼吸加重"
+    }
+  },
+  "爱抚乳粒": {
+    "start": {
+      "action": "你拨弄{target}的乳粒",
+      "body": "指尖捻动挺立的凸起",
+      "result": "{target}腰腹绷紧"
+    }
+  },
+  "爱抚腹肌": {
+    "start": {
+      "action": "你抚摸{target}的腹肌",
+      "body": "手指沿着块状沟壑滑动",
+      "result": "{target}腹肌痉挛般收缩"
+    }
+  },
+  "爱抚背脊": {
+    "start": {
+      "action": "你抚摸{target}的背脊",
+      "body": "手掌沿着脊柱下滑",
+      "result": "{target}弓起背部"
+    }
+  },
+  "爱抚鸡巴": {
+    "start": {
+      "action": "你握住{target}的鸡巴",
+      "body": "指腹包裹住滚烫的茎身",
+      "result": "{target}肉棒跳动"
+    }
+  },
+  "爱抚卵蛋": {
+    "start": {
+      "action": "你托住{target}的卵蛋",
+      "body": "掌心包裹沉甸甸的囊袋",
+      "result": "{target}大腿内侧颤抖"
+    }
+  },
+  "爱抚大腿根": {
+    "start": {
+      "action": "你抚摸{target}的大腿根",
+      "body": "手指沿着敏感的内侧滑动",
+      "result": "{target}双腿微微张开"
+    }
+  },
+  "爱抚小腿": {
+    "start": {
+      "action": "你抚摸{target}的小腿",
+      "body": "手指沿着胫骨线条下滑",
+      "result": "{target}脚踝绷直"
+    }
+  },
+  "爱抚脚踝": {
+    "start": {
+      "action": "你握著{target}的脚踝",
+      "body": "指腹摩挲突出的骨节",
+      "result": "{target}脚趾蜷起"
+    }
+  },
+  "爱抚脚掌": {
+    "start": {
+      "action": "你抚摸{target}的脚掌",
+      "body": "手指划过弓起的足弓",
+      "result": "{target}脚背绷紧"
+    }
+  },
+  "爱抚脚趾": {
+    "start": {
+      "action": "你揉捏{target}的脚趾",
+      "body": "指尖拨弄趾缝",
+      "result": "{target}脚趾痉挛般蜷缩"
+    }
+  },
+  "传教士位（主动）你亲吻发丝": {
+    "start": {
+      "action": "你边缓缓挺腰抽插，边低头亲吻{target}的发丝",
+      "body": "{target}仰面躺着，双腿缠在你腰间",
+      "result": "{target}的呼吸带着洗发水的清香"
+    }
+  },
+  "传教士位（主动）你亲吻额头": {
+    "start": {
+      "action": "你边深入顶弄，边俯首亲吻{target}的额头",
+      "body": "{target}的额头沁着细密的汗珠",
+      "result": "{target}的喉间溢出一声轻叹"
+    }
+  },
+  "传教士位（主动）你亲吻鼻梁": {
+    "start": {
+      "action": "你边快速抽送，边凑近亲吻{target}的鼻尖",
+      "body": "{target}的鼻翼微微翕动",
+      "result": "{target}的眼神变得迷离"
+    }
+  },
+  "传教士位（主动）你亲吻脸颊": {
+    "start": {
+      "action": "你边用鸡巴研磨深处，边偏头亲吻{target}的脸颊",
+      "body": "{target}的脸颊泛起红晕",
+      "result": "{target}的睫毛轻轻颤动"
+    }
+  },
+  "传教士位（主动）你亲吻嘴唇": {
+    "start": {
+      "action": "你边规律地挺动腰肢，边吻上{target}的嘴唇",
+      "body": "{target}的唇瓣被你含住吮吸",
+      "result": "{target}的呻吟被堵在口腔里"
+    }
+  },
+  "传教士位（主动）你亲吻耳廓": {
+    "start": {
+      "action": "你边干着{target}，边用舌尖舔吻他的耳廓",
+      "body": "{target}侧过头，露出通红的耳朵",
+      "result": "{target}的身体像触电般颤抖"
+    }
+  },
+  "传教士位（主动）你亲吻脖颈": {
+    "start": {
+      "action": "你边在{target}体内冲刺，边把吻落在他的脖颈上",
+      "body": "{target}的喉结紧张地上下滚动",
+      "result": "{target}的皮肤上留下一串湿润的印记"
+    }
+  },
+  "传教士位（主动）你亲吻胸肌": {
+    "start": {
+      "action": "你边用力顶胯，边低头亲吻{target}的胸肌",
+      "body": "{target}的胸膛剧烈起伏",
+      "result": "{target}的肌肉在你唇下绷紧"
+    }
+  },
+  "传教士位（主动）你亲吻乳粒": {
+    "start": {
+      "action": "你边深深插入，边含住{target}的乳粒吮吸",
+      "body": "{target}的乳粒在你的舔弄下挺立",
+      "result": "{target}的腰肢忍不住上挺"
+    }
+  },
+  "侧躺插入（主动）你亲吻发丝": {
+    "start": {
+      "action": "你边从侧方抽插，边俯身亲吻{target}垂落的发丝",
+      "body": "{target}侧卧着，一条腿被你抬起搭在臂弯",
+      "result": "{target}的喘息带着慵懒"
+    }
+  },
+  "侧躺插入（主动）你亲吻脸颊": {
+    "start": {
+      "action": "你边侧身挺腰干他，边转向亲吻{target}的脸颊",
+      "body": "{target}的脸颊贴在你的颈窝",
+      "result": "{target}的呼吸变得滚烫"
+    }
+  },
+  "侧躺插入（主动）你亲吻耳廓": {
+    "start": {
+      "action": "你边从后方缓缓顶入，边轻吻{target}的耳廓",
+      "body": "{target}的耳根迅速泛红",
+      "result": "{target}的身体微微蜷缩"
+    }
+  },
+  "侧躺插入（主动）你亲吻脖颈": {
+    "start": {
+      "action": "你边在侧体位中抽送，边啄吻{target}的脖颈",
+      "body": "{target}的颈部线条绷得笔直",
+      "result": "{target}的喉间滚过一声闷哼"
+    }
+  },
+  "侧躺插入（主动）你亲吻背脊": {
+    "start": {
+      "action": "你边侧躺操干，边用嘴唇描摹{target}的脊柱沟",
+      "body": "{target}的背部弓起一个好看的弧度",
+      "result": "{target}的皮肤起了一层细小的鸡皮疙瘩"
+    }
+  },
+  "背后抱操（主动）你亲吻发丝": {
+    "start": {
+      "action": "你边从背后挺腰猛顶，边亲吻{target}凌乱的发丝",
+      "body": "{target}弓背翘臀，双手扶着墙壁",
+      "result": "{target}的发尾在你唇角划过"
+    }
+  },
+  "背后抱操（主动）你亲吻脸颊": {
+    "start": {
+      "action": "你边掐着{target}的腰狠干，边歪头亲吻他的脸颊",
+      "body": "{target}的脸庞被迫侧向你的方向",
+      "result": "{target}的呼吸随着冲撞变得急促"
+    }
+  },
+  "背后抱操（主动）你亲吻耳廓": {
+    "start": {
+      "action": "你边在背后激烈肏干，边含住{target}的耳廓舔弄",
+      "body": "{target}的耳朵红得快要滴血",
+      "result": "{target}的腰肢在他手中脱力地发颤"
+    }
+  },
+  "背后抱操（主动）你亲吻脖颈": {
+    "start": {
+      "action": "你边从后方快速抽插，边把吻落在{target}的后颈",
+      "body": "{target}的颈项低垂，露出脆弱的弧度",
+      "result": "{target}的尾椎骨处升起一阵酥麻"
+    }
+  },
+  "背后抱操（主动）你亲吻背脊": {
+    "start": {
+      "action": "你边操弄{target}，边沿着脊柱落下细密的吻",
+      "body": "{target}的脊背在你身下起伏不定",
+      "result": "{target}的背部肌肉因快感而痉挛"
+    }
+  },
+  "骑乘位（主动）你亲吻鼻梁": {
+    "start": {
+      "action": "你边躺着享受{target}的起伏，边伸手拉他下来亲吻鼻尖",
+      "body": "{target}跨坐在你身上，腰肢上下律动",
+      "result": "{target}的动作因你的亲吻而短暂停顿"
+    }
+  },
+  "骑乘位（主动）你亲吻脸颊": {
+    "start": {
+      "action": "你边由着{target}上下套弄，边抬头吻他的脸颊",
+      "body": "{target}的汗水滴落在你的胸膛上",
+      "result": "{target}的脸颊被你吻得微微发烫"
+    }
+  },
+  "骑乘位（主动）你亲吻嘴唇": {
+    "start": {
+      "action": "你边在下方挺胯迎合，边拉住{target}深吻",
+      "body": "{target}俯下身，呼吸零落在你们之间",
+      "result": "{target}的节奏在被吻中变得凌乱"
+    }
+  },
+  "骑乘位（主动）你亲吻脖颈": {
+    "start": {
+      "action": "你边由着{target}骑乘，边仰头亲吻他滚动的喉结",
+      "body": "{target}的头高高扬起，脖颈曲线优美",
+      "result": "{target}的吞咽动作变得明显"
+    }
+  },
+  "骑乘位（主动）你亲吻手臂": {
+    "start": {
+      "action": "你边扶着{target}的腰，边轻吻他撑在你胸口的手臂",
+      "body": "{target}的指尖陷入你胸肌的纹理中",
+      "result": "{target}的胳膊因用力而微微颤抖"
+    }
+  },
+  "骑乘位（主动）你亲吻胸肌": {
+    "start": {
+      "action": "你边在下方顶弄，边伸手抚摸{target}的胸膛并亲吻",
+      "body": "{target}的胸部在你的视线下起伏",
+      "result": "{target}的肌肉在你唇下绷紧又放松"
+    }
+  },
+  "骑乘位（主动）你亲吻乳粒": {
+    "start": {
+      "action": "你边配合{target}的起伏，边含住他胸前挺立的乳粒",
+      "body": "{target}的腰肢因刺激而加速下坐",
+      "result": "{target}的呻吟声变调"
+    }
+  },
+  "火车便当（主动）你亲吻鼻梁": {
+    "start": {
+      "action": "你边抬起{target}双腿插入，边低头亲吻他的鼻尖",
+      "body": "{target}背靠墙壁，双腿架在你肩头",
+      "result": "{target}的鼻尖微微蹭过你的唇"
+    }
+  },
+  "火车便当（主动）你亲吻脸颊": {
+    "start": {
+      "action": "你边抱在{target}身下猛干，边偏头亲吻他的脸颊",
+      "body": "{target}的背脊在墙上摩擦",
+      "result": "{target}的手掌抓紧了你的肩膀"
+    }
+  },
+  "火车便当（主动）你亲吻耳廓": {
+    "start": {
+      "action": "你边用火车便当的姿势操干，边含住{target}的耳廓",
+      "body": "{target}的身体悬空，重量全靠你支撑",
+      "result": "{target}的耳朵里满是你粗重的喘息"
+    }
+  },
+  "火车便当（主动）你亲吻脖颈": {
+    "start": {
+      "action": "你边抱着{target}的双腿冲刺，边吮吻他的脖颈",
+      "body": "{target}的头无力地后仰，颈部完全暴露",
+      "result": "{target}的颈上留下几处红痕"
+    }
+  },
+  "火车便当（主动）你亲吻手臂": {
+    "start": {
+      "action": "你边站稳操干，边用嘴唇碰触{target}攀附你的手臂",
+      "body": "{target}的手指深深掐进你的肩膀",
+      "result": "{target}的臂弯在你唇下收紧"
+    }
+  },
+  "火车便当（主动）你亲吻胸肌": {
+    "start": {
+      "action": "你边抱着{target}狠狠顶入，边埋头用唇舌舔弄他的胸肌",
+      "body": "{target}的胸膛紧贴你的脸",
+      "result": "{target}的腹肌因用力而沟壑分明"
+    }
+  },
+  "火车便当（主动）你亲吻乳粒": {
+    "start": {
+      "action": "你边用力插干{target}，边含住他挺立的乳头",
+      "body": "{target}的乳粒在摩擦中充血变硬",
+      "result": "{target}的腰绷成一道弧线"
+    }
+  },
+  "传教士位（主动）到传教士位（被动）": {
+    "start": {
+      "action": "你拔出肉棒翻身仰躺，让{target}跨跪上来主动插入",
+      "body": "你双腿大张，{target}悬胯对准",
+      "result": "{target}掌心按在你胸膛撑稳"
+    }
+  },
+  "传教士位（主动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你拔出肉棒侧躺，让{target}从背后进入",
+      "body": "你蜷起上侧腿，露出臀缝",
+      "result": "{target}扶着你胯骨缓缓推进"
+    }
+  },
+  "传教士位（主动）到背后抱操（被动）": {
+    "start": {
+      "action": "你拔出肉棒转身弯腰扶墙，让{target}从背后插入",
+      "body": "你臀部向后翘起，脊背弓成弧线",
+      "result": "{target}肉棒抵住你入口"
+    }
+  },
+  "传教士位（主动）到骑乘位（被动）": {
+    "start": {
+      "action": "你拔出肉棒仰躺，让{target}跨坐上来主动沉腰",
+      "body": "你双腿平放，{target}骑在你胯上",
+      "result": "{target}扶着你的腹肌缓缓坐下"
+    }
+  },
+  "传教士位（主动）到火车便当（被动）": {
+    "start": {
+      "action": "你拔出肉棒站起，让{target}面对面抱起你双腿插入",
+      "body": "你后背悬空，双腿架在{target}臂弯",
+      "result": "{target}将你整个托起颠动"
+    }
+  },
+  "侧躺插入（主动）到传教士位（被动）": {
+    "start": {
+      "action": "你拔出肉棒翻身仰躺，让{target}跨跪上来主动插入",
+      "body": "你双腿大张，{target}悬胯对准",
+      "result": "{target}掌心按在你胸膛撑稳"
+    }
+  },
+  "侧躺插入（主动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你拔出肉棒侧躺，让{target}从背后进入",
+      "body": "你蜷起上侧腿，露出臀缝",
+      "result": "{target}扶着你胯骨缓缓推进"
+    }
+  },
+  "侧躺插入（主动）到背后抱操（被动）": {
+    "start": {
+      "action": "你拔出肉棒转身弯腰扶墙，让{target}从背后插入",
+      "body": "你臀部向后翘起，脊背弓成弧线",
+      "result": "{target}肉棒抵住你入口"
+    }
+  },
+  "侧躺插入（主动）到骑乘位（被动）": {
+    "start": {
+      "action": "你拔出肉棒仰躺，让{target}跨坐上来主动沉腰",
+      "body": "你双腿平放，{target}骑在你胯上",
+      "result": "{target}扶着你的腹肌缓缓坐下"
+    }
+  },
+  "侧躺插入（主动）到火车便当（被动）": {
+    "start": {
+      "action": "你拔出肉棒站起，让{target}面对面抱起你双腿插入",
+      "body": "你后背悬空，双腿架在{target}臂弯",
+      "result": "{target}将你整个托起颠动"
+    }
+  },
+  "背后抱操（主动）到传教士位（被动）": {
+    "start": {
+      "action": "你拔出肉棒翻身仰躺，让{target}跨跪上来主动插入",
+      "body": "你双腿大张，{target}悬胯对准",
+      "result": "{target}掌心按在你胸膛撑稳"
+    }
+  },
+  "背后抱操（主动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你拔出肉棒侧躺，让{target}从背后进入",
+      "body": "你蜷起上侧腿，露出臀缝",
+      "result": "{target}扶着你胯骨缓缓推进"
+    }
+  },
+  "背后抱操（主动）到背后抱操（被动）": {
+    "start": {
+      "action": "你拔出肉棒转身弯腰扶墙，让{target}从背后插入",
+      "body": "你臀部向后翘起，脊背弓成弧线",
+      "result": "{target}肉棒抵住你入口"
+    }
+  },
+  "背后抱操（主动）到骑乘位（被动）": {
+    "start": {
+      "action": "你拔出肉棒仰躺，让{target}跨坐上来主动沉腰",
+      "body": "你双腿平放，{target}骑在你胯上",
+      "result": "{target}扶着你的腹肌缓缓坐下"
+    }
+  },
+  "背后抱操（主动）到火车便当（被动）": {
+    "start": {
+      "action": "你拔出肉棒站起，让{target}面对面抱起你双腿插入",
+      "body": "你后背悬空，双腿架在{target}臂弯",
+      "result": "{target}将你整个托起颠动"
+    }
+  },
+  "骑乘位（主动）到传教士位（被动）": {
+    "start": {
+      "action": "你拔出肉棒翻身仰躺，让{target}跨跪上来主动插入",
+      "body": "你双腿大张，{target}悬胯对准",
+      "result": "{target}掌心按在你胸膛撑稳"
+    }
+  },
+  "骑乘位（主动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你拔出肉棒侧躺，让{target}从背后进入",
+      "body": "你蜷起上侧腿，露出臀缝",
+      "result": "{target}扶着你胯骨缓缓推进"
+    }
+  },
+  "骑乘位（主动）到背后抱操（被动）": {
+    "start": {
+      "action": "你拔出肉棒转身弯腰扶墙，让{target}从背后插入",
+      "body": "你臀部向后翘起，脊背弓成弧线",
+      "result": "{target}肉棒抵住你入口"
+    }
+  },
+  "骑乘位（主动）到骑乘位（被动）": {
+    "start": {
+      "action": "你拔出肉棒仰躺，让{target}跨坐上来主动沉腰",
+      "body": "你双腿平放，{target}骑在你胯上",
+      "result": "{target}扶着你的腹肌缓缓坐下"
+    }
+  },
+  "骑乘位（主动）到火车便当（被动）": {
+    "start": {
+      "action": "你拔出肉棒站起，让{target}面对面抱起你双腿插入",
+      "body": "你后背悬空，双腿架在{target}臂弯",
+      "result": "{target}将你整个托起颠动"
+    }
+  },
+  "火车便当（主动）到传教士位（被动）": {
+    "start": {
+      "action": "你拔出肉棒翻身仰躺，让{target}跨跪上来主动插入",
+      "body": "你双腿大张，{target}悬胯对准",
+      "result": "{target}掌心按在你胸膛撑稳"
+    }
+  },
+  "火车便当（主动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你拔出肉棒侧躺，让{target}从背后进入",
+      "body": "你蜷起上侧腿，露出臀缝",
+      "result": "{target}扶着你胯骨缓缓推进"
+    }
+  },
+  "火车便当（主动）到背后抱操（被动）": {
+    "start": {
+      "action": "你拔出肉棒转身弯腰扶墙，让{target}从背后插入",
+      "body": "你臀部向后翘起，脊背弓成弧线",
+      "result": "{target}肉棒抵住你入口"
+    }
+  },
+  "火车便当（主动）到骑乘位（被动）": {
+    "start": {
+      "action": "你拔出肉棒仰躺，让{target}跨坐上来主动沉腰",
+      "body": "你双腿平放，{target}骑在你胯上",
+      "result": "{target}扶着你的腹肌缓缓坐下"
+    }
+  },
+  "火车便当（主动）到火车便当（被动）": {
+    "start": {
+      "action": "你拔出肉棒站起，让{target}面对面抱起你双腿插入",
+      "body": "你后背悬空，双腿架在{target}臂弯",
+      "result": "{target}将你整个托起颠动"
+    }
+  },
+  "传教士位（主动）到侧躺插入（主动）": {
+    "start": {
+      "action": "你拔出肉棒，将{target}侧转，抬起他的一条腿，缓缓从侧面插入",
+      "body": "{target}侧卧屈腿，露出湿润的穴口",
+      "result": "{target}大腿内侧肌肉微微绷紧"
+    }
+  },
+  "传教士位（主动）到背后抱操（主动）": {
+    "start": {
+      "action": "你拔出肉棒，拉起{target}让他背对自己，从后面重新插入",
+      "body": "{target}弯腰弓背，臀部紧贴你的小腹",
+      "result": "{target}被突如其来的进入惊得轻呼"
+    }
+  },
+  "传教士位（主动）到骑乘位（主动）": {
+    "start": {
+      "action": "你拔出肉棒，翻身躺下，扶{target}跨坐在你身上，引导他主动坐下",
+      "body": "{target}两腿分跪在你腰侧，双手撑在你胸口",
+      "result": "{target}菊穴主动吞入，发出压抑的喘息"
+    }
+  },
+  "传教士位（主动）到火车便当（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}背对你站直，你从身后抱起他的双腿，从下方插入",
+      "body": "{target}双脚离地，完全悬空被你端着",
+      "result": "{target}因失重感而穴肉绞紧"
+    }
+  },
+  "侧躺插入（主动）到传教士位（主动）": {
+    "start": {
+      "action": "你拔出肉棒，将{target}放平仰卧，抬高他的双腿架在肩上，重新插入",
+      "body": "{target}由侧卧转为正面大开",
+      "result": "{target}双腿被压向胸口，穴口敞开"
+    }
+  },
+  "侧躺插入（主动）到背后抱操（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}翻身跪起，背对你撅臀，从后方再次插入",
+      "body": "{target}双膝跪地，腰部下塌",
+      "result": "{target}菊穴因姿势改变而夹得更紧"
+    }
+  },
+  "侧躺插入（主动）到骑乘位（主动）": {
+    "start": {
+      "action": "你拔出肉棒，仰躺在地，拉{target}骑到你身上，让他主动沉腰坐下",
+      "body": "{target}跨坐其上，手扶你的腹肌",
+      "result": "{target}自己调整角度吞入，呼吸加重"
+    }
+  },
+  "侧躺插入（主动）到火车便当（主动）": {
+    "start": {
+      "action": "你拔出肉棒，扶{target}站直背对你，你从身后抱起他双腿，再次插入",
+      "body": "{target}被悬空端举，双腿大张",
+      "result": "{target}全身重量压在结合处，穴口被迫撑开"
+    }
+  },
+  "背后抱操（主动）到传教士位（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}翻身仰卧，抬起他的双腿架在臂弯，重新正面插入",
+      "body": "{target}由跪姿变为平躺，双腿高抬",
+      "result": "{target}穴口从后方转为前方，被重新撑开"
+    }
+  },
+  "背后抱操（主动）到侧躺插入（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}侧卧屈腿，你从背后贴合他的臀部，侧身插入",
+      "body": "{target}侧躺蜷曲，臀缝正对你的胯部",
+      "result": "{target}侧压的腿使穴道更狭窄"
+    }
+  },
+  "背后抱操（主动）到骑乘位（主动）": {
+    "start": {
+      "action": "你拔出肉棒，仰躺让{target}跨骑其上，扶着他的腰引导他坐下吞入",
+      "body": "{target}骑在你身上，臀肉压在你小腹",
+      "result": "{target}主动操弄自己，呼吸急促"
+    }
+  },
+  "背后抱操（主动）到火车便当（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}背对你站直，你从身后抱起他双腿，以火车便当式插入",
+      "body": "{target}双脚离地，背靠你胸膛悬空",
+      "result": "{target}因失重而下坠，将你吞得更深"
+    }
+  },
+  "骑乘位（主动）到传教士位（主动）": {
+    "start": {
+      "action": "你拔出肉棒，翻身将{target}压在身下，抬高他的双腿架在肩头，重新正面插入",
+      "body": "{target}由跨坐转为仰躺，大腿被压向胸口",
+      "result": "{target}被重新掌控节奏"
+    }
+  },
+  "骑乘位（主动）到侧躺插入（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}侧卧抬起上方的腿，你从背后贴合侧入",
+      "body": "{target}侧躺蜷缩，臀缝半露",
+      "result": "{target}侧位使进入角度刁钻"
+    }
+  },
+  "骑乘位（主动）到背后抱操（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}跪伏在地，从后方重新插入",
+      "body": "{target}弯腰撅臀，双膝分开",
+      "result": "{target}因姿势转变而轻吸一口气"
+    }
+  },
+  "骑乘位（主动）到火车便当（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}背对你站直，从身后抱起他双腿，以火车便当式插入",
+      "body": "{target}悬空背对你，双腿大张",
+      "result": "{target}因失重而穴道痉挛"
+    }
+  },
+  "火车便当（主动）到传教士位（主动）": {
+    "start": {
+      "action": "你拔出肉棒，将{target}放在床上推平，抬高双腿架在臂弯，重新正面插入",
+      "body": "{target}从悬空转为平躺，双腿高举",
+      "result": "{target}大腿根因久举而颤抖"
+    }
+  },
+  "火车便当（主动）到侧躺插入（主动）": {
+    "start": {
+      "action": "你拔出肉棒，让{target}侧卧，你随之侧躺，抬起他上方的腿侧入",
+      "body": "{target}侧躺蜷缩，臀缝微张",
+      "result": "{target}侧位给予全新的内壁触感"
+    }
+  },
+  "火车便当（主动）到背后抱操（主动）": {
+    "start": {
+      "action": "你拔出肉棒，放下{target}让他扶墙弓背，从后方重新插入",
+      "body": "{target}弯腰翘臀，背部曲线绷紧",
+      "result": "{target}从被端举转为主动支撑"
+    }
+  },
+  "火车便当（主动）到骑乘位（主动）": {
+    "start": {
+      "action": "你拔出肉棒，仰躺在地，拉{target}跨坐在你身上，扶着他主动沉腰坐下",
+      "body": "{target}骑在你身上，手撑你的腹肌",
+      "result": "{target}由被动转为控制节奏"
+    }
+  },
+  "传教士位（主动）你爱抚发丝": {
+    "start": {
+      "action": "你边挺腰抽插，边抚弄{target}的发丝",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}呼吸微乱"
+    }
+  },
+  "传教士位（主动）你爱抚额头": {
+    "start": {
+      "action": "你边挺腰抽插，边轻抚{target}的额头",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}眉头舒展开"
+    }
+  },
+  "传教士位（主动）你爱抚脸颊": {
+    "start": {
+      "action": "你边挺腰抽插，边抚摸{target}的脸颊",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}偏头蹭你的手心"
+    }
+  },
+  "传教士位（主动）你爱抚嘴唇": {
+    "start": {
+      "action": "你边挺腰抽插，边用拇指摩挲{target}的嘴唇",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}唇瓣微微张开"
+    }
+  },
+  "传教士位（主动）你爱抚耳廓": {
+    "start": {
+      "action": "你边挺腰抽插，边揉捏{target}的耳廓",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}耳根泛红"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈": {
+    "start": {
+      "action": "你边挺腰抽插，边抚摸{target}的脖颈",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}喉结上下滚动"
+    }
+  },
+  "传教士位（主动）你爱抚手臂": {
+    "start": {
+      "action": "你边挺腰抽插，边沿着{target}的手臂滑抚",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}手臂肌肉微微绷紧"
+    }
+  },
+  "传教士位（主动）你爱抚手指": {
+    "start": {
+      "action": "你边挺腰抽插，边握住{target}的手指摩挲",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}指尖轻轻回勾"
+    }
+  },
+  "传教士位（主动）你爱抚胸肌": {
+    "start": {
+      "action": "你边挺腰抽插，边揉按{target}的胸肌",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}胸膛起伏加剧"
+    }
+  },
+  "传教士位（主动）你爱抚乳粒": {
+    "start": {
+      "action": "你边挺腰抽插，边捻弄{target}的乳粒",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}乳粒硬立挺起"
+    }
+  },
+  "传教士位（主动）你爱抚腹肌": {
+    "start": {
+      "action": "你边挺腰抽插，边抚过{target}的腹肌沟壑",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}腹部随呼吸绷紧"
+    }
+  },
+  "传教士位（主动）你爱抚背脊": {
+    "start": {
+      "action": "你边挺腰抽插，边探手抚过{target}的背脊",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}脊背弓起轻颤"
+    }
+  },
+  "传教士位（主动）你爱抚鸡巴": {
+    "start": {
+      "action": "你边挺腰抽插，边握住{target}的鸡巴套弄",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}龟头渗出淫液"
+    }
+  },
+  "传教士位（主动）你爱抚卵蛋": {
+    "start": {
+      "action": "你边挺腰抽插，边托揉{target}的卵蛋",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}囊袋轻轻收缩"
+    }
+  },
+  "传教士位（主动）你爱抚小腿": {
+    "start": {
+      "action": "你边挺腰抽插，边抚摸{target}的小腿",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}小腿微微绷直"
+    }
+  },
+  "传教士位（主动）你爱抚脚踝": {
+    "start": {
+      "action": "你边挺腰抽插，边摩挲{target}的脚踝",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}脚踝轻轻转动"
+    }
+  },
+  "传教士位（主动）你爱抚脚掌": {
+    "start": {
+      "action": "你边挺腰抽插，边揉按{target}的脚掌",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}脚趾蜷曲起来"
+    }
+  },
+  "传教士位（主动）你爱抚脚趾": {
+    "start": {
+      "action": "你边挺腰抽插，边捏玩{target}的脚趾",
+      "body": "{target}仰面躺着，双腿分开",
+      "result": "{target}脚趾不安地张开"
+    }
+  },
+  "侧躺插入（主动）你爱抚发丝": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时抚弄{target}的发丝",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}脖颈后仰"
+    }
+  },
+  "侧躺插入（主动）你爱抚额头": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时轻抚{target}的额头",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}额头渗出细汗"
+    }
+  },
+  "侧躺插入（主动）你爱抚脸颊": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时抚摸{target}的脸颊",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}脸颊泛起红晕"
+    }
+  },
+  "侧躺插入（主动）你爱抚嘴唇": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时摩挲{target}的嘴唇",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}唇瓣微微启开"
+    }
+  },
+  "侧躺插入（主动）你爱抚耳廓": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时揉捏{target}的耳廓",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}耳尖泛红发烫"
+    }
+  },
+  "侧躺插入（主动）你爱抚脖颈": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时抚摸{target}的脖颈",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}脖颈皮肤绷紧"
+    }
+  },
+  "侧躺插入（主动）你爱抚手臂": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时沿{target}的手臂滑抚",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}手臂肌肉微颤"
+    }
+  },
+  "侧躺插入（主动）你爱抚手指": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时握住{target}的手指摩挲",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}手指轻轻回握"
+    }
+  },
+  "侧躺插入（主动）你爱抚胸肌": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时揉按{target}的胸肌",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}胸肌绷出轮廓"
+    }
+  },
+  "侧躺插入（主动）你爱抚乳粒": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时捻弄{target}的乳粒",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}乳粒硬挺凸起"
+    }
+  },
+  "侧躺插入（主动）你爱抚腹肌": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时抚过{target}的腹肌",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}腹部随你手起伏"
+    }
+  },
+  "侧躺插入（主动）你爱抚鸡巴": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时握住{target}的鸡巴套弄",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}鸡巴在你手中跳动"
+    }
+  },
+  "侧躺插入（主动）你爱抚卵蛋": {
+    "start": {
+      "action": "你从侧方缓缓抽插，同时托揉{target}的卵蛋",
+      "body": "{target}侧身蜷着，你一条腿压住其胯",
+      "result": "{target}卵蛋轻轻摇晃"
+    }
+  },
+  "背后抱操（主动）你爱抚手臂": {
+    "start": {
+      "action": "你从背后挺腰猛干，同时沿{target}的手臂滑抚",
+      "body": "{target}弯腰扶墙，臀部翘起",
+      "result": "{target}手臂肌肉绷出线条"
+    }
+  },
+  "背后抱操（主动）你爱抚手指": {
+    "start": {
+      "action": "你从背后挺腰猛干，同时握住{target}的手指摩挲",
+      "body": "{target}弯腰扶墙，臀部翘起",
+      "result": "{target}指尖微微发颤"
+    }
+  },
+  "背后抱操（主动）你爱抚胸肌": {
+    "start": {
+      "action": "你从背后挺腰猛干，同时揉按{target}的胸肌",
+      "body": "{target}弯腰扶墙，臀部翘起",
+      "result": "{target}胸肌随揉捏变形"
+    }
+  },
+  "背后抱操（主动）你爱抚乳粒": {
+    "start": {
+      "action": "你从背后挺腰猛干，同时捻弄{target}的乳粒",
+      "body": "{target}弯腰扶墙，臀部翘起",
+      "result": "{target}乳粒硬挺凸立"
+    }
+  },
+  "背后抱操（主动）你爱抚腹肌": {
+    "start": {
+      "action": "你从背后挺腰猛干，同时抚过{target}的腹肌沟壑",
+      "body": "{target}弯腰扶墙，臀部翘起",
+      "result": "{target}腹部随呼吸绷紧"
+    }
+  },
+  "背后抱操（主动）你爱抚鸡巴": {
+    "start": {
+      "action": "你从背后挺腰猛干，同时握住{target}的鸡巴套弄",
+      "body": "{target}弯腰扶墙，臀部翘起",
+      "result": "{target}龟头渗出粘液"
+    }
+  },
+  "背后抱操（主动）你爱抚卵蛋": {
+    "start": {
+      "action": "你从背后挺腰猛干，同时托揉{target}的卵蛋",
+      "body": "{target}弯腰扶墙，臀部翘起",
+      "result": "{target}卵蛋在手心晃动"
+    }
+  },
+  "骑乘位（主动）你爱抚发丝": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时抚弄{target}的发丝",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}发丝在指间滑过"
+    }
+  },
+  "骑乘位（主动）你爱抚额头": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时轻抚{target}的额头",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}额头沁出细汗"
+    }
+  },
+  "骑乘位（主动）你爱抚鼻梁": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时指腹滑过{target}的鼻梁",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}鼻翼微微翕动"
+    }
+  },
+  "骑乘位（主动）你爱抚脸颊": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时抚摸{target}的脸颊",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}脸颊染上潮红"
+    }
+  },
+  "骑乘位（主动）你爱抚嘴唇": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时摩挲{target}的嘴唇",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}唇瓣微微张开"
+    }
+  },
+  "骑乘位（主动）你爱抚耳廓": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时揉捏{target}的耳廓",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}耳垂泛红发烫"
+    }
+  },
+  "骑乘位（主动）你爱抚脖颈": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时抚摸{target}的脖颈",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}喉结上下滑动"
+    }
+  },
+  "骑乘位（主动）你爱抚手臂": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时沿着{target}的手臂滑抚",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}手臂肌肉微绷"
+    }
+  },
+  "骑乘位（主动）你爱抚手指": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时握住{target}的手指摩挲",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}指尖轻轻蜷起"
+    }
+  },
+  "骑乘位（主动）你爱抚胸肌": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时揉按{target}的胸肌",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}胸肌绷出硬朗弧度"
+    }
+  },
+  "骑乘位（主动）你爱抚乳粒": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时捻弄{target}的乳粒",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}乳粒硬挺凸起"
+    }
+  },
+  "骑乘位（主动）你爱抚腹肌": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时抚过{target}的腹肌沟壑",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}腹部随顶弄起伏"
+    }
+  },
+  "骑乘位（主动）你爱抚鸡巴": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时握住{target}的鸡巴套弄",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}鸡巴渗出淫液"
+    }
+  },
+  "骑乘位（主动）你爱抚卵蛋": {
+    "start": {
+      "action": "你躺在下方挺胯上顶，同时托揉{target}的卵蛋",
+      "body": "{target}跨坐在你腰胯上",
+      "result": "{target}卵蛋在手心微颤"
+    }
+  },
+  "传教士位（被动）到传教士位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上翻下，你随即将他压在身下，从正面缓缓插入他",
+      "body": "{target}仰躺在你身下，双腿被你的膝盖顶开",
+      "result": "你的龟头没入他紧致的肠道"
+    }
+  },
+  "传教士位（被动）到侧躺插入（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上翻下，你将他侧过身，从侧面抬起他一腿缓缓插入",
+      "body": "{target}侧卧，一条腿被抬高架在你臂弯",
+      "result": "你缓慢挤进他湿热的后穴"
+    }
+  },
+  "传教士位（被动）到背后抱操（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上翻下，你扶着他转身，从背后抱住他腰缓缓插入",
+      "body": "{target}背对你弯腰，双手撑地",
+      "result": "你贴着臀缝挤入他的体内"
+    }
+  },
+  "传教士位（被动）到骑乘位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上翻下，你翻身仰躺，拉他跨坐于你腰上，挺腰插入",
+      "body": "{target}骑在你胯间，双膝跪地",
+      "result": "你的鸡巴自下而上没入他的穴口"
+    }
+  },
+  "传教士位（被动）到火车便当（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上翻下，你将他抱起抵墙，双腿架臂，挺身插入",
+      "body": "{target}背抵墙壁，双腿被分开架在你小臂上",
+      "result": "你的龟头借重力深深顶入"
+    }
+  },
+  "侧躺插入（被动）到传教士位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放下你的腿，你将他翻身压平，从正面挺腰插入",
+      "body": "{target}仰躺，腿被你分开",
+      "result": "你整根没入他放松的穴道"
+    }
+  },
+  "侧躺插入（被动）到侧躺插入（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放开你的腿，你将他侧过身，抬起他一腿从侧面插入",
+      "body": "{target}侧卧，一腿高抬",
+      "result": "你的龟头碾过他穴内的敏感点"
+    }
+  },
+  "侧躺插入（被动）到背后抱操（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放开你的腿，你拉他转身弯腰，从背后扶腰插入",
+      "body": "{target}背对你弓身，双手撑地",
+      "result": "你沿着湿润的入口挤入"
+    }
+  },
+  "侧躺插入（被动）到骑乘位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放开你的腿，你翻身仰躺，拉他跨坐其上，挺腰插入",
+      "body": "{target}骑在你胯间，双腿撑地",
+      "result": "你的鸡巴自下而上顶入他体内"
+    }
+  },
+  "侧躺插入（被动）到火车便当（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放开你的腿，你将他抱起抵墙，架腿挺腰插入",
+      "body": "{target}悬空，双腿大开",
+      "result": "你的龟头直抵他深处"
+    }
+  },
+  "背后抱操（被动）到传教士位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴松开你的腰，你将他转身压平，从正面挺入",
+      "body": "{target}仰躺，腿被分开",
+      "result": "你缓慢挤入他转瞬闭合的穴口"
+    }
+  },
+  "背后抱操（被动）到侧躺插入（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴松开你的腰，你将他侧身，抬起一腿从侧面插入",
+      "body": "{target}侧卧，腿高架",
+      "result": "你的龟头侧入他湿热的甬道"
+    }
+  },
+  "背后抱操（被动）到背后抱操（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴松开你的腰，你重新扶住他腰，从背后挺入",
+      "body": "{target}再次弯腰，臀后撅",
+      "result": "你沿着先前湿润的路径插入"
+    }
+  },
+  "背后抱操（被动）到骑乘位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴松开你的腰，你仰躺，拉他跨坐其上，挺腰插入",
+      "body": "{target}骑在你胯间",
+      "result": "你的阴茎自下而上刺入"
+    }
+  },
+  "背后抱操（被动）到火车便当（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴松开你的腰，你将他抱起抵墙，架腿挺入",
+      "body": "{target}背抵墙，腿被分开",
+      "result": "你的龟头深深捣入"
+    }
+  },
+  "骑乘位（被动）到传教士位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上下来，你翻身将他压平，从正面挺入",
+      "body": "{target}仰躺，腿被分开",
+      "result": "你顶入他湿软的穴口"
+    }
+  },
+  "骑乘位（被动）到侧躺插入（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上下来，你将他侧身，抬起一腿从侧面插入",
+      "body": "{target}侧卧，腿高抬",
+      "result": "你的龟头侧入他的甬道"
+    }
+  },
+  "骑乘位（被动）到背后抱操（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上下来，你拉他转身弯腰，从背后扶腰插入",
+      "body": "{target}背对你弓身",
+      "result": "你沿臀缝挤入湿润的穴口"
+    }
+  },
+  "骑乘位（被动）到骑乘位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上下来，你仰躺，拉他重新跨坐其上，挺腰插入",
+      "body": "{target}骑在你胯间",
+      "result": "你的鸡巴自下而上刺入"
+    }
+  },
+  "骑乘位（被动）到火车便当（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴从你身上下来，你将他抱起抵墙，架腿挺入",
+      "body": "{target}悬空，双腿大开",
+      "result": "你的龟头直捣深处"
+    }
+  },
+  "火车便当（被动）到传教士位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放下你的腿，你将他放倒压平，从正面插入",
+      "body": "{target}仰躺，腿被打开",
+      "result": "你缓缓挤入他放松的穴口"
+    }
+  },
+  "火车便当（被动）到侧躺插入（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放下你的腿，你将他侧身，抬起一腿从侧面插入",
+      "body": "{target}侧卧，腿高抬",
+      "result": "你的龟头侧入湿润的肠道"
+    }
+  },
+  "火车便当（被动）到背后抱操（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放下你的腿，你拉他转身弯腰，从背后扶腰插入",
+      "body": "{target}背对你弓身",
+      "result": "你顺着臀缝挤入穴口"
+    }
+  },
+  "火车便当（被动）到骑乘位（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放下你的腿，你仰躺，拉他跨坐其上，挺腰插入",
+      "body": "{target}骑在你胯间",
+      "result": "你的阴茎自下而上没入"
+    }
+  },
+  "火车便当（被动）到火车便当（主动）": {
+    "start": {
+      "action": "{target}拔出鸡巴放下你的腿，你重新将他抱起抵墙，架腿挺入",
+      "body": "{target}再次悬空，双腿大开",
+      "result": "你的龟头借重力深入"
+    }
+  },
+  "传教士位（被动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，转而侧躺，{target}从侧方缓缓插入你",
+      "body": "你侧卧于地，一条腿抬高架在{target}肩上",
+      "result": "你被一寸寸撑开"
+    }
+  },
+  "传教士位（被动）到背后抱操（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，转身背对他，{target}从背后缓缓插入你",
+      "body": "你弯腰扶墙，臀部翘起",
+      "result": "你后穴紧张收缩"
+    }
+  },
+  "传教士位（被动）到骑乘位（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，翻身骑跨在他身上，{target}从下方缓缓插入你",
+      "body": "你跨坐在{target}腰间，双手撑在他胸膛",
+      "result": "你主动下沉腰肢，将肉棒吞入"
+    }
+  },
+  "传教士位（被动）到火车便当（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，{target}将你抱起转成火车便当式，从下方插入",
+      "body": "你被{target}双手托臀抱起，双腿分开悬空",
+      "result": "你全身重量压在交合处，被顶入得更深"
+    }
+  },
+  "侧躺插入（被动）到传教士位（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，翻身仰躺，{target}转而从正面插入你",
+      "body": "你躺平将双腿分开至{target}腰侧",
+      "result": "你火热的肉穴再次被填满"
+    }
+  },
+  "侧躺插入（被动）到背后抱操（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，转身背对他，{target}从背后环抱插入你",
+      "body": "你弓起脊背，臀部紧贴{target}小腹",
+      "result": "你被从后方稳稳贯穿"
+    }
+  },
+  "侧躺插入（被动）到骑乘位（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，翻身跨坐其上，{target}从下方插入你",
+      "body": "你骑在{target}身上，膝盖支撑体重",
+      "result": "你自主控制深度和节奏"
+    }
+  },
+  "侧躺插入（被动）到火车便当（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，{target}将你抱起转为火车便当式，从下插入",
+      "body": "你被{target}双手托举，双腿悬空张开",
+      "result": "你被重力加速贯穿"
+    }
+  },
+  "背后抱操（被动）到传教士位（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，转身面对{target}躺下，{target}从正面插入你",
+      "body": "你仰躺分开双腿，露出湿漉漉的穴口",
+      "result": "你被重新填满"
+    }
+  },
+  "背后抱操（被动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，侧身躺下，{target}从侧方插入你",
+      "body": "你侧卧，上方腿抬高搭在{target}腰间",
+      "result": "你以新的角度被贯穿"
+    }
+  },
+  "背后抱操（被动）到骑乘位（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，跨坐其上，{target}从下方插入你",
+      "body": "你骑在{target}身上，双手扶其胸",
+      "result": "你缓缓坐下将其吞没"
+    }
+  },
+  "背后抱操（被动）到火车便当（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，{target}将你抱起转为火车便当式，从下插入",
+      "body": "你被{target}托臀举起，双腿悬垂",
+      "result": "你被重力狠狠干穿"
+    }
+  },
+  "骑乘位（被动）到传教士位（被动）": {
+    "start": {
+      "action": "你抬起腰身让{target}拔出鸡巴，转而仰躺，{target}从正面插入",
+      "body": "你躺平，双腿分开搭在{target}肩头",
+      "result": "你被重新从上方贯穿"
+    }
+  },
+  "骑乘位（被动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你抬起腰身让{target}拔出鸡巴，侧身躺下，{target}从侧方插入",
+      "body": "你侧卧，上方腿屈起",
+      "result": "你以侧身姿势被填满"
+    }
+  },
+  "骑乘位（被动）到背后抱操（被动）": {
+    "start": {
+      "action": "你抬起腰身让{target}拔出鸡巴，转身背对他，{target}从背后插入",
+      "body": "你弯腰扶膝，臀部后撅",
+      "result": "你被从后方稳稳贯穿"
+    }
+  },
+  "骑乘位（被动）到火车便当（被动）": {
+    "start": {
+      "action": "你抬起腰身让{target}拔出鸡巴，{target}将你抱起转为火车便当式插入",
+      "body": "你被{target}高举，双腿分开悬空",
+      "result": "你被重力深深贯穿到底"
+    }
+  },
+  "火车便当（被动）到传教士位（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，放下你转为仰躺，{target}从正面插入",
+      "body": "你躺平，双腿大张迎接",
+      "result": "你被重新填满"
+    }
+  },
+  "火车便当（被动）到侧躺插入（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，侧身躺下，{target}从侧方插入",
+      "body": "你侧卧将腿搭在{target}胯上",
+      "result": "你以轻松姿势被贯穿"
+    }
+  },
+  "火车便当（被动）到背后抱操（被动）": {
+    "start": {
+      "action": "你让{target}拔出鸡巴，转身弯腰，{target}从背后环抱插入",
+      "body": "你双手撑地，臀部翘起",
+      "result": "你被从后方狠狠顶入"
+    }
+  },
+  "火车便当（被动）到骑乘位（被动）": {
+    "start": {
+      "action": "你让{target}放下你，翻身跨坐其上，{target}从下方插入",
+      "body": "你骑在{target}腰间，手扶其腹",
+      "result": "你主动下沉吞入肉棒"
+    }
+  },
+  "爱抚发丝到额头": {
+    "start": {
+      "action": "你轻轻拨开{target}额前的发丝",
+      "body": "指尖擦过{target}的额头皮肤",
+      "result": "{target}微微闭眼"
+    }
+  },
+  "爱抚发丝到鼻梁": {
+    "start": {
+      "action": "你从{target}发丝处滑到鼻梁",
+      "body": "指尖轻触{target}鼻尖",
+      "result": "{target}呼吸一滞"
+    }
+  },
+  "爱抚发丝到脸颊": {
+    "start": {
+      "action": "你顺着{target}发丝抚摸到脸颊",
+      "body": "掌心贴上{target}温热的面颊",
+      "result": "{target}面颊泛红"
+    }
+  },
+  "爱抚发丝到嘴唇": {
+    "start": {
+      "action": "你从{target}发丝处拂过嘴唇",
+      "body": "指腹轻压{target}下唇",
+      "result": "{target}嘴唇微张"
+    }
+  },
+  "爱抚发丝到耳廓": {
+    "start": {
+      "action": "你拨开{target}发丝抚摸到耳廓",
+      "body": "指尖擦过{target}耳后",
+      "result": "{target}耳尖发烫"
+    }
+  },
+  "爱抚额头到发丝": {
+    "start": {
+      "action": "你从{target}额头向上梳理发丝",
+      "body": "指尖插入{target}发间",
+      "result": "{target}放松地低头"
+    }
+  },
+  "爱抚额头到鼻梁": {
+    "start": {
+      "action": "你从{target}额头滑下到鼻梁",
+      "body": "指腹轻刮{target}鼻翼",
+      "result": "{target}鼻梁轻轻抽动"
+    }
+  },
+  "爱抚额头到脸颊": {
+    "start": {
+      "action": "你从{target}额头抚摸到脸颊",
+      "body": "掌心包裹{target}面颊",
+      "result": "{target}脸颊肌肉松弛"
+    }
+  },
+  "爱抚额头到嘴唇": {
+    "start": {
+      "action": "你从{target}额头滑到唇边",
+      "body": "拇指轻按{target}唇珠",
+      "result": "{target}嘴唇微微颤抖"
+    }
+  },
+  "爱抚额头到耳廓": {
+    "start": {
+      "action": "你从{target}额头斜抚到耳廓",
+      "body": "指尖沿着太阳穴下滑",
+      "result": "{target}耳朵悄悄竖起"
+    }
+  },
+  "爱抚鼻梁到发丝": {
+    "start": {
+      "action": "你从{target}鼻梁向上梳理发丝",
+      "body": "指尖顺着眉心滑入发根",
+      "result": "{target}仰起头配合"
+    }
+  },
+  "爱抚鼻梁到额头": {
+    "start": {
+      "action": "你从{target}鼻尖抚摸到额头",
+      "body": "掌心沿着鼻梁上移",
+      "result": "{target}眉心舒展"
+    }
+  },
+  "爱抚鼻梁到脸颊": {
+    "start": {
+      "action": "你从{target}鼻梁轻抚到脸颊",
+      "body": "指腹划过鼻翼旁侧",
+      "result": "{target}脸颊微微鼓起"
+    }
+  },
+  "爱抚鼻梁到嘴唇": {
+    "start": {
+      "action": "你从{target}鼻尖缓缓落到嘴唇",
+      "body": "指尖擦过人中",
+      "result": "{target}上唇轻轻抬起"
+    }
+  },
+  "爱抚鼻梁到耳廓": {
+    "start": {
+      "action": "你从{target}鼻梁斜抚到耳廓",
+      "body": "指尖沿颧骨滑向耳侧",
+      "result": "{target}耳朵微微泛红"
+    }
+  },
+  "爱抚脸颊到发丝": {
+    "start": {
+      "action": "你从{target}脸颊向上梳理发丝",
+      "body": "指尖顺着颞部插入发间",
+      "result": "{target}舒服地眯眼"
+    }
+  },
+  "爱抚脸颊到额头": {
+    "start": {
+      "action": "你从{target}脸颊抚摸到额头",
+      "body": "掌心沿颧骨上滑",
+      "result": "{target}额头肌肤微温"
+    }
+  },
+  "爱抚脸颊到鼻梁": {
+    "start": {
+      "action": "你从{target}脸颊轻触到鼻梁",
+      "body": "指腹沿鼻侧骨轻滑",
+      "result": "{target}鼻梁微微吸气"
+    }
+  },
+  "爱抚脸颊到嘴唇": {
+    "start": {
+      "action": "你从{target}脸颊滑至唇边",
+      "body": "拇指描摹{target}唇形",
+      "result": "{target}嘴角微微上扬"
+    }
+  },
+  "爱抚脸颊到耳廓": {
+    "start": {
+      "action": "你从{target}脸颊侧抚到耳廓",
+      "body": "指尖沿下颌线滑向耳垂",
+      "result": "{target}耳根发烫"
+    }
+  },
+  "爱抚脸颊到脖颈": {
+    "start": {
+      "action": "你从{target}脸颊向下滑到脖颈",
+      "body": "指尖沿下颌角下滑",
+      "result": "{target}喉结微微滚动"
+    }
+  },
+  "爱抚嘴唇到额头": {
+    "start": {
+      "action": "你从{target}嘴唇向上抚摸到额头",
+      "body": "指尖沿鼻梁上移",
+      "result": "{target}闭目等待"
+    }
+  },
+  "爱抚嘴唇到鼻梁": {
+    "start": {
+      "action": "你从{target}嘴唇轻触到鼻尖",
+      "body": "指腹沿人中上滑",
+      "result": "{target}鼻梁轻嗅"
+    }
+  },
+  "爱抚嘴唇到脸颊": {
+    "start": {
+      "action": "你从{target}嘴唇旁移到脸颊",
+      "body": "拇指擦过嘴角",
+      "result": "{target}脸颊泛起红晕"
+    }
+  },
+  "爱抚嘴唇到耳廓": {
+    "start": {
+      "action": "你从{target}嘴唇斜抚到耳廓",
+      "body": "指尖沿颊侧滑向耳垂",
+      "result": "{target}耳廓微微翕动"
+    }
+  },
+  "爱抚嘴唇到脖颈": {
+    "start": {
+      "action": "你从{target}嘴唇缓缓滑到脖颈",
+      "body": "指腹沿下颌线下滑",
+      "result": "{target}颈侧皮肤轻颤"
+    }
+  },
+  "爱抚耳廓到额头": {
+    "start": {
+      "action": "你从{target}耳廓向上抚摸到额头",
+      "body": "指尖沿太阳穴上滑",
+      "result": "{target}眉梢轻扬"
+    }
+  },
+  "爱抚耳廓到鼻梁": {
+    "start": {
+      "action": "你从{target}耳廓斜抚到鼻梁",
+      "body": "指尖沿颧骨滑向鼻翼",
+      "result": "{target}鼻翼微张"
+    }
+  },
+  "爱抚耳廓到脸颊": {
+    "start": {
+      "action": "你从{target}耳廓轻抚到脸颊",
+      "body": "指尖沿腮骨下滑",
+      "result": "{target}脸颊肌肉放松"
+    }
+  },
+  "爱抚耳廓到嘴唇": {
+    "start": {
+      "action": "你从{target}耳廓缓缓滑到嘴唇",
+      "body": "指腹沿下颌骨滑向唇角",
+      "result": "{target}嘴唇轻轻撅起"
+    }
+  },
+  "爱抚耳廓到脖颈": {
+    "start": {
+      "action": "你从{target}耳廓向下滑到脖颈",
+      "body": "指尖沿胸锁乳突肌下滑",
+      "result": "{target}颈侧血管微凸"
+    }
+  },
+  "爱抚脖颈到脸颊": {
+    "start": {
+      "action": "你从{target}脖颈向上抚摸到脸颊",
+      "body": "指腹沿下颌线下沿上滑",
+      "result": "{target}仰起下巴"
+    }
+  },
+  "爱抚脖颈到嘴唇": {
+    "start": {
+      "action": "你从{target}脖颈滑到唇边",
+      "body": "指尖沿颈部曲线上滑",
+      "result": "{target}嘴唇微微嘟起"
+    }
+  },
+  "爱抚脖颈到耳廓": {
+    "start": {
+      "action": "你从{target}脖颈斜抚到耳廓",
+      "body": "指尖沿乳突肌滑向后耳",
+      "result": "{target}耳朵微微后缩"
+    }
+  },
+  "爱抚脖颈到手臂": {
+    "start": {
+      "action": "你从{target}脖颈抚向手臂",
+      "body": "指尖沿锁骨滑向肩头",
+      "result": "{target}肩部微微放松"
+    }
+  },
+  "爱抚脖颈到胸肌": {
+    "start": {
+      "action": "你从{target}脖颈缓缓滑到胸肌",
+      "body": "掌心沿锁骨下缘下滑",
+      "result": "{target}胸肌轻轻隆起"
+    }
+  },
+  "爱抚脖颈到乳粒": {
+    "start": {
+      "action": "你从{target}脖颈轻抚到乳粒",
+      "body": "指尖沿胸大肌内侧下滑",
+      "result": "{target}乳粒悄悄凸起"
+    }
+  },
+  "爱抚脖颈到腹肌": {
+    "start": {
+      "action": "你从{target}脖颈滑到腹肌",
+      "body": "掌心沿中线一路下滑",
+      "result": "{target}腹肌微微收缩"
+    }
+  },
+  "爱抚脖颈到背脊": {
+    "start": {
+      "action": "你从{target}脖颈绕到背脊",
+      "body": "指尖沿后颈棘突下滑",
+      "result": "{target}背脊轻轻弓起"
+    }
+  },
+  "爱抚手臂到脖颈": {
+    "start": {
+      "action": "你从{target}手臂缓缓滑到脖颈",
+      "body": "指腹沿三角肌上缘上滑",
+      "result": "{target}颈部温热"
+    }
+  },
+  "爱抚手臂到手指": {
+    "start": {
+      "action": "你从{target}手臂往下到手指",
+      "body": "指尖顺前臂内侧滑至指尖",
+      "result": "{target}手指微微蜷曲"
+    }
+  },
+  "爱抚手臂到胸肌": {
+    "start": {
+      "action": "你从{target}手臂斜抚到胸肌",
+      "body": "掌心沿胸大肌外侧滑入",
+      "result": "{target}胸肌挤向中心"
+    }
+  },
+  "爱抚手臂到乳粒": {
+    "start": {
+      "action": "你从{target}手臂轻抚到乳粒",
+      "body": "指尖绕过胸侧向中心滑去",
+      "result": "{target}乳粒悄然挺立"
+    }
+  },
+  "爱抚手臂到腹肌": {
+    "start": {
+      "action": "你从{target}手臂缓缓滑到腹肌",
+      "body": "指尖顺腹外斜肌下滑",
+      "result": "{target}腹直肌微微显露"
+    }
+  },
+  "爱抚手臂到背脊": {
+    "start": {
+      "action": "你从{target}手臂绕到背脊",
+      "body": "指尖沿背阔肌外侧滑入",
+      "result": "{target}背肌悄然绷紧"
+    }
+  },
+  "爱抚手指到手臂": {
+    "start": {
+      "action": "你从{target}指尖缓缓滑上手肘",
+      "body": "指腹顺前臂内侧上行",
+      "result": "{target}小臂肌肉放松"
+    }
+  },
+  "爱抚胸肌到脖颈": {
+    "start": {
+      "action": "你的手指从{target}胸肌划过脖颈",
+      "body": "{target}仰头露出修长颈线",
+      "result": "{target}皮肤起了一层颤栗"
+    }
+  },
+  "爱抚胸肌到手臂": {
+    "start": {
+      "action": "你的指尖沿着{target}胸肌滑向手臂",
+      "body": "{target}手臂肌肉微微绷紧",
+      "result": "{target}呼吸变浅"
+    }
+  },
+  "爱抚胸肌到乳粒": {
+    "start": {
+      "action": "你的手掌从{target}胸肌抚向乳粒",
+      "body": "{target}乳粒在指腹下硬起",
+      "result": "{target}咬住下唇"
+    }
+  },
+  "爱抚胸肌到腹肌": {
+    "start": {
+      "action": "你的手指从{target}胸肌滑至腹肌",
+      "body": "{target}腹肌随呼吸起伏",
+      "result": "{target}腰肢轻轻一颤"
+    }
+  },
+  "爱抚胸肌到背脊": {
+    "start": {
+      "action": "你的手绕过{target}胸肌抚向背脊",
+      "body": "{target}背脊弓起",
+      "result": "{target}脊椎绷直"
+    }
+  },
+  "爱抚胸肌到鸡巴": {
+    "start": {
+      "action": "你的手指从{target}胸肌一路滑向鸡巴",
+      "body": "{target}鸡巴微微弹起",
+      "result": "{target}根部跳动了一下"
+    }
+  },
+  "爱抚胸肌到卵蛋": {
+    "start": {
+      "action": "你的指尖从{target}胸肌游走到卵蛋",
+      "body": "{target}卵蛋在掌心收紧",
+      "result": "{target}大腿微微内收"
+    }
+  },
+  "爱抚胸肌到大腿根": {
+    "start": {
+      "action": "你的手掌从{target}胸肌滑向大腿根",
+      "body": "{target}大腿肌肉绷紧",
+      "result": "{target}心口起伏加剧"
+    }
+  },
+  "爱抚乳粒到脖颈": {
+    "start": {
+      "action": "你的指尖从{target}乳粒滑向脖颈",
+      "body": "{target}脖颈微微后仰",
+      "result": "{target}喉结上下滚动"
+    }
+  },
+  "爱抚乳粒到手臂": {
+    "start": {
+      "action": "你的手指从{target}乳粒画向手臂",
+      "body": "{target}手臂肌肉微微隆起",
+      "result": "{target}吐出一口气"
+    }
+  },
+  "爱抚乳粒到胸肌": {
+    "start": {
+      "action": "你的手指从{target}乳粒揉向胸肌",
+      "body": "{target}胸肌在掌下微颤",
+      "result": "{target}乳粒更加挺立"
+    }
+  },
+  "爱抚乳粒到腹肌": {
+    "start": {
+      "action": "你的指尖从{target}乳粒滑至腹肌",
+      "body": "{target}腹肌紧张地凹下",
+      "result": "{target}肚脐微微翕动"
+    }
+  },
+  "爱抚乳粒到鸡巴": {
+    "start": {
+      "action": "你的手指从{target}乳粒一路抚向鸡巴",
+      "body": "{target}鸡巴在腹侧翘起",
+      "result": "{target}马眼渗出清液"
+    }
+  },
+  "爱抚乳粒到卵蛋": {
+    "start": {
+      "action": "你的指尖从{target}乳粒划向卵蛋",
+      "body": "{target}卵蛋在指腹下绷紧",
+      "result": "{target}囊袋表面起皱"
+    }
+  },
+  "爱抚乳粒到大腿根": {
+    "start": {
+      "action": "你的手指从{target}乳粒滑向大腿根",
+      "body": "{target}大腿微微张开",
+      "result": "{target}皮肤沁出细汗"
+    }
+  },
+  "爱抚腹肌到脖颈": {
+    "start": {
+      "action": "你的指尖从{target}腹肌向上抚至脖颈",
+      "body": "{target}脖颈仰起一条弧线",
+      "result": "{target}呼吸变得急促"
+    }
+  },
+  "爱抚腹肌到手臂": {
+    "start": {
+      "action": "你的手指从{target}腹肌滑向手臂",
+      "body": "{target}手臂微微抬起",
+      "result": "{target}青筋微微浮现"
+    }
+  },
+  "爱抚腹肌到胸肌": {
+    "start": {
+      "action": "你的手掌从{target}腹肌推至胸肌",
+      "body": "{target}胸肌在掌下起伏",
+      "result": "{target}乳粒擦过掌心"
+    }
+  },
+  "爱抚腹肌到乳粒": {
+    "start": {
+      "action": "你的指尖从{target}腹肌攀向乳粒",
+      "body": "{target}乳粒在空气中硬起",
+      "result": "{target}乳晕微微皱起"
+    }
+  },
+  "爱抚腹肌到背脊": {
+    "start": {
+      "action": "你的手指从{target}腹肌绕向背脊",
+      "body": "{target}背脊缓缓弓起",
+      "result": "{target}肩胛骨向内收紧"
+    }
+  },
+  "爱抚腹肌到鸡巴": {
+    "start": {
+      "action": "你的指尖从{target}腹肌滑落至鸡巴",
+      "body": "{target}鸡巴贴着小腹弹起",
+      "result": "{target}青筋在茎身浮现"
+    }
+  },
+  "爱抚腹肌到卵蛋": {
+    "start": {
+      "action": "你的手指从{target}腹肌抚向卵蛋",
+      "body": "{target}卵蛋在掌心跳动",
+      "result": "{target}囊袋微微收缩"
+    }
+  },
+  "爱抚腹肌到大腿根": {
+    "start": {
+      "action": "你的手掌从{target}腹肌滑向大腿根",
+      "body": "{target}大腿根部的肌肉绷紧",
+      "result": "{target}胯部微微前送"
+    }
+  },
+  "爱抚背脊到脖颈": {
+    "start": {
+      "action": "你的手指从{target}背脊抚向脖颈",
+      "body": "{target}脖颈微微前倾",
+      "result": "{target}后颈汗毛竖起"
+    }
+  },
+  "爱抚背脊到手臂": {
+    "start": {
+      "action": "你的指尖从{target}背脊滑向手臂",
+      "body": "{target}手臂微微外展",
+      "result": "{target}肱二头肌微微鼓起"
+    }
+  },
+  "爱抚背脊到胸肌": {
+    "start": {
+      "action": "你的双手从{target}背脊绕至胸肌",
+      "body": "{target}胸肌在你掌下隆起",
+      "result": "{target}乳粒抵住掌心"
+    }
+  },
+  "爱抚背脊到腹肌": {
+    "start": {
+      "action": "你的手指从{target}背脊滑至腹肌",
+      "body": "{target}腹肌收紧",
+      "result": "{target}腰部微微扭动"
+    }
+  },
+  "爱抚鸡巴到胸肌": {
+    "start": {
+      "action": "你的手指从{target}鸡巴向上抚至胸肌",
+      "body": "{target}胸肌微微绷起",
+      "result": "{target}乳粒变得硬挺"
+    }
+  },
+  "爱抚鸡巴到乳粒": {
+    "start": {
+      "action": "你的指尖从{target}鸡巴画向乳粒",
+      "body": "{target}乳粒翘立",
+      "result": "{target}乳晕周围皮肤收紧"
+    }
+  },
+  "爱抚鸡巴到腹肌": {
+    "start": {
+      "action": "你的手指从{target}鸡巴滑至腹肌",
+      "body": "{target}腹肌起伏加剧",
+      "result": "{target}肚脐微微抽动"
+    }
+  },
+  "爱抚鸡巴到卵蛋": {
+    "start": {
+      "action": "你的手指从{target}鸡巴根部滑向卵蛋",
+      "body": "{target}卵蛋在指腹下滚动",
+      "result": "{target}囊袋贴上掌心"
+    }
+  },
+  "爱抚鸡巴到大腿根": {
+    "start": {
+      "action": "你的指尖从{target}鸡巴滑向大腿根",
+      "body": "{target}大腿根部肌肉绷紧",
+      "result": "{target}胯部微微抬起"
+    }
+  },
+  "爱抚卵蛋到胸肌": {
+    "start": {
+      "action": "你的手指从{target}卵蛋向上抚至胸肌",
+      "body": "{target}胸肌隆起",
+      "result": "{target}乳粒擦过指尖"
+    }
+  },
+  "爱抚卵蛋到乳粒": {
+    "start": {
+      "action": "你的指尖从{target}卵蛋滑向乳粒",
+      "body": "{target}乳粒在指腹下硬起",
+      "result": "{target}皮肤泛起红晕"
+    }
+  },
+  "爱抚卵蛋到腹肌": {
+    "start": {
+      "action": "你的手指从{target}卵蛋抚至腹肌",
+      "body": "{target}腹肌微微起伏",
+      "result": "{target}腰部轻轻一颤"
+    }
+  },
+  "爱抚卵蛋到鸡巴": {
+    "start": {
+      "action": "你的手指从{target}卵蛋滑至鸡巴根部",
+      "body": "{target}鸡巴高高翘起",
+      "result": "{target}龟头渗出清液"
+    }
+  },
+  "爱抚卵蛋到大腿根": {
+    "start": {
+      "action": "你的手指从{target}卵蛋滑向大腿根",
+      "body": "{target}大腿微微张开",
+      "result": "{target}囊袋轻轻晃动"
+    }
+  },
+  "爱抚大腿根到腹肌": {
+    "start": {
+      "action": "你的手指从{target}大腿根向上滑至腹肌",
+      "body": "{target}腹肌微微绷起",
+      "result": "{target}腰部向前微送"
+    }
+  },
+  "爱抚大腿根到鸡巴": {
+    "start": {
+      "action": "你的指尖从{target}大腿根滑向鸡巴",
+      "body": "{target}鸡巴弹起",
+      "result": "{target}青筋在茎身跳动"
+    }
+  },
+  "爱抚大腿根到卵蛋": {
+    "start": {
+      "action": "你的手指从{target}大腿根抚向卵蛋",
+      "body": "{target}卵蛋在掌心微微收紧",
+      "result": "{target}囊袋表面起皱"
+    }
+  },
+  "爱抚大腿根到小腿": {
+    "start": {
+      "action": "你的手指从{target}大腿根滑向小腿",
+      "body": "{target}小腿肌肉绷紧",
+      "result": "{target}脚趾微微蜷缩"
+    }
+  },
+  "爱抚小腿到大腿根": {
+    "start": {
+      "action": "你的手指从{target}小腿向上抚至大腿根",
+      "body": "{target}大腿肌肉微微隆起",
+      "result": "{target}胯部轻轻前送"
+    }
+  },
+  "爱抚小腿到脚踝": {
+    "start": {
+      "action": "你的指尖从{target}小腿滑至脚踝",
+      "body": "{target}脚踝微微转动",
+      "result": "{target}跟腱绷紧"
+    }
+  },
+  "爱抚小腿到脚掌": {
+    "start": {
+      "action": "你的手指从{target}小腿抚向脚掌",
+      "body": "{target}脚掌微微弓起",
+      "result": "{target}脚心沁出细汗"
+    }
+  },
+  "爱抚小腿到脚趾": {
+    "start": {
+      "action": "你的指尖从{target}小腿滑至脚趾",
+      "body": "{target}脚趾蜷曲又张开",
+      "result": "{target}脚趾间挤出细汗"
+    }
+  },
+  "爱抚脚踝到小腿": {
+    "start": {
+      "action": "你的手指从{target}脚踝向上抚至小腿",
+      "body": "{target}小腿肌肉微微绷起",
+      "result": "{target}跟腱轻轻跳动"
+    }
+  },
+  "爱抚脚踝到脚掌": {
+    "start": {
+      "action": "你的指尖从{target}脚踝滑至脚掌",
+      "body": "{target}脚掌弓起",
+      "result": "{target}脚心皮肤泛起红潮"
+    }
+  },
+  "爱抚脚踝到脚趾": {
+    "start": {
+      "action": "你的手指从{target}脚踝抚向脚趾",
+      "body": "{target}脚趾微微分开",
+      "result": "{target}脚趾缝间渗出薄汗"
+    }
+  },
+  "爱抚脚掌到小腿": {
+    "start": {
+      "action": "你的手指从{target}脚掌向上抚至小腿",
+      "body": "{target}小腿肌肉绷紧",
+      "result": "{target}膝盖微微弯曲"
+    }
+  },
+  "爱抚脚掌到脚踝": {
+    "start": {
+      "action": "你的指尖从{target}脚掌滑至脚踝",
+      "body": "{target}脚踝轻轻转动",
+      "result": "{target}跟腱微微绷起"
+    }
+  },
+  "爱抚脚掌到脚趾": {
+    "start": {
+      "action": "你的手指从{target}脚掌滑至脚趾",
+      "body": "{target}脚趾蜷曲又张开",
+      "result": "{target}趾尖泛起红色"
+    }
+  },
+  "爱抚脚趾到小腿": {
+    "start": {
+      "action": "你的手指从{target}脚趾向上抚至小腿",
+      "body": "{target}小腿肌肉微微隆起",
+      "result": "{target}膝盖轻轻一颤"
+    }
+  },
+  "爱抚脚趾到脚踝": {
+    "start": {
+      "action": "你的指尖从{target}脚趾滑至脚踝",
+      "body": "{target}脚踝微微转动",
+      "result": "{target}跟腱轻轻跳动"
+    }
+  },
+  "爱抚脚趾到脚掌": {
+    "start": {
+      "action": "你的手指从{target}脚趾滑至脚掌",
+      "body": "{target}脚掌弓起",
+      "result": "{target}脚心皮肤泛起红潮"
+    }
+  },
+  "传教士位（被动）你亲吻发丝": {
+    "start": {
+      "action": "你躺在{target}身下，被缓缓插入，同时低头亲吻他的发丝",
+      "body": "双腿被{target}架在肩上，臀部微微悬空",
+      "result": "发丝掠过你的鼻尖，带来一丝痒意"
+    }
+  },
+  "传教士位（被动）你亲吻额头": {
+    "start": {
+      "action": "你被{target}压着插入，同时仰头轻吻他的额头",
+      "body": "后背紧贴床面，{target}的胸膛压在你身上",
+      "result": "额头的温度让你心跳加速"
+    }
+  },
+  "传教士位（被动）你亲吻鼻梁": {
+    "start": {
+      "action": "你被{target}深插到底，同时凑近亲吻他的鼻尖",
+      "body": "双腿环住{target}的腰，身体完全贴合",
+      "result": "鼻尖的触碰让你呼吸一滞"
+    }
+  },
+  "传教士位（被动）你亲吻脸颊": {
+    "start": {
+      "action": "你被{target}有节奏地抽插，同时侧头亲吻他的脸颊",
+      "body": "双手抓住{target}的肩膀，随着动作起伏",
+      "result": "脸颊的汗水带来咸涩的味道"
+    }
+  },
+  "传教士位（被动）你亲吻嘴唇": {
+    "start": {
+      "action": "你被{target}插入后用力顶弄，同时主动吻上他的嘴唇",
+      "body": "下半身被抬起，唇瓣相贴交换呼吸",
+      "result": "彼此的喘息在唇间交汇"
+    }
+  },
+  "传教士位（被动）你亲吻耳廓": {
+    "start": {
+      "action": "你被{target}挺入深处，同时转头轻吻他的耳廓",
+      "body": "身体被折叠，耳朵贴在你的唇边",
+      "result": "耳廓的颤抖传递到你的舌尖"
+    }
+  },
+  "侧躺插入（被动）你亲吻手指": {
+    "start": {
+      "action": "你侧躺着被{target}从身后插入，同时握起他的手亲吻指尖",
+      "body": "一条腿被抬起，身体弯曲成弧形",
+      "result": "手指在你的唇间微微蜷缩"
+    }
+  },
+  "背后抱操（被动）你亲吻手指": {
+    "start": {
+      "action": "你被{target}从背后抱着插入，同时抓住他的手亲吻指尖",
+      "body": "后背紧贴{target}胸口，双腿微微分开",
+      "result": "手指因用力而泛白，在你唇边轻颤"
+    }
+  },
+  "骑乘位（被动）你亲吻发丝": {
+    "start": {
+      "action": "你骑在{target}上方被缓缓插入，同时低头亲吻他的发丝",
+      "body": "双手撑在{target}胸口，身体缓缓下坐",
+      "result": "发丝缠绕在唇间，带着洗发水的气味"
+    }
+  },
+  "骑乘位（被动）你亲吻额头": {
+    "start": {
+      "action": "你坐在{target}身上被完整插入，同时俯身亲吻他的额头",
+      "body": "膝盖跪在{target}身体两侧，腰肢下沉",
+      "result": "额头的汗水在你的唇上化开"
+    }
+  },
+  "骑乘位（被动）你亲吻鼻梁": {
+    "start": {
+      "action": "你骑在{target}身上被抽插，同时低头亲吻他的鼻尖",
+      "body": "身体随着{target}挺腰的动作上下晃动",
+      "result": "鼻尖的触碰让你低声呜咽"
+    }
+  },
+  "骑乘位（被动）你亲吻脸颊": {
+    "start": {
+      "action": "你骑在{target}身上被狠顶，同时侧头亲吻他的脸颊",
+      "body": "双手抱住{target}的头，身体前倾",
+      "result": "脸颊的胡茬轻扎你的唇"
+    }
+  },
+  "骑乘位（被动）你亲吻嘴唇": {
+    "start": {
+      "action": "你骑在{target}身上被按着腰，同时吻上他的嘴唇",
+      "body": "臀部完全贴合{target}的胯部",
+      "result": "彼此的津液在嘴角溢出"
+    }
+  },
+  "骑乘位（被动）你亲吻耳廓": {
+    "start": {
+      "action": "你骑在{target}身上被深插，同时转头亲吻他的耳廓",
+      "body": "身体因快感而绷直，耳畔是他的呻吟",
+      "result": "耳廓的敏感让你更用力地含住"
+    }
+  },
+  "火车便当（被动）你亲吻发丝": {
+    "start": {
+      "action": "你被{target}拦腰抱起插入，同时低头亲吻他的发丝",
+      "body": "背部悬空，全身重量压在{target}身上",
+      "result": "发梢在你唇间滑动，带着汗水的咸味"
+    }
+  },
+  "火车便当（被动）你亲吻额头": {
+    "start": {
+      "action": "你被{target}扛在肩上插入，同时仰头亲吻他的额头",
+      "body": "双腿无力地垂下，随着抽插晃动",
+      "result": "额头的触感让你恍惚"
+    }
+  },
+  "火车便当（被动）你亲吻鼻梁": {
+    "start": {
+      "action": "你被{target}抱着操弄，同时凑近亲吻他的鼻尖",
+      "body": "身体完全悬空，只能攀附{target}的肩膀",
+      "result": "鼻尖的凉意让你一颤"
+    }
+  },
+  "火车便当（被动）你亲吻脸颊": {
+    "start": {
+      "action": "你被{target}抱着猛顶，同时侧头亲吻他的脸颊",
+      "body": "手臂环住{target}的脖子，臀部被托起",
+      "result": "脸颊的温度让你眼眶湿润"
+    }
+  },
+  "火车便当（被动）你亲吻嘴唇": {
+    "start": {
+      "action": "你被{target}抬起臀部插入，同时吻上他的嘴唇",
+      "body": "身体上下颠簸，只能紧贴{target}",
+      "result": "唇瓣的触碰带着喘息的颤抖"
+    }
+  },
+  "火车便当（被动）你亲吻耳廓": {
+    "start": {
+      "action": "你被{target}抱着狂干，同时转头轻吻他的耳廓",
+      "body": "后背被{target}的手臂固定，耳廓在唇边发烫",
+      "result": "耳廓的颤抖让你加深了亲吻"
+    }
+  },
+  "传教士位（被动）你爱抚脖颈": {
+    "start": {
+      "action": "你边被插入边爱抚{target}的脖颈",
+      "body": "{target}俯身在你上方，颈侧贴近你的手心",
+      "result": "{target}颈动脉在你指下搏动"
+    }
+  },
+  "传教士位（被动）你爱抚手臂": {
+    "start": {
+      "action": "你边被插入边爱抚{target}的手臂",
+      "body": "{target}双肘撑在你身侧，手臂紧绷",
+      "result": "{target}肱二头肌在你指尖微颤"
+    }
+  },
+  "传教士位（被动）你爱抚手指": {
+    "start": {
+      "action": "你边被插入边爱抚{target}的手指",
+      "body": "{target}十指与你交握，关节弯曲",
+      "result": "指缝间溢出黏腻的汗液"
+    }
+  },
+  "传教士位（被动）你爱抚胸肌": {
+    "start": {
+      "action": "你边被插入边爱抚{target}的胸肌",
+      "body": "{target}胸膛起伏，胸肌在你掌下滚动",
+      "result": "{target}的乳尖不经意蹭过你的虎口"
+    }
+  },
+  "传教士位（被动）你爱抚乳粒": {
+    "start": {
+      "action": "你边被插入边搓揉{target}的乳粒",
+      "body": "{target}乳头在你指腹间硬挺凸起",
+      "result": "{target}喉间滚过一声低喘"
+    }
+  },
+  "传教士位（被动）你爱抚腹肌": {
+    "start": {
+      "action": "你边被插入边抚摸{target}的腹肌",
+      "body": "{target}腹部随着抽插绷紧又放松",
+      "result": "掌下八块腹肌的沟壑分明"
+    }
+  },
+  "传教士位（被动）你爱抚背脊": {
+    "start": {
+      "action": "你边被插入边抚过{target}的背脊",
+      "body": "{target}弓起后背，脊柱沟在你指下滑过",
+      "result": "{target}的腰窝凹陷处汗珠滚动"
+    }
+  },
+  "侧躺插入（被动）你爱抚手臂": {
+    "start": {
+      "action": "你侧躺着边被插入边爱抚{target}的手臂",
+      "body": "{target}从后方环住你，手臂横在你胸前",
+      "result": "你的指尖沿着{target}前臂的汗毛滑下"
+    }
+  },
+  "侧躺插入（被动）你爱抚手指": {
+    "start": {
+      "action": "你侧躺着边被插入边爱抚{target}的手指",
+      "body": "{target}的手指与你的手指交缠",
+      "result": "每个指节都被你细细揉捏"
+    }
+  },
+  "背后抱操（被动）你爱抚手臂": {
+    "start": {
+      "action": "你被从背后操干时爱抚{target}的手臂",
+      "body": "{target}从后方环抱着你，手臂勒在你腰间",
+      "result": "{target}肱桡肌在你指下硬邦邦地鼓胀"
+    }
+  },
+  "背后抱操（被动）你爱抚手指": {
+    "start": {
+      "action": "你被从背后操干时握住{target}的手指",
+      "body": "{target}的十指从腋下穿过扣在你胸前",
+      "result": "你一根根地揉搓{target}的指关节"
+    }
+  },
+  "骑乘位（被动）你爱抚发丝": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时爱抚他的发丝",
+      "body": "{target}仰头看着你，头发被你拢住",
+      "result": "你的指缝里缠绕着{target}微湿的发尾"
+    }
+  },
+  "骑乘位（被动）你爱抚额头": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时抚摸他的额头",
+      "body": "{target}额前碎发被汗水打湿",
+      "result": "你的拇指擦过{target}的眉骨"
+    }
+  },
+  "骑乘位（被动）你爱抚脸颊": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时抚摸他的脸颊",
+      "body": "{target}偏过头，脸侧蹭过你的掌心",
+      "result": "你的指腹揉过{target}颧骨上的汗珠"
+    }
+  },
+  "骑乘位（被动）你爱抚嘴唇": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时抚摸他的嘴唇",
+      "body": "{target}微微张嘴，唇瓣蹭过你的指腹",
+      "result": "你的拇指按在{target}的下唇上揉搓"
+    }
+  },
+  "骑乘位（被动）你爱抚耳廓": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时揉捏他的耳廓",
+      "body": "{target}的耳廓在你指间发烫变红",
+      "result": "你呼出的热气喷在{target}耳后"
+    }
+  },
+  "骑乘位（被动）你爱抚脖颈": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时爱抚他的脖颈",
+      "body": "{target}喉结上下滚动，颈动脉突突跳动",
+      "result": "你的手环住{target}的脖子"
+    }
+  },
+  "骑乘位（被动）你爱抚手臂": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时爱抚他的手臂",
+      "body": "{target}扶住你的腰侧，手臂肌肉硬邦邦地绷着",
+      "result": "你的指甲划过{target}前臂的青筋"
+    }
+  },
+  "骑乘位（被动）你爱抚手指": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时握住他的手指",
+      "body": "{target}的十指与你交握在胸前",
+      "result": "你的指腹嵌进{target}的指缝"
+    }
+  },
+  "骑乘位（被动）你爱抚胸肌": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时抚摸他的胸肌",
+      "body": "{target}胸肌在你掌下起伏颤动",
+      "result": "你的指甲刮过{target}的乳晕边缘"
+    }
+  },
+  "骑乘位（被动）你爱抚乳粒": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时搓弄他的乳粒",
+      "body": "{target}乳头在你指间硬挺挺地立起",
+      "result": "{target}的脊背猛地弓起"
+    }
+  },
+  "骑乘位（被动）你爱抚腹肌": {
+    "start": {
+      "action": "你跨坐在{target}身上操干时抚摸他的腹肌",
+      "body": "{target}腹肌随着你的上下起伏而绷紧",
+      "result": "你的掌心覆盖在{target}紧实的八块腹肌上"
+    }
+  },
+  "火车便当（被动）你爱抚脖颈": {
+    "start": {
+      "action": "你被{target}抱着操干时爱抚他的脖颈",
+      "body": "{target}托着你，颈侧动脉在你的唇边跳动",
+      "result": "你的牙齿轻咬{target}的喉结"
+    }
+  },
+  "火车便当（被动）你爱抚手臂": {
+    "start": {
+      "action": "你被{target}抱着操干时爱抚他的手臂",
+      "body": "{target}托着你，手臂肌肉虬结发力",
+      "result": "你的指尖划过{target}暴起的青筋"
+    }
+  },
+  "火车便当（被动）你爱抚胸肌": {
+    "start": {
+      "action": "你被{target}抱着操干时抚摸他的胸肌",
+      "body": "{target}的胸肌紧贴着你的胸膛挤压",
+      "result": "汗水在你们之间滑腻地摩擦"
+    }
+  },
+  "火车便当（被动）你爱抚乳粒": {
+    "start": {
+      "action": "你被{target}抱着操干时拨弄他的乳粒",
+      "body": "{target}乳粒在你指腹间硬起",
+      "result": "{target}托着你的手紧了紧"
+    }
+  },
+  "火车便当（被动）你爱抚腹肌": {
+    "start": {
+      "action": "你被{target}抱着操干时抚摸他的腹肌",
+      "body": "{target}腹部随着顶撞的节奏绷紧",
+      "result": "你的掌根陷入{target}腹肌的沟壑中"
+    }
+  },
+  "火车便当（被动）你爱抚背脊": {
+    "start": {
+      "action": "你被{target}抱着操干时抚过他的背脊",
+      "body": "{target}弓着背，脊柱沟在你指下滑过",
+      "result": "你的指尖停留在{target}的腰窝"
+    }
+  },
+  "传教士位（主动）": {
+    "start": {
+      "action": "你分开{target}的双腿，缓缓将肉棒抵在他穴口，腰腹用力一寸寸插入",
+      "body": "{target}仰面躺着，双腿大开缠在你腰间",
+      "result": "{target}的雄穴被完全撑开，传来一声压抑的闷哼"
+    },
+    "holding": [
+      {
+        "action": "你快速挺动腰肢啪啪抽插，每一下都深深干进最里",
+        "body": "{target}的大腿被压向胸口，臀部悬空",
+        "result": "{target}的呻吟随着撞击破碎"
+      },
+      {
+        "action": "你九浅一深地变换节奏，龟头在{target}的肠道内碾压",
+        "body": "{target}双手紧紧抓住床单，指节泛白",
+        "result": "{target}的腹肌紧绷，汁水从交合处溅出"
+      },
+      {
+        "action": "你俯身吻住{target}，同时胯下不停猛烈冲刺",
+        "body": "两人胸膛紧贴，体温交融",
+        "result": "{target}的呼吸被堵住，只有含糊的呜咽"
+      }
+    ],
+    "end": {
+      "action": "你猛地拔出肉棒，发出啵的清脆声响",
+      "body": "{target}双腿无力滑落，穴口大张翕动",
+      "result": "一道白浊从{target}的体内缓缓流出"
+    }
+  },
+  "侧躺插入（主动）": {
+    "start": {
+      "action": "你让{target}侧躺，抬起他一侧大腿，从身后缓缓挤进他的臀缝",
+      "body": "{target}身体微侧，两腿交叠",
+      "result": "{target}的穴口被龟头抵住，肌肉紧张地收缩"
+    },
+    "holding": [
+      {
+        "action": "你扶着{target}的腰侧缓缓抽送，每次顶入都在最深处研磨",
+        "body": "{target}一条腿被你架在臂弯",
+        "result": "{target}的后颈渗出细汗，低低地喘息"
+      },
+      {
+        "action": "你腰胯加速，肉棒在紧窄的肠道里快速进出",
+        "body": "{target}侧卧的姿势让他无法发力，只能任你摆弄",
+        "result": "{target}的臀肉被撞得泛红"
+      },
+      {
+        "action": "你一手揉捏{target}的乳头，一手固定住他的胯骨狠狠冲刺",
+        "body": "{target}的手肘撑床，脊背弓起",
+        "result": "{target}压抑的呻吟变得高亢"
+      }
+    ],
+    "end": {
+      "action": "你抽离肉棒，带出黏连的银丝",
+      "body": "{target}侧躺着一动不动，穴口还在微微收缩",
+      "result": "淫水顺着{target}的大腿滴落"
+    }
+  },
+  "背后抱操（主动）": {
+    "start": {
+      "action": "你从背后贴紧{target}，双手扶住他的腰，将肉棒从他臀缝缓缓插入",
+      "body": "{target}双手撑墙，臀部向后高高翘起",
+      "result": "{target}的菊穴将你的肉棒整个吞入"
+    },
+    "holding": [
+      {
+        "action": "你掐着{target}的腰快速挺动，胯骨撞击他的臀肉发出啪啪声",
+        "body": "{target}弓着背，额头抵在墙上",
+        "result": "{target}的喘息越来越重"
+      },
+      {
+        "action": "你让{target}更深地塌腰，然后从后猛力贯穿他的甬道",
+        "body": "{target}的双腿微微发颤，膝盖弯曲",
+        "result": "{target}的前液滴落在地，留下一滩水渍"
+      },
+      {
+        "action": "你俯身压在{target}背上，一边操一边在他耳边粗喘",
+        "body": "两人紧密贴合，汗水交融",
+        "result": "{target}被干得说不出话，只能呜呜呻吟"
+      }
+    ],
+    "end": {
+      "action": "你后退一步拔出肉棒，发出湿润的一声啵",
+      "body": "{target}的臀部还维持着撅起的姿势",
+      "result": "精液从{target}合不拢的穴口缓缓淌出"
+    }
+  },
+  "骑乘位（主动）": {
+    "start": {
+      "action": "你让{target}跨坐在你身上，扶着他的腰将他的穴口对准你的龟头，然后让他缓缓坐下",
+      "body": "你仰躺着，{target}骑在你腰上",
+      "result": "{target}的雄穴将你的肉棒完全吞没"
+    },
+    "holding": [
+      {
+        "action": "你挺胯向上顶，同时双手握着{target}的腰辅助他上下起伏",
+        "body": "{target}双手撑在你胸口，身体上下律动",
+        "result": "{target}的鸡巴在你们腹间甩动，甩出点点前液"
+      },
+      {
+        "action": "你加快顶胯的频率，龟头次次顶中{target}的前列腺",
+        "body": "{target}的腿肌肉紧绷，几乎支撑不住",
+        "result": "{target}的呻吟变得浪荡，浑身失力"
+      },
+      {
+        "action": "你坐起身将{target}抱在怀里，从下往上狠狠贯穿着他",
+        "body": "两人紧紧相拥，{target}蜷在你腿上",
+        "result": "{target}咬住你的肩膀，闷哼着承受"
+      }
+    ],
+    "end": {
+      "action": "你托着{target}的臀将他抬起，让他慢慢离开你的肉棒",
+      "body": "{target}瘫在你身上，大口喘息",
+      "result": "你的精液从他张开的穴口倒流而出"
+    }
+  },
+  "火车便当（主动）": {
+    "start": {
+      "action": "你抱起{target}，让他双腿环住你的腰，然后将他身体微微调整角度，肉棒对准他的穴口缓缓插进",
+      "body": "{target}悬空，背靠墙壁，完全依靠你的力量支撑",
+      "result": "体重让{target}的整个身体沉下，将你的肉棒一吞到底"
+    },
+    "holding": [
+      {
+        "action": "你双手托住{target}的臀部上下抛送，肉棒在他悬空的身体里猛烈进出",
+        "body": "{target}的双臂死死环住你的脖子",
+        "result": "{target}被干得只能发出急促的喘息"
+      },
+      {
+        "action": "你一边抱着{target}走动一边抽插，每走一步都加深一次顶入",
+        "body": "{target}随着你的步伐晃动，没有着力点",
+        "result": "{target}的呻吟断断续续，失去节奏"
+      },
+      {
+        "action": "你将{target}抵在墙上猛力冲刺，胯骨撞得他臀部啪啪作响",
+        "body": "{target}后背紧贴墙壁，双腿在空中乱蹬",
+        "result": "{target}的头无力后仰，嘴角流下涎水"
+      }
+    ],
+    "end": {
+      "action": "你慢慢蹲下让{target}双脚落地，肉棒从他体内滑出",
+      "body": "{target}双腿打颤，几乎站不住",
+      "result": "一股精液从他穴口涌出，滴落在地面"
+    }
+  },
+  "传教士位（被动）": {
+    "start": {
+      "action": "{target}抬起你的双腿架在肩上，龟头抵住你后穴缓缓插入",
+      "body": "你仰面躺着，双腿大开，后穴暴露无遗",
+      "result": "你身体骤然绷紧"
+    },
+    "holding": [
+      {
+        "action": "{target}快速挺胯，鸡巴在你体内横冲直撞",
+        "body": "你的双腿被压向胸口，臀部高高抬起",
+        "result": "你闷哼出声"
+      },
+      {
+        "action": "{target}放慢节奏，龟头在你体内碾磨着每一寸肠壁",
+        "body": "你双手攀上{target}宽阔的背脊",
+        "result": "你浑身酥麻"
+      },
+      {
+        "action": "{target}俯身压住你，一边深插一边在你颈间舔舐",
+        "body": "你整个人都被{target}笼罩在身下",
+        "result": "你意识模糊"
+      }
+    ],
+    "end": {
+      "action": "{target}啵地一声拔出肉棒",
+      "body": "你的双腿从{target}肩上滑落",
+      "result": "后穴空虚地收缩"
+    }
+  },
+  "侧躺插入（被动）": {
+    "start": {
+      "action": "{target}从身后环住你的腰，抬起你一条腿，将鸡巴从侧面缓缓顶入你体内",
+      "body": "你侧躺着蜷缩在{target}怀里",
+      "result": "你被填满的触感惊得吸气"
+    },
+    "holding": [
+      {
+        "action": "{target}缓慢地挺动腰肢，肉棒在你体内进出流畅",
+        "body": "你的后背紧贴着{target}滚烫的胸膛",
+        "result": "你舒服地眯起眼睛"
+      },
+      {
+        "action": "{target}加快了速度，啪啪的水声在房间回荡",
+        "body": "你被顶得身体微微前倾",
+        "result": "你低低呻吟"
+      },
+      {
+        "action": "{target}伸手揉搓你的乳头，同时下身猛操",
+        "body": "你侧卧着被{target}牢牢禁锢",
+        "result": "你浑身战栗"
+      }
+    ],
+    "end": {
+      "action": "{target}松开你的腿，从你体内慢慢抽出肉棒",
+      "body": "你依旧侧卧着",
+      "result": "一股热流从穴口流出"
+    }
+  },
+  "背后抱操（被动）": {
+    "start": {
+      "action": "{target}从背后按住你的腰，让你弯腰扶着墙壁，鸡巴从后面对准后穴插入",
+      "body": "你双手撑墙，臀部高高翘起",
+      "result": "后穴被撑开的饱胀感让你双腿发软"
+    },
+    "holding": [
+      {
+        "action": "{target}掐着你的腰，大力抽插，肉棒每次都尽根没入",
+        "body": "你被撞得向前踉跄",
+        "result": "你发出压抑的闷哼"
+      },
+      {
+        "action": "{target}放慢速度，深入浅出地操弄",
+        "body": "{target}的胸膛贴着你的后背",
+        "result": "你被磨得腰眼发麻"
+      },
+      {
+        "action": "{target}一手伸到你胯下套弄你的阴茎，一手拽着你的头发，身后猛干",
+        "body": "你被前后夹击，身体弓起",
+        "result": "你痉挛着射精"
+      }
+    ],
+    "end": {
+      "action": "{target}松开你的头发，后退半步拔出一半的肉棒",
+      "body": "你无力地趴在墙上",
+      "result": "你喘息不止"
+    }
+  },
+  "骑乘位（被动）": {
+    "start": {
+      "action": "{target}躺下，你跨坐在他身上，扶着他的肉棒对准自己的后穴缓缓坐下",
+      "body": "你双手撑着{target}的胸膛骑在他身上",
+      "result": "你体内的肉棒又硬又烫"
+    },
+    "holding": [
+      {
+        "action": "你上下起伏，主动套弄{target}的肉棒",
+        "body": "你仰头，腰肢如蛇摆动",
+        "result": "{target}舒服地叹息"
+      },
+      {
+        "action": "{target}扶住你的腰，开始向上挺动，主动向上操你",
+        "body": "你被顶得上下颠簸",
+        "result": "交合处发出噗嗤水声"
+      },
+      {
+        "action": "你加快速度，在他身上疯狂扭动",
+        "body": "你俯身吻住{target}",
+        "result": "两人一起颤抖"
+      }
+    ],
+    "end": {
+      "action": "你撑起身，抬起屁股让肉棒从体内滑出",
+      "body": "你跨坐在{target}身上微微喘息",
+      "result": "后穴不受控制地收缩"
+    }
+  },
+  "火车便当（被动）": {
+    "start": {
+      "action": "{target}将你整个人抱起来，让你双腿夹住他的腰，然后挺腰将鸡巴插进你的后穴",
+      "body": "你悬空挂在{target}身上，没有任何支撑点",
+      "result": "你只能紧紧搂住{target}的脖子"
+    },
+    "holding": [
+      {
+        "action": "{target}托着你的臀部上下颠簸，每一下都让肉棒碾过你的肠壁",
+        "body": "你随着{target}的动作上下起伏",
+        "result": "你感觉自己像在云中飘荡"
+      },
+      {
+        "action": "{target}边走边操，每走一步都顶到最深处",
+        "body": "你的后背撞在墙上又被抱回来",
+        "result": "你被干得说不出话"
+      },
+      {
+        "action": "{target}将你压在墙上猛烈抽插，节奏越来越快",
+        "body": "你的双腿紧紧盘在{target}腰间",
+        "result": "你眼前发白"
+      }
+    ],
+    "end": {
+      "action": "{target}抱着你缓缓蹲下，肉棒从你体内拔出",
+      "body": "你瘫坐在地上，双腿大张",
+      "result": "精液从红肿的穴口滴落"
+    }
+  },
+  "传教士位（主动）你亲吻发丝到额头": {
+    "start": {
+      "action": "你边缓缓挺腰抽插，边低头从{target}的发丝一路吻到他的额头",
+      "body": "{target}仰面躺着，双腿缠在你腰间",
+      "result": "{target}的发丝蹭过你的鼻尖，留下一缕清香"
+    }
+  },
+  "传教士位（主动）你亲吻发丝到鼻梁": {
+    "start": {
+      "action": "你边有节奏地抽送，边沿着{target}的发丝向下亲吻，最终落在他的鼻梁上",
+      "body": "{target}双手无力地搭在你肩上，身体随你的动作起伏",
+      "result": "{target}的鼻尖因呼吸而微微翕动"
+    }
+  },
+  "传教士位（主动）你亲吻发丝到脸颊": {
+    "start": {
+      "action": "你边顶弄着{target}的紧窄甬道，边用嘴唇从他发丝滑到他的脸颊",
+      "body": "{target}偏过头，露出泛红的面颊",
+      "result": "{target}的脸颊在你唇下微微发烫"
+    }
+  },
+  "传教士位（主动）你亲吻发丝到嘴唇": {
+    "start": {
+      "action": "你边深深插入{target}，边从发丝开始一路轻吻，最后覆上他的嘴唇",
+      "body": "{target}的唇瓣微张，呼吸急促",
+      "result": "{target}的呻吟被堵在喉间"
+    }
+  },
+  "传教士位（主动）你亲吻发丝到耳廓": {
+    "start": {
+      "action": "你边缓慢抽动，边用嘴唇从{target}的发丝游走到他的耳廓",
+      "body": "{target}的耳根迅速染上血色",
+      "result": "{target}的耳尖在你热息下轻颤"
+    }
+  },
+  "传教士位（主动）你亲吻额头到发丝": {
+    "start": {
+      "action": "你边挺腰操干，边低头从{target}的额头吻起，辗转至他的发丝间",
+      "body": "{target}的额发被汗水打湿，贴在皮肤上",
+      "result": "{target}的呼吸带着汗水的咸涩"
+    }
+  },
+  "传教士位（主动）你亲吻额头到鼻梁": {
+    "start": {
+      "action": "你边抽插着，边用嘴唇从{target}的额头滑过，落到他的鼻尖",
+      "body": "{target}的睫毛因你的触碰而颤动",
+      "result": "{target}的鼻尖在你唇下微微发痒"
+    }
+  },
+  "传教士位（主动）你亲吻额头到脸颊": {
+    "start": {
+      "action": "你边加速挺送，边从{target}的额头一路吻到他的脸颊",
+      "body": "{target}的颊肉因情动而泛起红晕",
+      "result": "{target}难耐地侧过脸"
+    }
+  },
+  "传教士位（主动）你亲吻额头到嘴唇": {
+    "start": {
+      "action": "你边深入顶弄，边从{target}的额头轻吻而下，最终攫住他的双唇",
+      "body": "{target}的唇瓣被你含住，微微张开",
+      "result": "{target}的呜咽化在你口中"
+    }
+  },
+  "传教士位（主动）你亲吻额头到耳廓": {
+    "start": {
+      "action": "你边有规律地抽送，边用嘴唇从{target}的额头移到他的耳廓",
+      "body": "{target}的耳廓在你热息下敏感地泛红",
+      "result": "{target}的喘息带着低沉的呜咽"
+    }
+  },
+  "传教士位（主动）你亲吻鼻梁到发丝": {
+    "start": {
+      "action": "你边摆腰操干，边从{target}的鼻梁开始，一路吻到他的发丝间",
+      "body": "{target}的额发被你拨开，露出光洁的额头",
+      "result": "{target}的发梢在你唇间滑过"
+    }
+  },
+  "传教士位（主动）你亲吻鼻梁到额头": {
+    "start": {
+      "action": "你边缓缓进出，边用嘴唇从{target}的鼻尖上游移到他的额头",
+      "body": "{target}仰起下巴，露出额头的细汗",
+      "result": "{target}的额头上留下你温热的触感"
+    }
+  },
+  "传教士位（主动）你亲吻鼻梁到脸颊": {
+    "start": {
+      "action": "你边抽插着，边从{target}的鼻梁吻到他的脸颊",
+      "body": "{target}的颊肉被你轻轻含住",
+      "result": "{target}的呼吸愈发紊乱"
+    }
+  },
+  "传教士位（主动）你亲吻鼻梁到嘴唇": {
+    "start": {
+      "action": "你边顶入深处，边顺着{target}的鼻梁吻落，最终贴上他的嘴唇",
+      "body": "{target}的唇瓣因你而微微张开",
+      "result": "{target}的呻吟被吞入你的口中"
+    }
+  },
+  "传教士位（主动）你亲吻鼻梁到耳廓": {
+    "start": {
+      "action": "你边挺动腰肢，边从{target}的鼻尖一路吻到他的耳廓",
+      "body": "{target}的耳廓在你唇间敏感地颤动",
+      "result": "{target}的呼吸声带着湿热的哽咽"
+    }
+  },
+  "传教士位（主动）你亲吻脸颊到发丝": {
+    "start": {
+      "action": "你边快速抽送，边用嘴唇从{target}的脸颊游走到他的发丝间",
+      "body": "{target}的发丝凌乱地散在枕上",
+      "result": "{target}的发香混着汗味钻进你的鼻腔"
+    }
+  },
+  "传教士位（主动）你亲吻脸颊到额头": {
+    "start": {
+      "action": "你边深入操干，边从{target}的脸颊轻吻而上，停留在他的额头",
+      "body": "{target}的额角沁出细密的汗珠",
+      "result": "{target}的额头在你唇下微微发热"
+    }
+  },
+  "传教士位（主动）你亲吻脸颊到鼻梁": {
+    "start": {
+      "action": "你边摆胯抽送，边用嘴唇从{target}的脸颊移到他的鼻梁",
+      "body": "{target}的鼻尖因你而微微发皱",
+      "result": "{target}的呼吸带着克制的颤音"
+    }
+  },
+  "传教士位（主动）你亲吻脸颊到嘴唇": {
+    "start": {
+      "action": "你边加速顶弄，边从{target}的脸颊吻到他的嘴唇，含住他的下唇",
+      "body": "{target}的唇瓣被你的舌尖舔过",
+      "result": "{target}的双手不自觉抓紧了床单"
+    }
+  },
+  "传教士位（主动）你亲吻脸颊到耳廓": {
+    "start": {
+      "action": "你边有节奏地抽插，边用嘴唇从{target}的脸颊滑到他的耳廓",
+      "body": "{target}的耳廓在你热息下迅速充血",
+      "result": "{target}的喉间溢出压抑的喘息"
+    }
+  },
+  "传教士位（主动）你亲吻脸颊到脖颈": {
+    "start": {
+      "action": "你边挺腰操干，边从{target}的脸颊一路吻下，流连在他的脖颈",
+      "body": "{target}的脖颈因仰头而拉出性感的线条",
+      "result": "{target}的喉结在你唇下滚动"
+    }
+  },
+  "传教士位（主动）你亲吻嘴唇到额头": {
+    "start": {
+      "action": "你边深入抽送，边从{target}的嘴唇轻吻而上，落在他汗湿的额头",
+      "body": "{target}的唇瓣被你放开，泛着水光",
+      "result": "{target}的额头留下你温热的余韵"
+    }
+  },
+  "传教士位（主动）你亲吻嘴唇到鼻梁": {
+    "start": {
+      "action": "你边摆腰顶弄，边从{target}的嘴唇吻到他的鼻尖",
+      "body": "{target}的鼻尖因情动而微微发红",
+      "result": "{target}的呼吸带着你口中的温度"
+    }
+  },
+  "传教士位（主动）你亲吻嘴唇到脸颊": {
+    "start": {
+      "action": "你边抽插着，边用嘴唇从{target}的唇瓣滑到他的脸颊",
+      "body": "{target}的颊肉被你唇齿轻轻研磨",
+      "result": "{target}的嘴角溢出轻声呻吟"
+    }
+  },
+  "传教士位（主动）你亲吻嘴唇到耳廓": {
+    "start": {
+      "action": "你边快速挺送，边从{target}的嘴唇游走到他的耳廓",
+      "body": "{target}的耳廓在你热息下敏感地泛红",
+      "result": "{target}的呼吸声变得湿漉漉的"
+    }
+  },
+  "传教士位（主动）你亲吻嘴唇到脖颈": {
+    "start": {
+      "action": "你边深入顶入，边顺着{target}的唇瓣向下吻去，落在他的脖颈上",
+      "body": "{target}的脖颈在你唇下微微颤抖",
+      "result": "{target}的脉搏在你舌尖下跳动"
+    }
+  },
+  "传教士位（主动）你亲吻耳廓到额头": {
+    "start": {
+      "action": "你边摆胯抽送，边用嘴唇从{target}的耳廓吻到他的额头",
+      "body": "{target}的额头贴着你滚烫的唇",
+      "result": "{target}的呼吸带着被撩拨后的颤抖"
+    }
+  },
+  "传教士位（主动）你亲吻耳廓到鼻梁": {
+    "start": {
+      "action": "你边有节奏地操干，边从{target}的耳廓轻吻到他的鼻梁",
+      "body": "{target}的鼻尖在你唇下微微抽动",
+      "result": "{target}的呼吸带着湿漉漉的鼻音"
+    }
+  },
+  "传教士位（主动）你亲吻耳廓到脸颊": {
+    "start": {
+      "action": "你边加速挺进，边用嘴唇从{target}的耳廓移到他的脸颊",
+      "body": "{target}的脸颊被你蹭过，泛起红潮",
+      "result": "{target}不自觉蹭了蹭你的唇"
+    }
+  },
+  "传教士位（主动）你亲吻耳廓到嘴唇": {
+    "start": {
+      "action": "你边深深插入，边从{target}的耳廓一路吻下，最后覆上他的嘴唇",
+      "body": "{target}的耳廓还残留着你热气的余温",
+      "result": "{target}的唇瓣被你含住，舌根发麻"
+    }
+  },
+  "传教士位（主动）你亲吻耳廓到脖颈": {
+    "start": {
+      "action": "你边摆腰抽送，边用嘴唇从{target}的耳廓滑到他的脖颈",
+      "body": "{target}的脖颈因你而微微扬起",
+      "result": "{target}的喉间溢出低哑的呜咽"
+    }
+  },
+  "传教士位（主动）你亲吻脖颈到脸颊": {
+    "start": {
+      "action": "你边深入顶弄，边从{target}的脖颈一路吻上他的脸颊",
+      "body": "{target}的脸颊蹭过你的鼻尖",
+      "result": "{target}的皮肤上留下你唇齿的印记"
+    }
+  },
+  "传教士位（主动）你亲吻脖颈到嘴唇": {
+    "start": {
+      "action": "你边快速抽插，边从{target}的脖颈吻到他的双唇",
+      "body": "{target}的唇瓣因情动而微微肿胀",
+      "result": "{target}的舌尖与你交缠"
+    }
+  },
+  "传教士位（主动）你亲吻脖颈到耳廓": {
+    "start": {
+      "action": "你边有节奏地挺送，边用嘴唇从{target}的脖颈游走到他的耳廓",
+      "body": "{target}的耳廓在你热息下敏感地发烫",
+      "result": "{target}的呼吸带着黏腻的水声"
+    }
+  },
+  "传教士位（主动）你亲吻脖颈到胸肌": {
+    "start": {
+      "action": "你边摆腰操干，边从{target}的脖颈一路吻下，落在他的胸肌上",
+      "body": "{target}的胸肌在你唇下微微绷紧",
+      "result": "{target}的胸膛因呼吸而剧烈起伏"
+    }
+  },
+  "传教士位（主动）你亲吻脖颈到乳粒": {
+    "start": {
+      "action": "你边加速挺入，边顺着{target}的脖颈向下吻去，含住他的乳粒",
+      "body": "{target}的乳粒在你唇间迅速挺立",
+      "result": "{target}的腰肢因快感而弓起"
+    }
+  },
+  "传教士位（主动）你亲吻胸肌到脖颈": {
+    "start": {
+      "action": "你边深入抽送，边从{target}的胸肌一路吻回他的脖颈",
+      "body": "{target}的脖颈因仰头而拉出紧绷的线条",
+      "result": "{target}的脉搏在你唇下急促跳动"
+    }
+  },
+  "传教士位（主动）你亲吻胸肌到乳粒": {
+    "start": {
+      "action": "你边摆胯顶弄，边从{target}的胸肌吻到他的乳粒",
+      "body": "{target}的乳粒在你的舌下微微颤动",
+      "result": "{target}的指尖嵌进你的背肌"
+    }
+  },
+  "传教士位（主动）你亲吻乳粒到脖颈": {
+    "start": {
+      "action": "你边快速抽插，边从{target}的乳粒一路吻上他的脖颈",
+      "body": "{target}的脖颈上残留着你唇齿的痕迹",
+      "result": "{target}的呼吸带着破碎的颤音"
+    }
+  },
+  "传教士位（主动）你亲吻乳粒到胸肌": {
+    "start": {
+      "action": "你边有节奏地挺送，边用嘴唇从{target}的乳粒滑到他的胸肌",
+      "body": "{target}的胸肌在你唇下微微发硬",
+      "result": "{target}的腰身因快感而扭动"
+    }
+  },
+  "侧躺插入（主动）你亲吻发丝到脸颊": {
+    "start": {
+      "action": "你从{target}身后侧躺进入，缓缓插入湿滑的雄穴，同时低头亲吻他的发丝，继而转吻他滚烫的脸颊",
+      "body": "你们侧身紧贴，{target}的后背靠在你胸前，一条腿被你轻轻抬起",
+      "result": "{target}的呼吸染上洗发水的清香，随即被脸颊的温度烫的绷紧"
+    }
+  },
+  "侧躺插入（主动）你亲吻发丝到耳廓": {
+    "start": {
+      "action": "你从{target}身后侧躺插入他的菊穴，同时唇瓣轻触他的发丝，然后辗转含住他的耳廓",
+      "body": "你们侧身交叠，{target}的脖颈向后仰起，露出敏感的耳侧",
+      "result": "{target}的耳廓被舔舐得充血泛红"
+    }
+  },
+  "侧躺插入（主动）你亲吻脸颊到发丝": {
+    "start": {
+      "action": "你从侧面缓缓插入{target}的肉穴，同时口唇印上他的脸颊，继而向上亲吻他的发丝",
+      "body": "你们侧身交缠，{target}的脑袋微微后靠在你肩头",
+      "result": "{target}的脸颊因快感而紧绷"
+    }
+  },
+  "侧躺插入（主动）你亲吻脸颊到耳廓": {
+    "start": {
+      "action": "你侧躺挺入{target}的肠道，同时亲吻他的脸颊，随后轻咬他的耳廓",
+      "body": "你们侧卧贴紧，{target}的耳根暴露在你唇边",
+      "result": "{target}的呼吸急促起来，耳尖泛红"
+    }
+  },
+  "侧躺插入（主动）你亲吻脸颊到脖颈": {
+    "start": {
+      "action": "你从{target}身后侧躺插入他，先吻他的脸颊，再一路舔舐到他的脖颈",
+      "body": "你们侧身相拥，{target}的脖颈向后仰，露出优美的弧度",
+      "result": "{target}喉结滑动，颈侧血管突突跳动"
+    }
+  },
+  "侧躺插入（主动）你亲吻耳廓到脸颊": {
+    "start": {
+      "action": "你侧身插入{target}的肉壁，同时含住他的耳廓，随后舌尖划过他的脸颊",
+      "body": "你们侧躺贴合，{target}的脸庞在你唇下微微发烫",
+      "result": "{target}的脸颊因快感而抽搐"
+    }
+  },
+  "侧躺插入（主动）你亲吻耳廓到脖颈": {
+    "start": {
+      "action": "你从侧面进入{target}身体，同时舔舐他的耳廓，继而吻向他的脖颈",
+      "body": "你们侧卧交缠，{target}的脖子在你唇边弓起",
+      "result": "{target}的喘息变得粗重"
+    }
+  },
+  "侧躺插入（主动）你亲吻脖颈到脸颊": {
+    "start": {
+      "action": "你侧躺插入{target}的甬道，同时亲吻他的脖颈，最后轻啄他的脸颊",
+      "body": "你们侧身紧贴，{target}的面颊在你唇边轻颤",
+      "result": "{target}的呼吸带着炙热"
+    }
+  },
+  "侧躺插入（主动）你亲吻脖颈到耳廓": {
+    "start": {
+      "action": "你从侧面插入{target}，唇瓣先落在他的脖颈上，随后向上含住他的耳廓",
+      "body": "你们侧卧贴合，{target}的耳根在你齿间微微跳动",
+      "result": "{target}的颈动脉在舌尖下急促跳动"
+    }
+  },
+  "侧躺插入（主动）你亲吻脖颈到背脊": {
+    "start": {
+      "action": "你侧躺挺入{target}的肠道，同时亲吻他的脖颈，继而向下啄吻他的背脊",
+      "body": "你们侧身交叠，{target}的脊背在你唇下微微弓起",
+      "result": "{target}的脊柱在吻下微微起伏"
+    }
+  },
+  "侧躺插入（主动）你亲吻背脊到脖颈": {
+    "start": {
+      "action": "你从侧面插入{target}，先吻他的背脊，再沿脊骨一路向上亲到脖颈",
+      "body": "你们侧卧紧贴，{target}的后背在你怀中微微拱起",
+      "result": "{target}的皮肤因连续亲吻而泛起红痕"
+    }
+  },
+  "背后抱操（主动）你亲吻发丝到脸颊": {
+    "start": {
+      "action": "你从背后猛地挺入{target}的肉穴，同时低头嗅吻他的发丝，继而舔舐他发烫的脸颊",
+      "body": "{target}双手撑墙，臀部高高翘起，你紧贴他的后背",
+      "result": "{target}的耳根迅速通红"
+    }
+  },
+  "背后抱操（主动）你亲吻发丝到耳廓": {
+    "start": {
+      "action": "你从背后狠狠插入{target}的菊穴，唇瓣轻蹭他的发丝，然后含住他的耳廓",
+      "body": "{target}弯腰扶墙，脑袋低垂，你从上方俯视他的侧脸",
+      "result": "{target}的耳骨在你齿间颤抖"
+    }
+  },
+  "背后抱操（主动）你亲吻脸颊到发丝": {
+    "start": {
+      "action": "你从背后操入{target}的肠道，同时口唇印上他的脸颊，随后亲吻他的发丝",
+      "body": "{target}双手撑墙，后背绷直如弓",
+      "result": "{target}脸红到耳根"
+    }
+  },
+  "背后抱操（主动）你亲吻脸颊到耳廓": {
+    "start": {
+      "action": "你从身后挺入{target}，吻过他的脸颊，然后含住他的耳廓",
+      "body": "{target}身体前倾，臀部后翘，侧脸暴露在你唇下",
+      "result": "{target}的耳廓被你鼻息烫得通红"
+    }
+  },
+  "背后抱操（主动）你亲吻脸颊到脖颈": {
+    "start": {
+      "action": "你从背后进入{target}的肉穴，吻他的脸颊，再沿下颌线舔到脖颈",
+      "body": "{target}弯腰俯身，脖颈向后仰起，露出喉结",
+      "result": "{target}的喉结在你唇下滑动"
+    }
+  },
+  "背后抱操（主动）你亲吻耳廓到脸颊": {
+    "start": {
+      "action": "你从背后猛插{target}，同时含住他的耳廓，随后轻吻他的脸颊",
+      "body": "{target}双手撑墙，侧脸在你唇边微侧",
+      "result": "{target}的脸颊染上潮红"
+    }
+  },
+  "背后抱操（主动）你亲吻耳廓到脖颈": {
+    "start": {
+      "action": "你从背后操入{target}的肠道，先含住他的耳廓，再沿颌骨吻到脖颈",
+      "body": "{target}双手扶墙，脖颈暴露在你视线中",
+      "result": "{target}的呼吸变得急促"
+    }
+  },
+  "背后抱操（主动）你亲吻脖颈到脸颊": {
+    "start": {
+      "action": "你从身后插入{target}，吻过他的脖颈，最后舔舐他的脸颊",
+      "body": "{target}回头看你，侧脸在你唇边微微发烫",
+      "result": "{target}的脸颊因回头而绷紧"
+    }
+  },
+  "背后抱操（主动）你亲吻脖颈到耳廓": {
+    "start": {
+      "action": "你从背后挺入{target}，先吻他的脖颈，再慢慢向上含住他的耳廓",
+      "body": "{target}脑袋微垂，露出后颈和耳根",
+      "result": "{target}的耳廓在你舌尖下跳动"
+    }
+  },
+  "背后抱操（主动）你亲吻脖颈到背脊": {
+    "start": {
+      "action": "你从背后狠狠插入{target}，同时吻过他的脖颈，然后一路舔吻到他的背脊",
+      "body": "{target}弯腰扶墙，脊背在你唇下弓起",
+      "result": "{target}的背肌因舔吻而痉挛"
+    }
+  },
+  "背后抱操（主动）你亲吻背脊到脖颈": {
+    "start": {
+      "action": "你从背后猛地操入{target}，先吻他的背脊，再沿脊柱吻到他的脖颈",
+      "body": "{target}塌腰翘臀，脊背在你唇下微微起伏",
+      "result": "{target}的后颈因快感而绷紧"
+    }
+  },
+  "骑乘位（主动）你亲吻鼻梁到脸颊": {
+    "start": {
+      "action": "你扶着{target}的腰骑乘在他身上，边上下起伏边低头轻吻他的鼻尖，然后温柔地亲上他的脸颊",
+      "body": "{target}仰面躺着，双手扶着你的胯",
+      "result": "{target}脸颊微热，睫毛轻颤"
+    }
+  },
+  "骑乘位（主动）你亲吻鼻梁到嘴唇": {
+    "start": {
+      "action": "你骑在{target}身上摆动着腰，俯身吻过他的鼻梁，最后用嘴唇含住他的下唇",
+      "body": "{target}目光迷离地看着你",
+      "result": "{target}唇瓣微微张开"
+    }
+  },
+  "骑乘位（主动）你亲吻脸颊到鼻梁": {
+    "start": {
+      "action": "你骑乘着{target}扭动腰肢，侧头亲吻他的脸颊，转而向上轻咬他的鼻尖",
+      "body": "{target}双手握住你的腰侧",
+      "result": "{target}鼻梁皱了皱"
+    }
+  },
+  "骑乘位（主动）你亲吻脸颊到嘴唇": {
+    "start": {
+      "action": "你坐在{target}身上起伏着，亲吻他的脸颊后移到他唇上，舌尖轻轻描画他的唇线",
+      "body": "{target}躺在你身下，脖子微微仰起",
+      "result": "{target}呼吸变得灼热"
+    }
+  },
+  "骑乘位（主动）你亲吻脸颊到脖颈": {
+    "start": {
+      "action": "你骑在{target}身上上下颠动，吻过他的脸颊后一路向下，埋首在他温热的脖颈间",
+      "body": "{target}的脉搏在你唇下跳动",
+      "result": "{target}喉间溢出低吟"
+    }
+  },
+  "骑乘位（主动）你亲吻嘴唇到鼻梁": {
+    "start": {
+      "action": "你骑乘着{target}起落，从他的嘴唇吻开，沿着人中轻轻蹭到他的鼻尖",
+      "body": "{target}的目光专注地看着你",
+      "result": "{target}鼻息喷在你脸上"
+    }
+  },
+  "骑乘位（主动）你亲吻嘴唇到脸颊": {
+    "start": {
+      "action": "你边在{target}身上摇曳边亲吻他的唇，然后偏头在他的脸颊上落下一串细碎的吻",
+      "body": "{target}的手掌摩挲着你的大腿",
+      "result": "{target}脸上浮起满足的微笑"
+    }
+  },
+  "骑乘位（主动）你亲吻嘴唇到脖颈": {
+    "start": {
+      "action": "你骑在{target}身上起伏着，从他柔软的嘴唇吻到脖颈，轻轻吮吸那跳动的动脉",
+      "body": "{target}的手指插进你的发间",
+      "result": "{target}呼吸声变得粗重"
+    }
+  },
+  "骑乘位（主动）你亲吻脖颈到脸颊": {
+    "start": {
+      "action": "你骑乘着{target}律动，从他的脖颈一路舔吻到他的脸颊，在他耳边轻喘",
+      "body": "{target}侧过头来配合你的动作",
+      "result": "{target}耳根泛红"
+    }
+  },
+  "骑乘位（主动）你亲吻脖颈到嘴唇": {
+    "start": {
+      "action": "你骑在{target}身上上下摆动，从脖颈吻到他的嘴唇，舌尖撬开他的牙关",
+      "body": "{target}的双手收紧你的腰",
+      "result": "{target}发出含糊的呜咽"
+    }
+  },
+  "骑乘位（主动）你亲吻脖颈到手臂": {
+    "start": {
+      "action": "你边骑乘着{target}边吻过他的脖颈，沿着肩线一路亲吻到他结实的手臂",
+      "body": "{target}的手臂环住你的身体",
+      "result": "{target}皮肤上留下浅浅的水痕"
+    }
+  },
+  "骑乘位（主动）你亲吻脖颈到胸肌": {
+    "start": {
+      "action": "你骑在{target}身上起伏，嘴唇从他的脖颈滑落到他起伏的胸肌上",
+      "body": "{target}胸膛随着呼吸上下起伏",
+      "result": "{target}胸肌绷紧了一瞬"
+    }
+  },
+  "骑乘位（主动）你亲吻脖颈到乳粒": {
+    "start": {
+      "action": "你骑乘着{target}扭动腰肢，沿着他的脖颈一路向下吻去，最后含住他挺立的乳粒",
+      "body": "{target}挺起胸膛迎合你",
+      "result": "{target}乳头在你口中变硬"
+    }
+  },
+  "骑乘位（主动）你亲吻手臂到脖颈": {
+    "start": {
+      "action": "你骑在{target}身上起伏着，抓起他的手臂亲吻内侧，然后沿着肩头吻上他的脖颈",
+      "body": "{target}的手臂搭在你的肩头",
+      "result": "{target}呼吸变得紊乱"
+    }
+  },
+  "骑乘位（主动）你亲吻手臂到胸肌": {
+    "start": {
+      "action": "你骑乘着{target}上下颠动，亲吻他手臂的肌肉线条，转而吻上他宽阔的胸肌",
+      "body": "{target}的手指紧抓着床单",
+      "result": "{target}胸肌微微颤抖"
+    }
+  },
+  "骑乘位（主动）你亲吻手臂到乳粒": {
+    "start": {
+      "action": "你骑在{target}身上摇曳，顺着他的手臂内侧吻下，最后停留在他敏感的乳粒上轻轻啃咬",
+      "body": "{target}的身体微微弓起",
+      "result": "{target}乳粒硬如石子"
+    }
+  },
+  "骑乘位（主动）你亲吻胸肌到脖颈": {
+    "start": {
+      "action": "你骑着{target}律动，从他结实的胸肌一路吻上他粗壮的脖颈",
+      "body": "{target}的双手扶着你的臀部",
+      "result": "{target}喉结滚动了一下"
+    }
+  },
+  "骑乘位（主动）你亲吻胸肌到手臂": {
+    "start": {
+      "action": "你骑乘着{target}起伏，嘴唇从他胸肌的沟壑间吻到他抬起的手臂",
+      "body": "{target}的手臂举起扶住你的肩膀",
+      "result": "{target}肌肉的轮廓在你唇下分明"
+    }
+  },
+  "骑乘位（主动）你亲吻胸肌到乳粒": {
+    "start": {
+      "action": "你骑在{target}身上上下颠簸，舔舐他宽阔的胸肌后含住他挺立的乳粒",
+      "body": "{target}的胸膛在你面前起伏",
+      "result": "{target}乳粒在你口中更加硬挺"
+    }
+  },
+  "骑乘位（主动）你亲吻乳粒到脖颈": {
+    "start": {
+      "action": "你骑乘着{target}扭动，吐出被他吮红的乳粒，沿着胸膛一路吻回他的脖颈",
+      "body": "{target}仰头露出喉结",
+      "result": "{target}呼吸变得湿润而急促"
+    }
+  },
+  "骑乘位（主动）你亲吻乳粒到手臂": {
+    "start": {
+      "action": "你骑在{target}身上起伏，舌尖拨弄他的乳粒后，沿着胸侧吻到他的手臂内侧",
+      "body": "{target}的手臂收紧环住你",
+      "result": "{target}手臂的线条在你唇下跳动"
+    }
+  },
+  "骑乘位（主动）你亲吻乳粒到胸肌": {
+    "start": {
+      "action": "你骑乘着{target}律动，从他敏感的乳粒吻回他宽阔的胸肌",
+      "body": "{target}的胸膛稳稳地支撑着你",
+      "result": "{target}胸肌的皮肤发烫"
+    }
+  },
+  "火车便当（主动）你亲吻鼻梁到脸颊": {
+    "start": {
+      "action": "你抱起{target}火车便当般抽插，低头轻吻他的鼻尖，然后侧头吻上他的脸颊",
+      "body": "{target}双腿夹紧你的腰，双手环住你的脖子",
+      "result": "{target}脸上浮起红晕"
+    }
+  },
+  "火车便当（主动）你亲吻鼻梁到耳廓": {
+    "start": {
+      "action": "你抱着{target}边走边操，吻过他的鼻尖后，含住他圆润的耳廓轻轻舔舐",
+      "body": "{target}在你的颠簸中攀紧你的肩",
+      "result": "{target}耳廓迅速变红"
+    }
+  },
+  "火车便当（主动）你亲吻脸颊到鼻梁": {
+    "start": {
+      "action": "你托着{target}的臀部颠动着操他，亲吻他的脸颊后蹭到他的鼻尖",
+      "body": "{target}低头看着你，目光迷离",
+      "result": "{target}鼻尖顶着你的鼻尖"
+    }
+  },
+  "火车便当（主动）你亲吻脸颊到耳廓": {
+    "start": {
+      "action": "你抱着{target}火车便当式抽插，吻过他的脸颊后含住他滚烫的耳廓",
+      "body": "{target}后背轻撞着墙壁",
+      "result": "{target}耳廓在你湿热的口腔中发烫"
+    }
+  },
+  "火车便当（主动）你亲吻脸颊到脖颈": {
+    "start": {
+      "action": "你托着{target}的臀部上下颠动，从他的脸颊一路吻到他修长的脖颈",
+      "body": "{target}头微微后仰靠在你肩上",
+      "result": "{target}脖颈的青筋微微凸起"
+    }
+  },
+  "火车便当（主动）你亲吻耳廓到鼻梁": {
+    "start": {
+      "action": "你抱着{target}边走边操，松开他被舔湿的耳廓，沿着脸颊吻上他的鼻梁",
+      "body": "{target}在你的动作中摇晃着",
+      "result": "{target}呼吸喷在你的眉心"
+    }
+  },
+  "火车便当（主动）你亲吻耳廓到脸颊": {
+    "start": {
+      "action": "你托着{target}的臀颠动着操他，从他敏感的耳廓吻到他的脸颊",
+      "body": "{target}侧过头来蹭着你的唇",
+      "result": "{target}脸颊沾上你的唾液"
+    }
+  },
+  "火车便当（主动）你亲吻耳廓到脖颈": {
+    "start": {
+      "action": "你抱着{target}火车便当式抽插，舌尖卷过他的耳廓后沿着下颌吻上他的脖颈",
+      "body": "{target}的头靠在你的肩窝",
+      "result": "{target}脖颈的皮肤轻轻颤栗"
+    }
+  },
+  "火车便当（主动）你亲吻脖颈到脸颊": {
+    "start": {
+      "action": "你托着{target}的臀部上下颠动，从他温热的脖颈吻到他的脸颊",
+      "body": "{target}的脸靠在你面前",
+      "result": "{target}的睫毛扫过你的皮肤"
+    }
+  },
+  "火车便当（主动）你亲吻脖颈到耳廓": {
+    "start": {
+      "action": "你抱着{target}边操边走动，从他跳动的脖颈吻到他的耳廓",
+      "body": "{target}被颠得搂紧你的脖子",
+      "result": "{target}耳廓变成深红色"
+    }
+  },
+  "火车便当（主动）你亲吻脖颈到手臂": {
+    "start": {
+      "action": "你托着{target}的臀部颠动抽插，沿着他的脖颈吻到他攀在你肩上的手臂",
+      "body": "{target}的手臂紧紧环着你的脖子",
+      "result": "{target}手臂的肌肉微微收紧"
+    }
+  },
+  "火车便当（主动）你亲吻脖颈到胸肌": {
+    "start": {
+      "action": "你抱着{target}火车便当式操弄，从他的脖颈一路吻到他紧贴你胸膛的胸肌",
+      "body": "{target}的胸膛在你的唇下起伏",
+      "result": "{target}心跳透过胸肌传到你的唇上"
+    }
+  },
+  "火车便当（主动）你亲吻脖颈到乳粒": {
+    "start": {
+      "action": "你托着{target}臀部上下颠动时，从他脖颈吻到胸前，含住他硬挺的乳粒",
+      "body": "{target}身体向后微仰",
+      "result": "{target}乳粒在你口中挺立"
+    }
+  },
+  "火车便当（主动）你亲吻手臂到脖颈": {
+    "start": {
+      "action": "你抱着{target}边走边操，亲吻他环在你颈间的手臂内侧，然后沿着肩头吻回他的脖颈",
+      "body": "{target}的手臂在你的吻下微微放松",
+      "result": "{target}脖颈泛起一层细汗"
+    }
+  },
+  "火车便当（主动）你亲吻手臂到胸肌": {
+    "start": {
+      "action": "你将{target}双腿挂于肘弯，边向上挺胯抽插，边低头沿他紧实的手臂一路吻至起伏的胸肌",
+      "body": "{target}悬空靠墙，脊背贴着冰凉瓷砖",
+      "result": "他胸膛因呼吸而剧烈起伏，肌肉在我唇下微微绷紧"
+    }
+  },
+  "火车便当（主动）你亲吻手臂到乳粒": {
+    "start": {
+      "action": "你托着{target}臀部向上颠动，同时吻过他汗湿的小臂，最终含住那颗硬挺的乳粒",
+      "body": "{target}双腿夹紧你的腰，身体悬空无着",
+      "result": "他仰头轻哼一声，乳尖在湿热口腔中愈发肿胀"
+    }
+  },
+  "火车便当（主动）你亲吻胸肌到脖颈": {
+    "start": {
+      "action": "你边深插进{target}体内边俯首，从厚实的胸肌一路舔吻至他绷出青筋的脖颈",
+      "body": "{target}被顶得后脑抵墙，喉结上下滚动",
+      "result": "他颈侧的脉搏在你唇下狂跳"
+    }
+  },
+  "火车便当（主动）你亲吻胸肌到手臂": {
+    "start": {
+      "action": "你缓缓拔出半截肉棒又猛然顶入，同时唇舌从{target}胸肌滑向他绷紧上臂的内侧",
+      "body": "{target}身体因悬空而紧紧靠向你",
+      "result": "他手臂肌肉线条在你吻中微微抽搐"
+    }
+  },
+  "火车便当（主动）你亲吻胸肌到乳粒": {
+    "start": {
+      "action": "你用力上顶几记，然后低头从{target}饱满的胸肌舔舐至顶端，衔住那颗充血硬粒",
+      "body": "{target}后仰着头，胸膛完全敞开",
+      "result": "他腰肢不自主地向前挺了挺"
+    }
+  },
+  "火车便当（主动）你亲吻乳粒到脖颈": {
+    "start": {
+      "action": "你边快速耸动腰胯，边吮吸着{target}乳粒，唇舌随即沿着胸肌上移至他的喉颈",
+      "body": "{target}被操得微微颤抖，双手攀着你肩膀",
+      "result": "他颈间泛起一片潮红"
+    }
+  },
+  "火车便当（主动）你亲吻乳粒到手臂": {
+    "start": {
+      "action": "你颠动着{target}的身体，舌尖从硬立的乳粒扫过，一路吻至他结实的小臂内侧",
+      "body": "{target}手臂环绕在你颈后，肌肉因用力而隆起",
+      "result": "他因为突如其来的酥麻而手臂一软"
+    }
+  },
+  "火车便当（主动）你亲吻乳粒到胸肌": {
+    "start": {
+      "action": "你挺腰操弄着{target}，同时含住那颗乳粒轻咬，再向上滑至宽阔的胸肌上辗转舔吻",
+      "body": "{target}悬空的双腿微微蹬踹",
+      "result": "他胸肌在你唇齿间急促收缩"
+    }
+  },
+  "传教士位（被动）你亲吻发丝到额头": {
+    "start": {
+      "action": "你被{target}压在身下抽插时，抬手勾住他后颈，嘴唇从他散落的发丝蹭至光洁的额头",
+      "body": "{target}伏在你上方，双臂撑在你头侧",
+      "result": "他因这意料之外的亲昵而动作稍缓"
+    }
+  },
+  "传教士位（被动）你亲吻发丝到鼻梁": {
+    "start": {
+      "action": "你被{target}顶撞时仰头，唇瓣自他额前碎发滑下，轻吻过他的鼻梁和鼻尖",
+      "body": "{target}正挺动腰肢，呼吸粗重",
+      "result": "他鼻尖蹭过你的唇，带起一阵湿热瘙痒"
+    }
+  },
+  "传教士位（被动）你亲吻发丝到脸颊": {
+    "start": {
+      "action": "你在{target}的撞击中侧过脸，从撩开的发梢一路细碎地吻到他的脸颊",
+      "body": "{target}双手按着你的大腿根，俯身操干",
+      "result": "他脸上肌肉因忍耐而绷紧，却在我吻过时微微放松"
+    }
+  },
+  "传教士位（被动）你亲吻发丝到嘴唇": {
+    "start": {
+      "action": "你被{target}缓慢送入时，搂住他的脖子，唇瓣擦过他额前垂落的发丝，印在他嘴上",
+      "body": "{target}的阴茎停在你体内深处",
+      "result": "他微微一怔，随即加深了这个吻"
+    }
+  },
+  "传教士位（被动）你亲吻发丝到耳廓": {
+    "start": {
+      "action": "你被{target}压在身下起伏，指尖插进他头发里引着他的头，嘴唇从发丝滑到耳廓边缘",
+      "body": "{target}正埋头于你颈间冲刺",
+      "result": "他呼吸喷在你耳畔，又热又乱"
+    }
+  },
+  "传教士位（被动）你亲吻额头到发丝": {
+    "start": {
+      "action": "你被{target}深顶时伸手拨开他额前碎发，先吻他眉心，再游移至那缕垂下的发丝",
+      "body": "{target}布满汗珠的额头近在咫尺",
+      "result": "他发梢扫过你鼻尖，带着薄荷香"
+    }
+  },
+  "传教士位（被动）你亲吻额头到鼻梁": {
+    "start": {
+      "action": "你被{target}整根没入时挺起上身，嘴唇从他额头中央向下描摹，停在他的鼻尖",
+      "body": "{target}被你突然的动作惊到，稍微撑起身体",
+      "result": "他皱起的鼻梁在我唇下舒展开"
+    }
+  },
+  "传教士位（被动）你亲吻额头到脸颊": {
+    "start": {
+      "action": "你被{target}操得摇晃时，抚摸他的下颌引他低头，将唇印在他额头上，再滑到鼓起的脸颊",
+      "body": "{target}缓慢而用力地挺入",
+      "result": "他因你温柔的抚触而闭上眼，睫毛轻颤"
+    }
+  },
+  "传教士位（被动）你亲吻额头到嘴唇": {
+    "start": {
+      "action": "你被{target}压在身下，在性器结合最深时勾住他后颈，吻过稍显汗湿的额头，封住他的唇",
+      "body": "{target}全身重量压在你身上",
+      "result": "他唇齿间泄出一声闷哼"
+    }
+  },
+  "传教士位（被动）你亲吻额头到耳廓": {
+    "start": {
+      "action": "你被{target}顶得双腿发软时偏过头，嘴唇从他饱满的额头滑动至发红的耳廓边缘",
+      "body": "{target}正快速抽插，汗水从他额角滴落",
+      "result": "他耳廓因你的气息而泛红"
+    }
+  },
+  "传教士位（被动）你亲吻鼻梁到发丝": {
+    "start": {
+      "action": "你被{target}操得思绪涣散时轻含住他的鼻尖，随即上移到垂落的发丝间细吻",
+      "body": "{target}停住动作，困惑地看着你",
+      "result": "他发丝带着沐浴露的清香掠过你鼻尖"
+    }
+  },
+  "传教士位（被动）你亲吻鼻梁到额头": {
+    "start": {
+      "action": "你在{target}抽送中捧住他的脸，唇瓣从他鼻尖磨蹭到宽阔的额头中央",
+      "body": "{target}的阴茎在你体内慢慢抽送",
+      "result": "他额头的温度烫着你的唇"
+    }
+  },
+  "传教士位（被动）你亲吻鼻梁到脸颊": {
+    "start": {
+      "action": "你被{target}一下下撞击时，嘴唇从他英挺的鼻梁滑下，落在绷紧的脸颊肌肉上",
+      "body": "{target}正用力撑起身体",
+      "result": "他腮边浮现一道淡淡的咬痕"
+    }
+  },
+  "传教士位（被动）你亲吻鼻梁到嘴唇": {
+    "start": {
+      "action": "你被{target}的抽插刺激得仰头，顺势吻过他的鼻尖，最终含住他的下唇吮吸",
+      "body": "{target}放慢节奏深深顶入",
+      "result": "他唇上传来淡淡的咸味"
+    }
+  },
+  "传教士位（被动）你亲吻鼻梁到耳廓": {
+    "start": {
+      "action": "在{target}持续操干中，你微微偏头，唇瓣从他的鼻尖游移至通红的耳廓边缘",
+      "body": "{target}弓着背在你身上律动",
+      "result": "他耳廓小巧的软骨在我唇间轻颤"
+    }
+  },
+  "传教士位（被动）你亲吻脸颊到发丝": {
+    "start": {
+      "action": "你被{target}压在身下，唇瓣从他滚烫的脸颊缓慢上移，印在垂落额前的发丝上",
+      "body": "{target}的阴茎深深埋在你体内",
+      "result": "他发梢因汗液粘在你嘴角"
+    }
+  },
+  "传教士位（被动）你亲吻脸颊到额头": {
+    "start": {
+      "action": "你被{target}顶得身体微弓时侧首，从他潮红的脸颊一路轻吻到汗湿的额头",
+      "body": "{target}正用力将你压向床垫",
+      "result": "他额角汗珠咸涩地落在我舌尖"
+    }
+  },
+  "传教士位（被动）你亲吻脸颊到鼻梁": {
+    "start": {
+      "action": "你在{target}律动中偏过头，唇瓣擦过他泛红的脸颊皮肤，最终停在鼻尖",
+      "body": "{target}低头看着你，眼神暗沉",
+      "result": "他鼻息喷在你人中上"
+    }
+  },
+  "传教士位（被动）你亲吻脸颊到嘴唇": {
+    "start": {
+      "action": "你被{target}缓慢操弄时抚上他的侧脸，从微微凹陷的脸颊吮吻到他紧抿的嘴唇",
+      "body": "{target}跪在你腿间，深深顶入",
+      "result": "他牙关在我舌下松动，泄出一声低喘"
+    }
+  },
+  "传教士位（被动）你亲吻脸颊到耳廓": {
+    "start": {
+      "action": "你被{target}顶撞得轻轻晃动时，嘴唇从他脸颊的弧度滑过，含住他发红的耳垂",
+      "body": "{target}汗湿的胸膛贴着你的",
+      "result": "他耳廓在我湿热唇间瞬间烫了起来"
+    }
+  },
+  "传教士位（被动）你亲吻嘴唇到额头": {
+    "start": {
+      "action": "你被{target}深顶着时，吻住他喘息的嘴唇，再向上描绘过他的下颌，最终落在额头",
+      "body": "{target}因这漫长的亲吻而放慢节奏",
+      "result": "他额头贴着你的唇，滚烫且湿润"
+    }
+  },
+  "传教士位（被动）你亲吻嘴唇到鼻梁": {
+    "start": {
+      "action": "你被{target}操得意乱情迷时，从他嘴角舔舐到鼻翼，轻轻咬了下他的鼻尖",
+      "body": "{target}停下动作，愣愣看着你",
+      "result": "他愣神间，你夹紧了他的腰"
+    }
+  },
+  "传教士位（被动）你亲吻嘴唇到脸颊": {
+    "start": {
+      "action": "你在{target}的抽送中轻轻含住他的下唇，再沿着唇线滑至他鼓起的脸颊",
+      "body": "{target}撑着胳膊在你上方停留",
+      "result": "他脸颊肌肉在我的亲吻中微微抽搐"
+    }
+  },
+  "传教士位（被动）你亲吻嘴唇到耳廓": {
+    "start": {
+      "action": "你被{target}操得声音破碎时，吻过他的嘴唇，移向那已然通红的耳廓，轻轻吹气",
+      "body": "{target}因刺激而加快了抽插速度",
+      "result": "他耳廓的小绒毛悉数竖起"
+    }
+  },
+  "传教士位（被动）你亲吻耳廓到额头": {
+    "start": {
+      "action": "你被{target}压操时转头含住他耳廓，温热的唇瓣随即顺着下颌线向上，印在湿漉漉的额头",
+      "body": "{target}的阴茎在你体内跳了跳",
+      "result": "他额头水光粼粼，分不清是汗是泪"
+    }
+  },
+  "传教士位（被动）你亲吻耳廓到鼻梁": {
+    "start": {
+      "action": "你被{target}猛烈撞击时侧过头，从他耳廓软肉一路沿着颧骨吻到他挺直鼻梁",
+      "body": "{target}喘息粗重，动作却放轻柔了",
+      "result": "他鼻尖亮晶晶的，沾着你的唾液"
+    }
+  },
+  "传教士位（被动）你亲吻耳廓到脸颊": {
+    "start": {
+      "action": "你在{target}的规律操干中偏首，舌尖舔过他通红的耳廓，然后蹭到微鼓的脸颊上",
+      "body": "{target}正闭眼感受体内快感",
+      "result": "他脸颊因突如其来的湿热触感而绷紧"
+    }
+  },
+  "传教士位（被动）你亲吻耳廓到嘴唇": {
+    "start": {
+      "action": "你被{target}深顶得拱起腰，含住他耳廓轻舔，随即扳过他的脸，深深吻住他的嘴",
+      "body": "{target}被你突然的主动惊到，楞在原地",
+      "result": "他唇舌间溢出混乱的低吟"
+    }
+  },
+  "骑乘位（被动）你亲吻发丝到额头": {
+    "start": {
+      "action": "你骑在{target}身上上下起伏，低头从他发丝吻到额头",
+      "body": "他仰躺着，你跨坐在他腰上",
+      "result": "他的前额沾上你的气息"
+    }
+  },
+  "骑乘位（被动）你亲吻额头到发丝": {
+    "start": {
+      "action": "你跨在{target}身上扭动腰肢，从他额头一路吻到发丝",
+      "body": "他手扶你的腰，你俯身向前",
+      "result": "他的发丝缠绕你的指尖"
+    }
+  },
+  "骑乘位（被动）你亲吻额头到鼻梁": {
+    "start": {
+      "action": "你骑在{target}身上缓缓沉坐，从他额头吻到鼻梁",
+      "body": "他仰面看你，你低头逼近",
+      "result": "你的唇触到他鼻梁的侧影"
+    }
+  },
+  "骑乘位（被动）你亲吻额头到脸颊": {
+    "start": {
+      "action": "你跨坐{target}腰际来回摆动，从他额头吻到脸颊",
+      "body": "他手握住你的腰，你侧头靠近",
+      "result": "他脸颊的线条微微绷紧"
+    }
+  },
+  "骑乘位（被动）你亲吻额头到嘴唇": {
+    "start": {
+      "action": "你骑在{target}身上上下起伏，从他额头吻到嘴唇",
+      "body": "他捧着你的脸，你低头含住他",
+      "result": "他的唇瓣微微张开"
+    }
+  },
+  "骑乘位（被动）你亲吻额头到耳廓": {
+    "start": {
+      "action": "你跨在{target}身上扭动下沉，从他额头吻到耳廓",
+      "body": "他躺平，你俯身靠到他耳边",
+      "result": "他的耳廓贴着你的呼吸"
+    }
+  },
+  "骑乘位（被动）你亲吻鼻梁到发丝": {
+    "start": {
+      "action": "你骑在{target}身上缓缓律动，从他鼻梁吻到发丝",
+      "body": "他抬眼看你，你低头贴近",
+      "result": "他的发梢扫过你的唇间"
+    }
+  },
+  "骑乘位（被动）你亲吻鼻梁到额头": {
+    "start": {
+      "action": "你跨坐{target}腰际上下颠动，从他鼻梁吻到额头",
+      "body": "他捧住你的臀，你俯身压下",
+      "result": "他额头的纹路因呼吸而加深"
+    }
+  },
+  "骑乘位（被动）你亲吻鼻梁到脸颊": {
+    "start": {
+      "action": "你骑在{target}身上来回摆动，从他鼻梁吻到脸颊",
+      "body": "他手扶你大腿，你侧身倾斜",
+      "result": "他的脸颊因发力而鼓起"
+    }
+  },
+  "骑乘位（被动）你亲吻鼻梁到嘴唇": {
+    "start": {
+      "action": "你跨在{target}身上起落扭动，从他鼻梁吻到嘴唇",
+      "body": "他仰头迎上，你含住他的下唇",
+      "result": "他的舌尖滑过你的上颚"
+    }
+  },
+  "骑乘位（被动）你亲吻鼻梁到耳廓": {
+    "start": {
+      "action": "你骑在{target}身上缓缓下沉，从他鼻梁吻到耳廓",
+      "body": "他躺着，你俯身贴耳",
+      "result": "他的耳廓微微发颤"
+    }
+  },
+  "骑乘位（被动）你亲吻脸颊到发丝": {
+    "start": {
+      "action": "你跨坐{target}腰际上下起伏，从他脸颊吻到发丝",
+      "body": "他握住你的手腕，你低头靠近",
+      "result": "他的发丝沾上你的唾液"
+    }
+  },
+  "骑乘位（被动）你亲吻脸颊到额头": {
+    "start": {
+      "action": "你分开双腿跨坐在{target}腰腹，他缓缓插入你的雄穴，然后你俯身亲吻他脸颊，转而吻上他的额头",
+      "body": "{target}仰卧，你骑跨在他身上，身体前倾",
+      "result": "{target}呼吸一滞"
+    }
+  },
+  "骑乘位（被动）你亲吻脸颊到鼻梁": {
+    "start": {
+      "action": "你骑跨在{target}身上，他缓缓插进你的雄穴，你轻吻他的脸颊，随即吻上他的鼻尖",
+      "body": "{target}平躺，你双手撑在他胸口，臀部起伏",
+      "result": "{target}鼻翼微张"
+    }
+  },
+  "骑乘位（被动）你亲吻脸颊到嘴唇": {
+    "start": {
+      "action": "你骑乘在{target}腰间，他逐渐没入你的雄穴，你啄吻他的脸颊，最后贴上他的嘴唇",
+      "body": "{target}手扶你腰侧，你居高临下俯视他",
+      "result": "{target}唇瓣微颤"
+    }
+  },
+  "骑乘位（被动）你亲吻脸颊到耳廓": {
+    "start": {
+      "action": "你骑跨着{target}，他挺入你的雄穴，你吻过他的脸颊，继而含住他的耳廓",
+      "body": "{target}仰头喘息，你贴近他颈侧",
+      "result": "{target}闷哼一声"
+    }
+  },
+  "骑乘位（被动）你亲吻嘴唇到额头": {
+    "start": {
+      "action": "你骑乘在{target}身上，他插入你的雄穴，你吻住他的嘴唇片刻，转而轻碰他的额头",
+      "body": "{target}睁眼望着你，腰胯微微上顶",
+      "result": "{target}眼神迷离"
+    }
+  },
+  "骑乘位（被动）你亲吻嘴唇到鼻梁": {
+    "start": {
+      "action": "你骑跨着{target}，他的阴茎埋入你的雄穴，你深吻他的唇，然后吻向他的鼻尖",
+      "body": "{target}呼吸急促，手在你背上滑动",
+      "result": "{target}眼角泛红"
+    }
+  },
+  "骑乘位（被动）你亲吻嘴唇到脸颊": {
+    "start": {
+      "action": "你骑在{target}腰上，他深深插入你的雄穴，你咬了一下他的下唇，转而亲他的脸颊",
+      "body": "{target}双手紧握你的腰胯",
+      "result": "{target}脸颊发烫"
+    }
+  },
+  "骑乘位（被动）你亲吻嘴唇到耳廓": {
+    "start": {
+      "action": "你骑乘着{target}，他缓缓顶入你的雄穴，你含住他的嘴唇，然后轻舔他的耳廓",
+      "body": "{target}头向后仰，喉结滚动",
+      "result": "{target}呼吸粗重"
+    }
+  },
+  "骑乘位（被动）你亲吻耳廓到额头": {
+    "start": {
+      "action": "你骑在{target}胯间，他的阴茎滑入你的雄穴，你吮吸他的耳廓，转而亲吻他的额头",
+      "body": "{target}闭眼，双手在你臀上摩挲",
+      "result": "{target}身体微微绷紧"
+    }
+  },
+  "骑乘位（被动）你亲吻耳廓到鼻梁": {
+    "start": {
+      "action": "你骑跨着{target}，他挺进你的雄穴，你含住他的耳廓片刻，然后吻上他的鼻梁",
+      "body": "{target}手肘撑床，视线与你相对",
+      "result": "{target}鼻尖微凉"
+    }
+  },
+  "骑乘位（被动）你亲吻耳廓到脸颊": {
+    "start": {
+      "action": "你骑乘在{target}身上，他深入你的雄穴，你轻咬他的耳廓，随后吻在他的脸颊",
+      "body": "{target}偏头迎合，呼吸灼热",
+      "result": "{target}肌肉放松"
+    }
+  },
+  "骑乘位（被动）你亲吻耳廓到嘴唇": {
+    "start": {
+      "action": "你骑在{target}腰间，他抵入你的雄穴，你含着他的耳廓，接着覆上他的嘴唇",
+      "body": "{target}手掌扣住你的后颈",
+      "result": "{target}唇间溢出呻吟"
+    }
+  },
+  "火车便当（被动）你亲吻发丝到额头": {
+    "start": {
+      "action": "{target}抱起你的双腿，将阴茎插入你的雄穴，你搂紧他的脖子，先嗅吻他的发丝，再吻上他的额头",
+      "body": "你的背抵着墙，双腿缠在他腰间",
+      "result": "{target}臂弯收紧"
+    }
+  },
+  "火车便当（被动）你亲吻发丝到鼻梁": {
+    "start": {
+      "action": "{target}托着你的屁股，一举插入你的雄穴，你吻过他的发梢，接着轻点他的鼻尖",
+      "body": "你悬空挂在他身上，身体随呼吸起伏",
+      "result": "{target}鼻息灼热"
+    }
+  },
+  "火车便当（被动）你亲吻发丝到脸颊": {
+    "start": {
+      "action": "{target}将你抱起，肉棒没入你的雄穴，你贴着他的发丝嗅了嗅，然后吻在他的脸颊",
+      "body": "你的重心全在他双臂间",
+      "result": "{target}嘴角扬起"
+    }
+  },
+  "火车便当（被动）你亲吻发丝到嘴唇": {
+    "start": {
+      "action": "{target}插进你的雄穴，你双手环住他脖颈，嘴唇擦过他的发丝，最后吻上他的唇",
+      "body": "你的身体被托在半空，双腿夹紧他的腰",
+      "result": "{target}吻得更深"
+    }
+  },
+  "火车便当（被动）你亲吻发丝到耳廓": {
+    "start": {
+      "action": "{target}抱着你深深插入，你嗅着他的发丝，转而含住他的耳廓",
+      "body": "你被他悬空抱着，背靠墙壁",
+      "result": "{target}耳根通红"
+    }
+  },
+  "火车便当（被动）你亲吻额头到发丝": {
+    "start": {
+      "action": "{target}挺入你的雄穴，你吻了吻他的额头，然后把脸埋进他的发丝",
+      "body": "你双腿环在他腰侧，身体贴紧",
+      "result": "{target}动作一缓"
+    }
+  },
+  "火车便当（被动）你亲吻额头到鼻梁": {
+    "start": {
+      "action": "{target}将阴茎送入你的雄穴，你从吻他的额头滑向他的鼻梁",
+      "body": "你被他紧紧抱着，双脚离地",
+      "result": "{target}呼吸渐重"
+    }
+  },
+  "火车便当（被动）你亲吻额头到脸颊": {
+    "start": {
+      "action": "{target}插入你的雄穴，你低头轻吻他的额头，然后亲了亲他的脸颊",
+      "body": "你的身体在他怀抱中微微晃动",
+      "result": "{target}臂力收紧"
+    }
+  },
+  "火车便当（被动）你亲吻额头到嘴唇": {
+    "start": {
+      "action": "{target}抱着你顶入雄穴，你吻过他的额头，最终落在他的嘴唇上",
+      "body": "你双手勾住他的脖子",
+      "result": "{target}吮吸你的唇瓣"
+    }
+  },
+  "火车便当（被动）你亲吻额头到耳廓": {
+    "start": {
+      "action": "{target}将你悬空操入，你亲吻他的额头，接着含咬他的耳廓",
+      "body": "他托着你的臀部，你背靠墙面",
+      "result": "{target}呼吸喷在耳畔"
+    }
+  },
+  "火车便当（被动）你亲吻鼻梁到发丝": {
+    "start": {
+      "action": "{target}插入你的雄穴，你啄吻他的鼻尖，再将头埋进他的发丝里",
+      "body": "你挂在他身上，双腿夹紧",
+      "result": "{target}嗅到你的气息"
+    }
+  },
+  "火车便当（被动）你亲吻鼻梁到额头": {
+    "start": {
+      "action": "{target}挺入你的雄穴，你吻了吻他的鼻尖，转而轻触他的额头",
+      "body": "你被抱起，全身重量落在他的腰胯",
+      "result": "{target}额头渗出薄汗"
+    }
+  },
+  "火车便当（被动）你亲吻鼻梁到脸颊": {
+    "start": {
+      "action": "{target}顶入你的雄穴，你亲了亲他的鼻梁，然后吻在他的脸颊",
+      "body": "他紧抱着你，身体密切贴合",
+      "result": "{target}脸颊微红"
+    }
+  },
+  "火车便当（被动）你亲吻鼻梁到嘴唇": {
+    "start": {
+      "action": "{target}深深插入你的雄穴，你含住他的鼻尖，然后吻住他的嘴唇",
+      "body": "你双腿盘在他腰间，身体悬空",
+      "result": "{target}唇舌纠缠"
+    }
+  },
+  "火车便当（被动）你亲吻鼻梁到耳廓": {
+    "start": {
+      "action": "{target}插入你的雄穴，你从他鼻尖一路吻到他的耳廓",
+      "body": "你被他悬空抱着，靠在他胸前",
+      "result": "{target}耳根发烫"
+    }
+  },
+  "火车便当（被动）你亲吻脸颊到发丝": {
+    "start": {
+      "action": "{target}将你抱起操入，你亲吻他的脸颊，然后脸颊蹭过他的发丝",
+      "body": "你的臀部被他托着，背贴墙壁",
+      "result": "{target}抱得更紧"
+    }
+  },
+  "火车便当（被动）你亲吻脸颊到额头": {
+    "start": {
+      "action": "{target}挺入你的雄穴，你亲了亲他的脸颊，又吻上他的额头",
+      "body": "你双腿夹紧他的后腰",
+      "result": "{target}闭眼轻叹"
+    }
+  },
+  "火车便当（被动）你亲吻脸颊到鼻梁": {
+    "start": {
+      "action": "{target}插入你的雄穴，你从脸颊吻到他高挺的鼻梁",
+      "body": "他抱着你，你双手扶着他的肩膀",
+      "result": "{target}鼻尖轻蹭你"
+    }
+  },
+  "火车便当（被动）你亲吻脸颊到嘴唇": {
+    "start": {
+      "action": "{target}将你顶入墙面，你亲他的脸颊，随后覆上他的嘴唇",
+      "body": "你被他抱在怀中，双腿大开缠在他腰际",
+      "result": "{target}加深这个吻"
+    }
+  },
+  "火车便当（被动）你亲吻脸颊到耳廓": {
+    "start": {
+      "action": "{target}操入你的雄穴，你吻过他的脸颊，最后含住他的耳廓",
+      "body": "你挂在他身上，耳鬓厮磨",
+      "result": "{target}呼吸粗重"
+    }
+  },
+  "火车便当（被动）你亲吻嘴唇到额头": {
+    "start": {
+      "action": "{target}插入你的雄穴，你吻了吻他的嘴唇，然后轻轻触碰他的额头",
+      "body": "他的手臂托着你的臀部，你悬在半空",
+      "result": "{target}眼睫轻颤"
+    }
+  },
+  "火车便当（被动）你亲吻嘴唇到鼻梁": {
+    "start": {
+      "action": "{target}挺入你的雄穴，你含住他的下唇，接着吻上他的鼻尖",
+      "body": "你被他紧紧抱着，胸口起伏",
+      "result": "{target}呼吸带笑"
+    }
+  },
+  "火车便当（被动）你亲吻嘴唇到脸颊": {
+    "start": {
+      "action": "{target}插入你的雄穴，你吻他的嘴唇，随即亲在他的脸颊",
+      "body": "你的背抵着墙，他抬着你",
+      "result": "{target}嘴角上扬"
+    }
+  },
+  "火车便当（被动）你亲吻嘴唇到耳廓": {
+    "start": {
+      "action": "{target}将你抱起来操，你从他的嘴唇吻到他的耳廓，舌尖轻舔",
+      "body": "你悬空挂在他身上，视野微晃",
+      "result": "{target}脊椎酥麻"
+    }
+  },
+  "火车便当（被动）你亲吻耳廓到额头": {
+    "start": {
+      "action": "{target}插入你的雄穴，你含住他的耳廓，然后吻上他的额头",
+      "body": "你被抱着靠在墙上，双腿环腰",
+      "result": "{target}眉头舒展"
+    }
+  },
+  "火车便当（被动）你亲吻耳廓到鼻梁": {
+    "start": {
+      "action": "{target}挺入你的雄穴，你轻轻含咬他的耳廓，随后吻上他的鼻梁",
+      "body": "你双手抱紧他的头，身体悬空",
+      "result": "{target}鼻翼翕动"
+    }
+  },
+  "火车便当（被动）你亲吻耳廓到脸颊": {
+    "start": {
+      "action": "{target}插入你的雄穴，你含着他的耳廓，又去轻吻他的脸颊",
+      "body": "你被他托着臀部，紧贴墙面",
+      "result": "{target}笑容加深"
+    }
+  },
+  "火车便当（被动）你亲吻耳廓到嘴唇": {
+    "start": {
+      "action": "{target}深深顶入你的雄穴，你含住他的耳廓，转过他的脸吻住他的嘴唇",
+      "body": "你在他怀中悬空，双腿盘在他腰间",
+      "result": "{target}十指扣进你发间"
+    }
+  },
+  "传教士位（主动）你爱抚发丝到额头": {
+    "start": {
+      "action": "你边从上方缓缓插入{target}的湿穴，边低头用指尖轻抚他的发丝，然后沿着发际线滑到额头",
+      "body": "{target}仰面躺着，双腿大开缠在你腰间",
+      "result": "{target}呼吸微乱，额头发热"
+    }
+  },
+  "传教士位（主动）你爱抚发丝到脸颊": {
+    "start": {
+      "action": "你边将肉棒一寸寸顶入{target}紧窄的蜜穴，边用手拨开他的额发，然后抚过他的脸颊",
+      "body": "{target}被压在身下，胸膛贴着你的胸膛",
+      "result": "{target}肌肤泛起红晕"
+    }
+  },
+  "传教士位（主动）你爱抚发丝到嘴唇": {
+    "start": {
+      "action": "你边整根没入{target}的小穴，边用手指缠绕他的发梢，然后轻轻摩挲他的下唇",
+      "body": "二人紧密相连，大腿交缠",
+      "result": "{target}唇瓣微颤"
+    }
+  },
+  "传教士位（主动）你爱抚发丝到耳廓": {
+    "start": {
+      "action": "你边缓慢而坚定地插入{target}的体内，边从发根捋到发尾，然后指尖擦过他的耳廓",
+      "body": "{target}枕在你臂弯里，头偏一侧",
+      "result": "{target}耳尖泛红"
+    }
+  },
+  "传教士位（主动）你爱抚额头到发丝": {
+    "start": {
+      "action": "你边缓缓顶入{target}湿软的穴口，边用拇指按揉他的眉心，然后插入他的发丝间",
+      "body": "{target}后颈枕在你小臂上",
+      "result": "{target}眉头舒展，头皮酥麻"
+    }
+  },
+  "传教士位（主动）你爱抚额头到脸颊": {
+    "start": {
+      "action": "你边将龟头抵进{target}的花心，边从额头滑下一路摸到他的脸颊",
+      "body": "{target}腰肢微拱，迎向你的侵入",
+      "result": "{target}脸侧肌肉放松"
+    }
+  },
+  "传教士位（主动）你爱抚额头到嘴唇": {
+    "start": {
+      "action": "你边挺腰将肉棒推入{target}深处，边从额角指腹滑过眉骨，最终停在他的唇上",
+      "body": "{target}深陷床褥，双腿环紧你的腰",
+      "result": "{target}唇间溢出轻哼"
+    }
+  },
+  "传教士位（主动）你爱抚额头到耳廓": {
+    "start": {
+      "action": "你边将整根鸡巴埋入{target}的甬道，边用指尖从他的额头描到耳廓",
+      "body": "{target}微微仰起下巴，喉结滚动",
+      "result": "{target}耳根发烫"
+    }
+  },
+  "传教士位（主动）你爱抚脸颊到发丝": {
+    "start": {
+      "action": "你边一寸寸插进{target}的身体，边用指背摩挲他的脸颊，然后插入他的发丝",
+      "body": "{target}脸侧在你掌下微微转动",
+      "result": "{target}发根被轻轻拉扯"
+    }
+  },
+  "传教士位（主动）你爱抚脸颊到额头": {
+    "start": {
+      "action": "你边将肉棒破开{target}的肉壁，边从颧骨滑至他的额头",
+      "body": "{target}目光与你交汇，呼吸急促",
+      "result": "{target}额头渗出细汗"
+    }
+  },
+  "传教士位（主动）你爱抚脸颊到嘴唇": {
+    "start": {
+      "action": "你边向着{target}深处持续深入，边用指腹描摹他的颧骨弧线，最后点在他的唇角",
+      "body": "{target}嘴唇微张，喘息灼热",
+      "result": "{target}唇瓣湿润"
+    }
+  },
+  "传教士位（主动）你爱抚脸颊到耳廓": {
+    "start": {
+      "action": "你边重重顶入{target}的花心，边从耳下垂手抚过他的脸颊，然后捏住耳垂",
+      "body": "{target}侧头，露出耳朵",
+      "result": "{target}耳廓充血变红"
+    }
+  },
+  "传教士位（主动）你爱抚脸颊到脖颈": {
+    "start": {
+      "action": "你边挺胯将肉棒挤进{target}体内，边从脸颊下滑沿着下颌线摸到他的脖颈",
+      "body": "{target}喉间发出低鸣，脖子后仰",
+      "result": "{target}颈动脉在你指下跳动"
+    }
+  },
+  "传教士位（主动）你爱抚嘴唇到额头": {
+    "start": {
+      "action": "你边将鸡巴没入{target}的小穴，边用拇指轻拨他的下唇，然后上滑到额头",
+      "body": "{target}视线模糊，眼皮半垂",
+      "result": "{target}额头被轻轻按压"
+    }
+  },
+  "传教士位（主动）你爱抚嘴唇到脸颊": {
+    "start": {
+      "action": "你边将粗大的肉棒一节节塞进{target}的花径，边从嘴角画圈到他的脸颊",
+      "body": "{target}腰肢绷紧，承受你的进入",
+      "result": "{target}脸颊浮起红晕"
+    }
+  },
+  "传教士位（主动）你爱抚嘴唇到耳廓": {
+    "start": {
+      "action": "你边将龟头顶入{target}的深处，边用指腹揉弄他的唇珠，然后捻到耳廓",
+      "body": "{target}偏头夹肩，耳际暴露",
+      "result": "{target}耳朵微颤"
+    }
+  },
+  "传教士位（主动）你爱抚嘴唇到脖颈": {
+    "start": {
+      "action": "你边将整根性器贯入{target}的身体，边用指尖撬开他的齿列，然后抚过咽喉",
+      "body": "{target}吞咽困难，喉结上下滑动",
+      "result": "{target}颈窝被指腹掠过"
+    }
+  },
+  "传教士位（主动）你爱抚耳廓到额头": {
+    "start": {
+      "action": "你边缓缓推进肉棒，边用拇指打转揉捏他的耳廓，然后沿着太阳穴滑上额头",
+      "body": "{target}前额靠在你胸前",
+      "result": "{target}额头微凉"
+    }
+  },
+  "传教士位（主动）你爱抚耳廓到脸颊": {
+    "start": {
+      "action": "你边将鸡巴整根埋入{target}紧窄的穴中，边从耳背顺到他的脸颊",
+      "body": "{target}侧脸贴在你肩头",
+      "result": "{target}脸侧皮肤绷紧"
+    }
+  },
+  "传教士位（主动）你爱抚耳廓到嘴唇": {
+    "start": {
+      "action": "你边在{target}体内冲刺般地挺入，边用手指勾画他的耳轮，然后按在他的唇上",
+      "body": "{target}张嘴呼吸，舌尖若隐若现",
+      "result": "{target}唇间传来温热鼻息"
+    }
+  },
+  "传教士位（主动）你爱抚耳廓到脖颈": {
+    "start": {
+      "action": "你边挺腰将肉棒顶进{target}最深处，边从耳后沿着胸锁乳突肌滑至他的脖颈",
+      "body": "{target}仰头，颈线毕露",
+      "result": "{target}颈侧皮肤起了一层鸡皮疙瘩"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈到脸颊": {
+    "start": {
+      "action": "你边将性器一寸寸没入{target}湿滑的甬道，边从颈侧用指腹托起他的下巴",
+      "body": "{target}脖颈被迫扬起",
+      "result": "{target}脸颊贴在你掌心"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈到嘴唇": {
+    "start": {
+      "action": "你边将肉棒完全埋入{target}的身体，边从喉结用指尖引诱般滑向他的嘴唇",
+      "body": "{target}仰面承欢，咽喉滚动",
+      "result": "{target}唇瓣主动轻蹭你的指腹"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈到耳廓": {
+    "start": {
+      "action": "你边将鸡巴重重插进{target}的小穴，边从颈侧绕过耳后，轻拨他的耳廓",
+      "body": "{target}头部偏转，耳际贴近你",
+      "result": "{target}耳根迅速泛红"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈到手臂": {
+    "start": {
+      "action": "你边挺胯将整根肉棒送入{target}的深处，边从锁骨顺着三角肌滑到他的上臂",
+      "body": "{target}手臂在你身侧微张",
+      "result": "{target}肱二头肌在你指下绷紧"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈到胸肌": {
+    "start": {
+      "action": "你边将性器推进{target}的体内，边从颈窝沿着胸骨下滑到他的胸肌",
+      "body": "{target}胸膛起伏，乳首挺立",
+      "result": "{target}胸肌在你掌下微微颤抖"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈到乳粒": {
+    "start": {
+      "action": "你边将粗壮的鸡巴破入{target}的花径，边从颈根拨弄到他的乳头",
+      "body": "{target}前胸挺起，迎向你的手指",
+      "result": "{target}乳头硬挺如豆"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈到腹肌": {
+    "start": {
+      "action": "你边将肉棒一节节埋入{target}的蜜穴，边从胸骨下滑经过腹直肌",
+      "body": "{target}腹部随呼吸起伏",
+      "result": "{target}腹肌不由自主地紧缩"
+    }
+  },
+  "传教士位（主动）你爱抚脖颈到背脊": {
+    "start": {
+      "action": "你边挺腰将全部肉棒顶进{target}的深处，边从颈后沿脊柱一路摸到他的背脊",
+      "body": "{target}背脊弓起，肩胛骨凸出",
+      "result": "{target}脊椎在你指下微微战栗"
+    }
+  },
+  "传教士位（主动）你爱抚手臂到脖颈": {
+    "start": {
+      "action": "你边将鸡巴缓缓没入{target}的体内，边从手腕沿着内侧滑上他的脖颈",
+      "body": "{target}手臂外展，露出腋下",
+      "result": "{target}颈侧动脉在你指尖搏动"
+    }
+  },
+  "传教士位（主动）你爱抚手臂到手指": {
+    "start": {
+      "action": "你边将性器整根贯入{target}的花穴，边从上臂滑到前臂，然后用指节扣住他的指缝",
+      "body": "{target}手掌张开，与你十指交握",
+      "result": "{target}指尖微微痉挛"
+    }
+  },
+  "传教士位（主动）你爱抚手臂到胸肌": {
+    "start": {
+      "action": "你边挺胯将肉棒顶入{target}的深处，边从腋下沿着胸大肌摸到他的胸膛",
+      "body": "{target}上臂内收，胸肌凸显",
+      "result": "{target}胸肌在你掌下变得硬实"
+    }
+  },
+  "传教士位（主动）你爱抚手臂到乳粒": {
+    "start": {
+      "action": "你边将粗大的鸡巴一寸寸捣进{target}的小穴，边在他手臂内侧画弧，最终捻住他的乳首",
+      "body": "{target}手臂微曲，乳粒暴露",
+      "result": "{target}乳首在你的揉捏下肿大"
+    }
+  },
+  "传教士位（主动）你爱抚手臂到腹肌": {
+    "start": {
+      "action": "你边挺腰将肉棒完全埋入{target}的体内，边沿着肋弓下滑到他的腹部",
+      "body": "{target}手臂垂在身侧，腰肢微挺",
+      "result": "{target}腹肌沟壑在你指尖凹陷"
+    }
+  },
+  "传教士位（主动）你爱抚手臂到背脊": {
+    "start": {
+      "action": "你边将性器重重顶进{target}的花心，边绕过体侧从肋间穿过抚上他的脊背",
+      "body": "{target}身体微微侧转，背肌显露",
+      "result": "{target}脊柱沟在你指下滚烫"
+    }
+  },
+  "传教士位（主动）你爱抚手指到手臂": {
+    "start": {
+      "action": "你边将鸡巴缓缓插进{target}的甬道，边用指尖缠绕他的手指，然后顺着手臂滑上",
+      "body": "{target}手臂舒展，指尖微凉",
+      "result": "{target}手臂内侧被你指腹划过"
+    }
+  },
+  "传教士位（主动）你爱抚胸肌到脖颈": {
+    "start": {
+      "action": "你边挺胯将肉棒挤入{target}的花径，边用掌根压过他的胸肌，然后上行抚过喉咙",
+      "body": "{target}下巴微抬，脖颈暴露",
+      "result": "{target}喉结在你指间滚动"
+    }
+  },
+  "传教士位（主动）你爱抚胸肌到手臂": {
+    "start": {
+      "action": "你边将整根性器没入{target}的体内，边用指腹画圈揉弄他的胸肌，然后滑向手臂",
+      "body": "{target}双臂高举过头",
+      "result": "{target}手臂因兴奋而肌肉贲张"
+    }
+  },
+  "传教士位（主动）你爱抚胸肌到乳粒": {
+    "start": {
+      "action": "你边将粗壮的鸡巴完全顶入{target}的深处，边大手覆盖他的胸肌，然后以掌心刮过他的乳粒",
+      "body": "{target}胸膛起伏加剧，乳头凸起",
+      "result": "{target}乳粒在你掌下硬挺挺地抵着掌心"
+    }
+  },
+  "传教士位（主动）你爱抚胸肌到腹肌": {
+    "start": {
+      "action": "你边挺腰将肉棒缓缓推进{target}的蜜穴，边从胸肌顺着白线滑向他的腹部",
+      "body": "{target}腹肌收紧，线条分明",
+      "result": "{target}腹肌在你指下微微痉挛"
+    }
+  },
+  "传教士位（主动）你爱抚胸肌到背脊": {
+    "start": {
+      "action": "你缓缓从正面插入{target}的菊穴，同时双手从他胸肌滑向背脊，指尖勾勒肌肉沟壑",
+      "body": "{target}仰躺，双腿大张缠在你腰间",
+      "result": "{target}胸膛起伏加剧"
+    }
+  },
+  "传教士位（主动）你爱抚胸肌到鸡巴": {
+    "start": {
+      "action": "你挺腰插入{target}的湿穴，一手从他胸肌下滑，沿着腹沟握住他硬挺的鸡巴",
+      "body": "{target}双臂撑地，后背绷紧",
+      "result": "{target}随你动作轻颤"
+    }
+  },
+  "传教士位（主动）你爱抚胸肌到卵蛋": {
+    "start": {
+      "action": "你深深嵌入{target}体内，指腹从他胸肌滑下，探向阴囊托住沉甸甸的卵蛋",
+      "body": "两具身躯紧密贴合，肌肤相贴",
+      "result": "{target}呼吸骤然粗重"
+    }
+  },
+  "传教士位（主动）你爱抚乳粒到脖颈": {
+    "start": {
+      "action": "你插入{target}的窄穴，指尖从他挺立的乳粒扫过，沿着脖颈抚上喉结",
+      "body": "{target}仰头暴露颈线",
+      "result": "{target}喉咙滚过一声闷哼"
+    }
+  },
+  "传教士位（主动）你爱抚乳粒到手臂": {
+    "start": {
+      "action": "你沉腰操入{target}体内，手掌从他乳粒摩挲到手臂内侧，感受肌肉战栗",
+      "body": "{target}双臂向上伸展",
+      "result": "{target}臂弯渗出汗珠"
+    }
+  },
+  "传教士位（主动）你爱抚乳粒到胸肌": {
+    "start": {
+      "action": "你刺入{target}的菊穴，指腹捻过乳粒，再向外划弧抚遍整片胸肌",
+      "body": "{target}胸肌绷紧隆起",
+      "result": "{target}喘息声加重"
+    }
+  },
+  "传教士位（主动）你爱抚乳粒到腹肌": {
+    "start": {
+      "action": "你捅入{target}的体内，从乳粒向下抚摸，逐寸按压腹肌沟壑",
+      "body": "{target}腹肌反射性收缩",
+      "result": "{target}肠壁绞紧你"
+    }
+  },
+  "传教士位（主动）你爱抚乳粒到鸡巴": {
+    "start": {
+      "action": "你插入{target}深处，指尖从乳粒滑落，沿腹部握住他青筋盘虬的鸡巴",
+      "body": "{target}腰肢上挺",
+      "result": "{target}龟头渗出黏液"
+    }
+  },
+  "传教士位（主动）你爱抚乳粒到卵蛋": {
+    "start": {
+      "action": "你狠狠操进{target}的洞穴，手掌从乳粒下移，包裹住他缩紧的卵蛋",
+      "body": "{target}双腿环紧你的腰",
+      "result": "{target}卵蛋在你的掌心颤动"
+    }
+  },
+  "传教士位（主动）你爱抚腹肌到脖颈": {
+    "start": {
+      "action": "你贯穿{target}的身体，手掌从紧实的腹肌一路上滑，扣住他的脖颈",
+      "body": "{target}仰头，颈动脉凸起",
+      "result": "{target}喉间溢出低吟"
+    }
+  },
+  "传教士位（主动）你爱抚腹肌到手臂": {
+    "start": {
+      "action": "你抵入{target}的蜜穴，手指沿腹肌划向体侧，捉住他青筋浮起的手腕",
+      "body": "{target}胳膊被拉直",
+      "result": "{target}指尖抠进床单"
+    }
+  },
+  "传教士位（主动）你爱抚腹肌到胸肌": {
+    "start": {
+      "action": "你插入{target}深处，掌根从腹肌犁过，覆上他汗湿的厚实胸肌",
+      "body": "{target}胸膛起伏如风箱",
+      "result": "{target}乳粒硬挺擦过掌心"
+    }
+  },
+  "传教士位（主动）你爱抚腹肌到乳粒": {
+    "start": {
+      "action": "你操入{target}的穴眼，指尖从腹肌上滑，在乳粒周围画圈逗弄",
+      "body": "{target}弓起背部",
+      "result": "{target}乳粒怒立如豆"
+    }
+  },
+  "传教士位（主动）你爱抚腹肌到背脊": {
+    "start": {
+      "action": "你顶入{target}的肠道，手掌滑过他腹肌，绕到背后抚摸脊柱沟",
+      "body": "{target}后背贴地，臀微抬",
+      "result": "{target}毛孔舒张"
+    }
+  },
+  "传教士位（主动）你爱抚腹肌到鸡巴": {
+    "start": {
+      "action": "你深深嵌入{target}，指腹在腹肌上流连，然后套住他湿漉漉的鸡巴",
+      "body": "{target}腹肌紧绷隆起",
+      "result": "{target}马眼流出清液"
+    }
+  },
+  "传教士位（主动）你爱抚腹肌到卵蛋": {
+    "start": {
+      "action": "你缓慢插入{target}，手从他腹肌滑下，托起他沉甸甸的卵袋揉捏",
+      "body": "{target}大腿根部轻轻颤抖",
+      "result": "{target}卵蛋在你掌中收紧"
+    }
+  },
+  "传教士位（主动）你爱抚背脊到脖颈": {
+    "start": {
+      "action": "你从后方插入{target}的菊花，手掌绕背而上，抚过他汗湿的后颈",
+      "body": "{target}塌腰翘臀，脸贴地",
+      "result": "{target}颈侧血管突突跳动"
+    }
+  },
+  "传教士位（主动）你爱抚背脊到手臂": {
+    "start": {
+      "action": "你插入{target}，在他体内停驻，手掌从背脊滑至他撑地的双臂",
+      "body": "{target}四肢着地，背肌隆起",
+      "result": "{target}臂肌紧绷支撑体重"
+    }
+  },
+  "传教士位（主动）你爱抚背脊到胸肌": {
+    "start": {
+      "action": "你操进{target}那处，双手从他宽阔背脊环抱到前方胸肌上揉捏",
+      "body": "{target}后背抵住你胸膛",
+      "result": "{target}乳粒从指缝间凸起"
+    }
+  },
+  "传教士位（主动）你爱抚背脊到腹肌": {
+    "start": {
+      "action": "你插入{target}的蜜穴，手掌绕背至小腹，按压他紧绷的腹肌",
+      "body": "{target}身体后靠与你相贴",
+      "result": "{target}腹肌在你掌下跳动"
+    }
+  },
+  "传教士位（主动）你爱抚鸡巴到胸肌": {
+    "start": {
+      "action": "你贯穿{target}，一手握住他滚烫的鸡巴撸动，再移到他胸肌上画圈",
+      "body": "{target}仰头呼吸急促",
+      "result": "{target}阴茎在你手中更胀"
+    }
+  },
+  "传教士位（主动）你爱抚鸡巴到乳粒": {
+    "start": {
+      "action": "你狠狠顶入{target}的密道，手指包裹他的龟头，然后夹住他挺立的乳粒",
+      "body": "{target}颤抖着绷直腰",
+      "result": "{target}乳粒在你指尖发硬"
+    }
+  },
+  "传教士位（主动）你爱抚鸡巴到腹肌": {
+    "start": {
+      "action": "你插入{target}最深处，手掌从他鸡巴滑开，在腹肌上留下湿滑指痕",
+      "body": "{target}腹部剧烈起伏",
+      "result": "{target}腹肌沟壑积满汗液"
+    }
+  },
+  "传教士位（主动）你爱抚鸡巴到卵蛋": {
+    "start": {
+      "action": "你刺入{target}的花径，指腹从茎身下滑，揉捏他紧缩的卵蛋",
+      "body": "{target}臀部紧绷",
+      "result": "{target}卵蛋在你手中滚动"
+    }
+  },
+  "传教士位（主动）你爱抚卵蛋到胸肌": {
+    "start": {
+      "action": "你缓慢插入，指尖从他卵蛋上移，沿着腹沟直达厚实的胸肌",
+      "body": "{target}胸膛微微发颤",
+      "result": "{target}卵蛋颤抖着回缩"
+    }
+  },
+  "传教士位（主动）你爱抚卵蛋到乳粒": {
+    "start": {
+      "action": "你挺进{target}的甬道，手从卵袋滑到胸前，夹住深褐色的乳粒",
+      "body": "{target}弓身迎向你的手",
+      "result": "{target}乳粒在你指尖硬挺"
+    }
+  },
+  "传教士位（主动）你爱抚卵蛋到腹肌": {
+    "start": {
+      "action": "你深深埋入{target}体内，手指离开卵蛋，按在他紧实的腹肌上",
+      "body": "{target}腹肌紧张绷起",
+      "result": "{target}腹肌下隐隐可见你的形状"
+    }
+  },
+  "传教士位（主动）你爱抚卵蛋到鸡巴": {
+    "start": {
+      "action": "你插入{target}的蜜穴，手掌从卵袋滑上茎身，握着他根部撸动",
+      "body": "{target}大腿打开更开",
+      "result": "{target}鸡巴上青筋突突跳动"
+    }
+  },
+  "传教士位（主动）你爱抚小腿到脚踝": {
+    "start": {
+      "action": "你进入{target}的身体，手指抚过小腿肚，握住他纤细的脚踝",
+      "body": "{target}小腿肌肉放松",
+      "result": "{target}脚踝在你掌中微凉"
+    }
+  },
+  "传教士位（主动）你爱抚小腿到脚掌": {
+    "start": {
+      "action": "你插入{target}，手掌从小腿滑下，包住他汗湿的脚掌揉按",
+      "body": "{target}双脚架在你肩膀",
+      "result": "{target}脚趾蜷曲"
+    }
+  },
+  "传教士位（主动）你爱抚小腿到脚趾": {
+    "start": {
+      "action": "你深刺入{target}体内，指尖滑过小腿肚，拨弄他蜷曲的脚趾",
+      "body": "{target}双脚抬高置于你胸前",
+      "result": "{target}脚趾敏感地张开又合拢"
+    }
+  },
+  "传教士位（主动）你爱抚脚踝到小腿": {
+    "start": {
+      "action": "你破开{target}的穴口，手掌从脚踝向上，摩挲他结实的小腿肚",
+      "body": "{target}膝盖弯曲，脚跟着地",
+      "result": "{target}小腿肌肉轻轻抽动"
+    }
+  },
+  "传教士位（主动）你爱抚脚踝到脚掌": {
+    "start": {
+      "action": "你操入{target}体内，指尖从脚踝滑到脚掌，沿着足弓画弧",
+      "body": "{target}脚背绷成直线",
+      "result": "{target}脚心泌出汗珠"
+    }
+  },
+  "传教士位（主动）你爱抚脚踝到脚趾": {
+    "start": {
+      "action": "你嵌入{target}，手扶脚踝，指腹滑向脚趾，逐根揉捏",
+      "body": "{target}双腿抬高，脚掌朝天",
+      "result": "{target}脚趾因敏感而蜷缩"
+    }
+  },
+  "传教士位（主动）你爱抚脚掌到小腿": {
+    "start": {
+      "action": "你挺腰贯穿{target}，手掌包裹脚掌，沿着小腿外侧抚上膝弯",
+      "body": "{target}小腿贴住你的肋侧",
+      "result": "{target}小腿内侧皮肤泛红"
+    }
+  },
+  "传教士位（主动）你爱抚脚掌到脚踝": {
+    "start": {
+      "action": "你冲入{target}的通道，指腹摩挲脚掌，捉住他突出的脚踝",
+      "body": "{target}双足并拢在你腰侧",
+      "result": "{target}脚踝关节微微发红"
+    }
+  },
+  "传教士位（主动）你爱抚脚掌到脚趾": {
+    "start": {
+      "action": "你深深插入{target}，手掌揉按脚掌，指尖滑过每根脚趾根部",
+      "body": "{target}脚趾大张着",
+      "result": "{target}趾缝间渗出细汗"
+    }
+  },
+  "传教士位（主动）你爱抚脚趾到小腿": {
+    "start": {
+      "action": "你刺穿{target}，指尖从脚趾缝中抽出，沿着小腿内侧滑上",
+      "body": "{target}双腿绕在你肩",
+      "result": "{target}小腿轻轻打颤"
+    }
+  },
+  "传教士位（主动）你爱抚脚趾到脚踝": {
+    "start": {
+      "action": "你沉入{target}体内，手指从脚趾根滑下，扣住他纤细的脚踝",
+      "body": "{target}脚踝搭在你肩头",
+      "result": "{target}脚踝皮肤轻微发烫"
+    }
+  },
+  "传教士位（主动）你爱抚脚趾到脚掌": {
+    "start": {
+      "action": "你贯穿{target}的秘穴，指腹从脚趾滑下，按在汗湿的脚掌中央",
+      "body": "{target}脚掌贴住你的腹部",
+      "result": "{target}足弓弓起又落下"
+    }
+  },
+  "侧躺插入（主动）你爱抚发丝到额头": {
+    "start": {
+      "action": "你让{target}侧躺，从背后缓缓插入他紧致的后穴",
+      "body": "{target}侧卧，你的胸膛贴着他的背脊",
+      "result": "{target}闷哼一声，脊背绷紧"
+    }
+  },
+  "侧躺插入（主动）你爱抚发丝到脸颊": {
+    "start": {
+      "action": "你抬起{target}一条腿，从侧面深深插入他的体内",
+      "body": "{target}侧身，臀部微微撅起",
+      "result": "{target}大腿内侧肌肉轻颤"
+    }
+  },
+  "侧躺插入（主动）你爱抚发丝到嘴唇": {
+    "start": {
+      "action": "你扶着自己勃发的肉棒，从{target}身侧对准穴口插入",
+      "body": "{target}侧躺着，双腿微曲",
+      "result": "穴口被缓缓撑开"
+    }
+  },
+  "侧躺插入（主动）你爱抚发丝到耳廓": {
+    "start": {
+      "action": "你掰开{target}的臀瓣，将鸡巴从侧方顶入他的后庭",
+      "body": "{target}侧卧，腰臀呈现诱人的弧度",
+      "result": "{target}呼吸骤然加快"
+    }
+  },
+  "侧躺插入（主动）你爱抚额头到发丝": {
+    "start": {
+      "action": "你压住{target}的腰，从侧面一寸寸将自己埋进他的身体",
+      "body": "{target}蜷缩着侧躺，你的胯部紧贴他的臀",
+      "result": "肠道内壁紧紧裹住你的前端"
+    }
+  },
+  "侧躺插入（主动）你爱抚额头到脸颊": {
+    "start": {
+      "action": "你抬高{target}的上腿，挺腰从侧面插入他的湿热甬道",
+      "body": "{target}侧身展露双腿间的空隙",
+      "result": "粘腻的水声从结合处传来"
+    }
+  },
+  "侧躺插入（主动）你爱抚额头到嘴唇": {
+    "start": {
+      "action": "你从背后环住{target}，将勃发的性器对准穴口缓缓插入",
+      "body": "{target}侧躺，后背紧靠你的胸膛",
+      "result": "他喉间溢出一声压抑的呻吟"
+    }
+  },
+  "侧躺插入（主动）你爱抚额头到耳廓": {
+    "start": {
+      "action": "你握住{target}的胯骨，从侧面猛地将鸡巴插入他的体内",
+      "body": "{target}侧卧，臀部被迫抬高",
+      "result": "穴肉痉挛着咬住你的根部"
+    }
+  },
+  "侧躺插入（主动）你爱抚脸颊到发丝": {
+    "start": {
+      "action": "你让{target}侧躺曲腿，对准那处湿润的小口缓缓插了进去",
+      "body": "{target}的腿被你架在臂弯",
+      "result": "他的腰腹不受控制地绷直"
+    }
+  },
+  "侧躺插入（主动）你爱抚脸颊到额头": {
+    "start": {
+      "action": "你扶着{target}的侧腰，从臀缝间将性器一寸寸钉入他体内",
+      "body": "{target}侧身，穴口在你眼前微微翕动",
+      "result": "他抓紧了身下的床单"
+    }
+  },
+  "侧躺插入（主动）你爱抚脸颊到嘴唇": {
+    "start": {
+      "action": "你分开{target}的双腿，从侧面将滚烫的肉棒顶入他的后庭",
+      "body": "{target}侧躺，露出私密地带",
+      "result": "他的阴茎顶端渗出前液"
+    }
+  },
+  "侧躺插入（主动）你爱抚脸颊到耳廓": {
+    "start": {
+      "action": "你抬高{target}的臀部，从侧方缓慢而坚定地插入他",
+      "body": "{target}侧卧，臀线在灯光下分明",
+      "result": "他全身泛起一层细密的鸡皮疙瘩"
+    }
+  },
+  "侧躺插入（主动）你爱抚脸颊到脖颈": {
+    "start": {
+      "action": "你弯曲{target}的上腿，将鸡巴对准穴口，腰腹一沉插入",
+      "body": "{target}侧躺，双腿交叠打开",
+      "result": "他的脚趾蜷缩起来"
+    }
+  },
+  "侧躺插入（主动）你爱抚嘴唇到额头": {
+    "start": {
+      "action": "你从{target}身后贴近，握着肉棒抵住他的后穴，缓缓推进",
+      "body": "{target}侧卧，脊背弓出柔韧的曲线",
+      "result": "他发出一声低沉的呜咽"
+    }
+  },
+  "侧躺插入（主动）你爱抚嘴唇到脸颊": {
+    "start": {
+      "action": "你架起{target}一条腿，从侧面用力插入他紧窄的肠道",
+      "body": "{target}侧身，臀肉在你的撞击下颤动",
+      "result": "穴口剧烈收缩着含住你"
+    }
+  },
+  "侧躺插入（主动）你爱抚嘴唇到耳廓": {
+    "start": {
+      "action": "你按住{target}的后颈，从背后将勃发的性器插入他的身体",
+      "body": "{target}侧伏，脸部埋在枕头中",
+      "result": "他的呼吸变得短促而滚烫"
+    }
+  },
+  "侧躺插入（主动）你爱抚嘴唇到脖颈": {
+    "start": {
+      "action": "你让{target}侧躺，抬高他的臀部，从侧方将肉棒插入",
+      "body": "{target}的腰窝在动作中凹陷",
+      "result": "他握紧拳头，指节发白"
+    }
+  },
+  "侧躺插入（主动）你爱抚耳廓到额头": {
+    "start": {
+      "action": "你掰开{target}的臀瓣，从侧面将龟头顶入他的后穴",
+      "body": "{target}侧卧，臀部微抬",
+      "result": "穴口周围一圈褶皱被撑平"
+    }
+  },
+  "侧躺插入（主动）你爱抚耳廓到脸颊": {
+    "start": {
+      "action": "你压住{target}的大腿，从侧面用力挺入他的体内",
+      "body": "{target}侧躺，双腿大张",
+      "result": "你的囊袋拍打在他的会阴"
+    }
+  },
+  "侧躺插入（主动）你爱抚耳廓到嘴唇": {
+    "start": {
+      "action": "你环住{target}的腰，从背后将性器抵入他的后庭",
+      "body": "{target}侧躺，脊柱在你怀中弯曲",
+      "result": "他倒吸一口凉气"
+    }
+  },
+  "侧躺插入（主动）你爱抚耳廓到脖颈": {
+    "start": {
+      "action": "你抓住{target}的臀肉，从侧面将肉棒一寸寸钉入他的洞穴",
+      "body": "{target}侧卧，臀缝间渗出湿润的光泽",
+      "result": "他的腰肢开始不安地扭动"
+    }
+  },
+  "侧躺插入（主动）你爱抚脖颈到脸颊": {
+    "start": {
+      "action": "你抬起{target}的上腿架在肩上，从侧面整根插入",
+      "body": "{target}侧躺，腿部被拉到极致",
+      "result": "穴肉紧紧绞住你的柱身"
+    }
+  },
+  "侧躺插入（主动）你爱抚脖颈到嘴唇": {
+    "start": {
+      "action": "你从{target}身侧贴近，扶正肉棒对准后穴缓缓插入",
+      "body": "{target}侧卧，你的小腹贴着他的臀",
+      "result": "他发出一声被填满的舒叹"
+    }
+  },
+  "侧躺插入（主动）你爱抚脖颈到耳廓": {
+    "start": {
+      "action": "你抱住{target}的腰，从侧面用鸡巴撬开他的后庭",
+      "body": "{target}侧躺，臀部的弧度正好容纳你的胯",
+      "result": "他双腿微微颤抖"
+    }
+  },
+  "侧躺插入（主动）你爱抚脖颈到手臂": {
+    "start": {
+      "action": "你调整{target}的侧卧角度，从腿间将肉棒顶入他的体内",
+      "body": "{target}侧身，膝盖弯起",
+      "result": "肠道深处传来一阵收缩"
+    }
+  },
+  "侧躺插入（主动）你爱抚脖颈到胸肌": {
+    "start": {
+      "action": "你扣住{target}的胯骨，从侧面用力插入他紧致的小穴",
+      "body": "{target}侧卧，臀部在你的冲撞下晃动",
+      "result": "他的后穴贪婪地吮吸着你的前端"
+    }
+  },
+  "侧躺插入（主动）你爱抚脖颈到乳粒": {
+    "start": {
+      "action": "你让{target}侧躺，抬高他一条腿，从侧面插入他的后庭",
+      "body": "{target}侧卧，腿间门户大开",
+      "result": "他的呼吸变得又急又浅"
+    }
+  },
+  "侧躺插入（主动）你爱抚脖颈到腹肌": {
+    "start": {
+      "action": "你从背后贴近{target}，将勃发的性器一寸寸挤入他的肠道",
+      "body": "{target}侧卧，背部弓起迎合你",
+      "result": "他额头渗出细密的汗珠"
+    }
+  },
+  "侧躺插入（主动）你爱抚手臂到脖颈": {
+    "start": {
+      "action": "你抓住{target}的臀部，从侧面将龟头抵住穴口猛地插入",
+      "body": "{target}侧卧，臀肉在你手中变形",
+      "result": "他闷哼一声，抓紧了枕头"
+    }
+  },
+  "侧躺插入（主动）你爱抚手臂到手指": {
+    "start": {
+      "action": "你分开{target}的腿，从侧面将肉棒缓缓推入他的后穴",
+      "body": "{target}侧躺，双腿间的水光可见",
+      "result": "他喉结上下滚动"
+    }
+  },
+  "侧躺插入（主动）你爱抚手臂到胸肌": {
+    "start": {
+      "action": "你抬高{target}的臀部，从侧面将鸡巴整根没入他的身体",
+      "body": "{target}侧卧，臀部高高撅起",
+      "result": "一股热流从结合处溢出"
+    }
+  },
+  "侧躺插入（主动）你爱抚手臂到乳粒": {
+    "start": {
+      "action": "你让{target}侧躺，掰开他的臀缝，将肉棒对准穴口插入",
+      "body": "{target}侧身，后庭完全暴露",
+      "result": "他发出一声压抑的呻吟"
+    }
+  },
+  "侧躺插入（主动）你爱抚手臂到腹肌": {
+    "start": {
+      "action": "你架起{target}一条腿，从侧面用力将性器顶入他的肠道",
+      "body": "{target}侧卧，腿被拉成直线",
+      "result": "他的腹肌随着插入绷紧"
+    }
+  },
+  "侧躺插入（主动）你爱抚手指到手臂": {
+    "start": {
+      "action": "你从背后环住{target}的腰，将鸡巴抵住后穴缓缓推入",
+      "body": "{target}侧躺，后背紧贴你的胸膛",
+      "result": "他感受着你在他体内的长度"
+    }
+  },
+  "侧躺插入（主动）你爱抚胸肌到脖颈": {
+    "start": {
+      "action": "你抓住{target}的胯，从侧面将肉棒对准穴口用力挺入",
+      "body": "{target}侧卧，臀肉撞在你腹部",
+      "result": "穴口被撑成一个圆洞"
+    }
+  },
+  "侧躺插入（主动）你爱抚胸肌到手臂": {
+    "start": {
+      "action": "你抬高{target}的上腿，从侧面缓慢而深入地插入他",
+      "body": "{target}侧躺，腰肢悬空",
+      "result": "他的阴茎随着你的插入晃动"
+    }
+  },
+  "侧躺插入（主动）你爱抚胸肌到乳粒": {
+    "start": {
+      "action": "你抱住{target}的腰，从背后将勃发的性器插入他体内",
+      "body": "{target}侧卧，臀部向后迎合",
+      "result": "他全身泛起一层红晕"
+    }
+  },
+  "侧躺插入（主动）你爱抚胸肌到腹肌": {
+    "start": {
+      "action": "你让{target}侧躺，掰开臀瓣，将鸡巴从侧面插入他的后庭",
+      "body": "{target}侧身，臀缝在灯光下露出",
+      "result": "他小腹微微起伏"
+    }
+  },
+  "侧躺插入（主动）你爱抚胸肌到鸡巴": {
+    "start": {
+      "action": "你压住{target}的大腿，从侧面将肉棒一寸寸钉入他的肠道",
+      "body": "{target}侧卧，双腿被迫打开",
+      "result": "他硬挺的龟头滴下透明的液体"
+    }
+  },
+  "侧躺插入（主动）你爱抚胸肌到卵蛋": {
+    "start": {
+      "action": "你让{target}曲腿侧躺，从腿间缝隙将性器缓缓插入他的身体",
+      "body": "{target}侧卧，腿弯处夹着你的腰",
+      "result": "他的穴肉紧紧包裹住你的根部"
+    }
+  },
+  "侧躺插入（主动）你爱抚乳粒到脖颈": {
+    "start": {
+      "action": "你从侧后搂住{target}，挺腰将鸡巴缓缓插入他紧窄的屁眼，同时指尖捏住他的乳粒揉搓，再顺着皮肤滑向颈侧",
+      "body": "{target}侧躺在你怀中，腿被架开，露出湿润的后穴",
+      "result": "{target}脖颈后仰，喉结滚动"
+    }
+  },
+  "侧躺插入（主动）你爱抚乳粒到手臂": {
+    "start": {
+      "action": "你侧身挺胯操入{target}的雄穴，一手捏弄他的乳粒，指腹沿肋间滑向手臂内侧",
+      "body": "{target}侧卧，臀缝紧贴你的小腹",
+      "result": "{target}手臂肌肉微微绷紧"
+    }
+  },
+  "侧躺插入（主动）你爱抚乳粒到胸肌": {
+    "start": {
+      "action": "你从侧方插入{target}的直肠，同时捻着他的乳粒，手掌顺势覆上隆起的胸肌揉压",
+      "body": "{target}侧身躺着，被你从背后搂紧",
+      "result": "{target}胸肌起伏，呼吸变深"
+    }
+  },
+  "侧躺插入（主动）你爱抚乳粒到腹肌": {
+    "start": {
+      "action": "你侧卧着将鸡巴干进{target}的屁眼，手指从乳粒滑下，沿着腹肌沟壑游走",
+      "body": "{target}一条腿被你抬起挂在小臂上",
+      "result": "{target}腹肌因快感而抽搐"
+    }
+  },
+  "侧躺插入（主动）你爱抚乳粒到鸡巴": {
+    "start": {
+      "action": "你从身后缓缓操入{target}，指尖捏着他的乳粒，一路向下抚过小腹，握住他硬挺的鸡巴",
+      "body": "{target}侧躺，被你牢牢圈在怀中",
+      "result": "{target}龟头渗出前液"
+    }
+  },
+  "侧躺插入（主动）你爱抚乳粒到卵蛋": {
+    "start": {
+      "action": "你侧身挺腰插入{target}的雄穴，揉捏他的乳粒后，手滑过耻骨，托住他沉甸甸的卵蛋",
+      "body": "{target}双腿微开，臀肉贴着你的胯骨",
+      "result": "{target}卵蛋在你掌心跳动"
+    }
+  },
+  "侧躺插入（主动）你爱抚腹肌到脖颈": {
+    "start": {
+      "action": "你从侧位操入{target}，手掌按在他紧绷的腹肌上，继而向上滑过胸脯，扣住脖颈",
+      "body": "{target}侧卧蜷缩，臀缝被你的鸡巴撑开",
+      "result": "{target}颈动脉在你指下搏动"
+    }
+  },
+  "侧躺插入（主动）你爱抚腹肌到手臂": {
+    "start": {
+      "action": "你侧躺着鸡巴没入{target}体内，指尖沿着他的腹肌纹路画圈，再游走到手臂内侧摩挲",
+      "body": "{target}侧身，背部贴在你胸膛",
+      "result": "{target}手臂泛起鸡皮疙瘩"
+    }
+  },
+  "侧躺插入（主动）你爱抚腹肌到胸肌": {
+    "start": {
+      "action": "你从侧面插入{target}，手掌按揉他的腹肌，随即向上覆盖整片胸肌",
+      "body": "{target}被你压弯了腰，屁股撅起",
+      "result": "{target}胸肌在你掌下硬挺"
+    }
+  },
+  "侧躺插入（主动）你爱抚腹肌到乳粒": {
+    "start": {
+      "action": "你侧身挺胯干入{target}的直肠，手从他腹肌滑过，最后用指尖搓弄他的乳粒",
+      "body": "{target}侧躺，一条腿被你抬高于肩",
+      "result": "{target}乳粒硬如小石子"
+    }
+  },
+  "侧躺插入（主动）你爱抚腹肌到鸡巴": {
+    "start": {
+      "action": "你侧卧缓缓操进{target}的屁眼，手掌抚过他块垒分明的腹肌，然后握住他勃起的鸡巴",
+      "body": "{target}臀缝与你小腹紧密贴合",
+      "result": "{target}鸡巴在你手中胀大"
+    }
+  },
+  "侧躺插入（主动）你爱抚腹肌到卵蛋": {
+    "start": {
+      "action": "你从侧方插入{target}，指腹掠过他的腹肌，探入胯下托住他的卵蛋揉动",
+      "body": "{target}侧卧，双腿被你分开",
+      "result": "{target}卵蛋被揉得发红"
+    }
+  },
+  "侧躺插入（主动）你爱抚鸡巴到胸肌": {
+    "start": {
+      "action": "你侧身挺腰将鸡巴插入{target}体内，同时握住他的鸡巴套弄几下，再滑上胸肌揉搓",
+      "body": "{target}侧躺，腰肢被你扣住",
+      "result": "{target}胸肌因刺激而绷紧"
+    }
+  },
+  "侧躺插入（主动）你爱抚鸡巴到乳粒": {
+    "start": {
+      "action": "你从侧位操入{target}的雄穴，手指绕着他的龟头打转，然后捻住他的乳粒",
+      "body": "{target}侧卧，臀部紧贴你胯间",
+      "result": "{target}乳粒和龟头同时敏感"
+    }
+  },
+  "侧躺插入（主动）你爱抚鸡巴到腹肌": {
+    "start": {
+      "action": "你侧躺着干入{target}，手从他的鸡巴根部摩挲到顶端，再滑回腹肌上打圈",
+      "body": "{target}一条腿搭在你臂弯",
+      "result": "{target}腹肌因快感而绷起"
+    }
+  },
+  "侧躺插入（主动）你爱抚鸡巴到卵蛋": {
+    "start": {
+      "action": "你从侧面插入{target}，握着鸡巴的手指滑到卵蛋上揉捏，同时腰胯继续挺进",
+      "body": "{target}侧卧，被你嵌在怀中",
+      "result": "{target}卵蛋因兴奋而收紧"
+    }
+  },
+  "侧躺插入（主动）你爱抚卵蛋到胸肌": {
+    "start": {
+      "action": "你侧身挺胯插入{target}，指腹揉搓他的卵蛋后，沿腹肌上行至胸肌按揉",
+      "body": "{target}侧卧，臀肉被撞得微晃",
+      "result": "{target}胸肌起伏加剧"
+    }
+  },
+  "侧躺插入（主动）你爱抚卵蛋到乳粒": {
+    "start": {
+      "action": "你从侧方缓缓操入{target}，手托着他的卵蛋揉弄，然后滑过肚子捏住他的乳粒",
+      "body": "{target}侧身蜷在你身前",
+      "result": "{target}乳粒硬挺，卵蛋更沉"
+    }
+  },
+  "侧躺插入（主动）你爱抚卵蛋到腹肌": {
+    "start": {
+      "action": "你侧卧着鸡巴埋入{target}体内，指尖揉捏他的卵蛋，再滑到腹肌上描画线条",
+      "body": "{target}大腿被你架起，穴口大开",
+      "result": "{target}腹肌因刺激而痉挛"
+    }
+  },
+  "侧躺插入（主动）你爱抚卵蛋到鸡巴": {
+    "start": {
+      "action": "你从侧面干入{target}的直肠，揉着他的卵蛋后，手指绕到根部握住他的鸡巴",
+      "body": "{target}侧卧，臀缝湿润",
+      "result": "{target}鸡巴被你和手掌包裹"
+    }
+  },
+  "背后抱操（主动）你爱抚手臂到手指": {
+    "start": {
+      "action": "你从背后插入{target}，双手顺着他前臂滑下，十指交扣住他的手",
+      "body": "{target}弯腰扶墙，屁股撅起",
+      "result": "{target}手指被你紧紧缠绕"
+    }
+  },
+  "背后抱操（主动）你爱抚手臂到胸肌": {
+    "start": {
+      "action": "你从背后挺腰操入{target}，手沿他手臂内侧滑向胸肌揉握",
+      "body": "{target}双手撑墙，脊背凹陷",
+      "result": "{target}胸肌在你掌下鼓起"
+    }
+  },
+  "背后抱操（主动）你爱抚手臂到乳粒": {
+    "start": {
+      "action": "你从后方插入{target}，指尖顺他手臂滑到胸口，捏住乳粒搓弄",
+      "body": "{target}弓着背，臀缝紧贴你胯骨",
+      "result": "{target}乳粒硬挺翘起"
+    }
+  },
+  "背后抱操（主动）你爱抚手臂到腹肌": {
+    "start": {
+      "action": "你从背后干入{target}，手从他手臂移下，按在腹肌上揉压",
+      "body": "{target}前倾，腰肢塌陷",
+      "result": "{target}腹肌因撞击而收缩"
+    }
+  },
+  "背后抱操（主动）你爱抚手指到手臂": {
+    "start": {
+      "action": "你从后面插入{target}，扣住他的手指后顺小臂向上摩挲至肘弯",
+      "body": "{target}双手反扣在腰后",
+      "result": "{target}手臂肌肉紧绷"
+    }
+  },
+  "背后抱操（主动）你爱抚胸肌到手臂": {
+    "start": {
+      "action": "你从背后操进{target}，手掌覆上他胸肌揉捏，然后滑到手臂内侧抚摸",
+      "body": "{target}俯身扶墙，臀肉绷紧",
+      "result": "{target}手臂泛起潮红"
+    }
+  },
+  "背后抱操（主动）你爱抚胸肌到乳粒": {
+    "start": {
+      "action": "你从后方插入{target}，揉压他的胸肌后，指尖捏住乳粒捻动",
+      "body": "{target}双手撑膝，臀缝大开",
+      "result": "{target}乳粒充血挺立"
+    }
+  },
+  "背后抱操（主动）你爱抚胸肌到腹肌": {
+    "start": {
+      "action": "你从背后挺腰干入{target}，手从他胸肌滑下，沿腹肌沟壑揉按",
+      "body": "{target}弯腰，脊骨凸起",
+      "result": "{target}腹肌因快感而变硬"
+    }
+  },
+  "背后抱操（主动）你爱抚胸肌到鸡巴": {
+    "start": {
+      "action": "你从后面操入{target}，揉捏他胸肌后，手绕过腰际握住他垂下的鸡巴",
+      "body": "{target}前倾，屁股向后顶",
+      "result": "{target}鸡巴在你手中弹跳"
+    }
+  },
+  "背后抱操（主动）你爱抚胸肌到卵蛋": {
+    "start": {
+      "action": "你从后方插入{target}，手掌覆胸揉搓后，探入胯下托住卵蛋",
+      "body": "{target}俯身，腿略微分开",
+      "result": "{target}卵蛋沉甸甸下坠"
+    }
+  },
+  "背后抱操（主动）你爱抚乳粒到手臂": {
+    "start": {
+      "action": "你从背后操进{target}，捻住乳粒搓弄后，手滑到手臂内侧摩挲",
+      "body": "{target}弓背，臀紧贴你腹部",
+      "result": "{target}手臂泛起细颤"
+    }
+  },
+  "背后抱操（主动）你爱抚乳粒到胸肌": {
+    "start": {
+      "action": "你从后方插入{target}，指尖捏弄乳粒后，整个手掌覆上胸肌揉压",
+      "body": "{target}双手扶墙，腰肢下塌",
+      "result": "{target}胸肌随呼吸起伏"
+    }
+  },
+  "背后抱操（主动）你爱抚乳粒到腹肌": {
+    "start": {
+      "action": "你从后面干入{target}，捻着他乳粒的手指滑下，按在腹肌上画圈",
+      "body": "{target}前倾，臀缝被撑开",
+      "result": "{target}腹肌紧张地收缩"
+    }
+  },
+  "背后抱操（主动）你爱抚乳粒到鸡巴": {
+    "start": {
+      "action": "你从背后挺腰操入{target}，搓弄乳粒后，手绕过腰侧握住他勃起的鸡巴",
+      "body": "{target}俯身，屁股高高撅起",
+      "result": "{target}鸡巴渗出清液"
+    }
+  },
+  "背后抱操（主动）你爱抚乳粒到卵蛋": {
+    "start": {
+      "action": "你从后方插入{target}，揉捏乳粒的手滑过小腹，托住他的卵蛋",
+      "body": "{target}弓腰，臀肉紧绷",
+      "result": "{target}卵蛋在你掌中微颤"
+    }
+  },
+  "背后抱操（主动）你爱抚腹肌到手臂": {
+    "start": {
+      "action": "你从背后操进{target}，手掌按揉他的腹肌，然后滑到手臂内侧抚摸",
+      "body": "{target}弯腰撑墙，脊背拉伸",
+      "result": "{target}手臂肌肉松弛下来"
+    }
+  },
+  "背后抱操（主动）你爱抚腹肌到胸肌": {
+    "start": {
+      "action": "你从后方插入{target}，抚过腹肌的手上行到胸肌揉搓",
+      "body": "{target}前倾，臀缝湿润",
+      "result": "{target}胸肌因揉搓而绷起"
+    }
+  },
+  "背后抱操（主动）你爱抚腹肌到乳粒": {
+    "start": {
+      "action": "你从后面干入{target}，指尖沿腹肌滑向胸口，捏住乳粒",
+      "body": "{target}弓背，臀肉微微晃荡",
+      "result": "{target}乳粒硬如豆粒"
+    }
+  },
+  "背后抱操（主动）你爱抚腹肌到鸡巴": {
+    "start": {
+      "action": "你从背后挺腰插入{target}，手抚过腹肌，握住他晃动的鸡巴",
+      "body": "{target}俯身扶墙，臀缝含着你",
+      "result": "{target}鸡巴在你手中跳动"
+    }
+  },
+  "背后抱操（主动）你爱抚腹肌到卵蛋": {
+    "start": {
+      "action": "你从后方操入{target}，掌心贴着他的腹肌滑下，托住卵蛋揉按",
+      "body": "{target}弯腰，腿微张",
+      "result": "{target}卵蛋因刺激而滚动"
+    }
+  },
+  "背后抱操（主动）你爱抚鸡巴到胸肌": {
+    "start": {
+      "action": "你插入{target}的湿润后穴，接着从背后抱紧他，一手从他胯间抚上他的鸡巴缓缓撸动，再滑到他紧绷的胸肌上揉捏",
+      "body": "{target}背靠你胸膛，双腿被顶开，臀缝紧贴你的耻骨",
+      "result": "{target}鸡巴在你手中迅速胀大，胸肌因刺激而充血硬挺"
+    }
+  },
+  "背后抱操（主动）你爱抚鸡巴到乳粒": {
+    "start": {
+      "action": "你插入{target}的紧窄后穴，随即手掌从他硬挺的鸡巴上移，两指夹住他胸前挺立的乳粒捻弄",
+      "body": "{target}微微弓背，乳尖被迫在你指尖挺立凸起",
+      "result": "{target}从喉咙里泄出一声压抑的闷哼"
+    }
+  },
+  "背后抱操（主动）你爱抚鸡巴到腹肌": {
+    "start": {
+      "action": "你深深插入{target}的菊穴，同时手从他流淌清液的鸡巴上滑落，指尖划过他块块分明的腹肌纹路",
+      "body": "{target}腹部因紧张而绷紧，沟壑硬朗",
+      "result": "{target}小腹的肌肉在你指下不由自主地弹动"
+    }
+  },
+  "背后抱操（主动）你爱抚鸡巴到卵蛋": {
+    "start": {
+      "action": "你顶入{target}的体内，接着松开他湿漉漉的鸡巴，手掌下探托住他沉甸甸的卵蛋轻轻揉搓",
+      "body": "{target}双腿微张，卵蛋饱满滚烫，囊袋在你掌心收缩",
+      "result": "{target}连呼吸都乱了节拍，大腿内侧微微颤抖"
+    }
+  },
+  "背后抱操（主动）你爱抚卵蛋到胸肌": {
+    "start": {
+      "action": "你从背后操进{target}的穴里，两手先握住他卵蛋把玩，然后沿着小腹上滑，扣住他结实的胸肌用力抓握",
+      "body": "{target}胸肌隆起，乳粒在指缝间被挤压凸出",
+      "result": "{target}脊背一阵酥麻，乳头摩擦着你的指腹"
+    }
+  },
+  "背后抱操（主动）你爱抚卵蛋到乳粒": {
+    "start": {
+      "action": "你挺腰进入{target}的后穴，一手揉着他的卵蛋，另一手绕过腋下捻上他的乳粒搓揉",
+      "body": "{target}侧身靠在你怀中，乳头被揪得微微红肿",
+      "result": "{target}卵蛋缩紧，乳头在你指间变得硬如石子"
+    }
+  },
+  "背后抱操（主动）你爱抚卵蛋到腹肌": {
+    "start": {
+      "action": "你贯穿{target}的菊穴，手指从他充盈的卵蛋上抬起，顺着会阴一路滑到他起伏的腹肌上按揉",
+      "body": "{target}腹部随着呼吸剧烈起伏，汗水沿着肌理淌下",
+      "result": "{target}腹肌在你抚弄下阵阵痉挛"
+    }
+  },
+  "背后抱操（主动）你爱抚卵蛋到鸡巴": {
+    "start": {
+      "action": "你从背后深深操着{target}，掌心包着他的卵蛋揉动片刻，然后顺着茎身一路撸到他滴水的龟头",
+      "body": "{target}的鸡巴在你掌间青筋暴起，马眼渗出清液",
+      "result": "{target}腰眼一酸，交合处分泌更多滑液"
+    }
+  },
+  "骑乘位（主动）你爱抚发丝到额头": {
+    "start": {
+      "action": "你让{target}骑跨在你身上，肉棒缓缓没入他的后穴，同时指尖穿过他汗湿的发丝，再轻抚过他光洁的额头",
+      "body": "{target}跨坐在你胯骨上，身体微仰，碎发黏在额角",
+      "result": "{target}因插入而仰头，额头蹭着你的手指微微发烫"
+    }
+  },
+  "骑乘位（主动）你爱抚发丝到鼻梁": {
+    "start": {
+      "action": "你挺起腰身插入{target}的体内，手指从他柔软的发丝间滑过，顺势描摹他挺直的鼻梁轮廓",
+      "body": "{target}在你上方起伏，鼻尖沁着细汗",
+      "result": "{target}鼻翼微张，温热的呼吸拂过你的指腹"
+    }
+  },
+  "骑乘位（主动）你爱抚发丝到脸颊": {
+    "start": {
+      "action": "你托着{target}的臀肉将他按坐在你的肉棒上，一手抚过他的发丝，再滑到他的脸颊上摩挲",
+      "body": "{target}面颊泛红，汗珠沿着下颌滴落",
+      "result": "{target}脸颊在你掌心微微蹭动，像无声的催促"
+    }
+  },
+  "骑乘位（主动）你爱抚发丝到嘴唇": {
+    "start": {
+      "action": "你狠顶进{target}的穴中，手指穿过他的头发，再沿着下颚线滑下，按在他饱满的下唇上",
+      "body": "{target}唇瓣微启，口腔里呼出滚烫的气息",
+      "result": "{target}双唇含住你的指尖细细吮吸"
+    }
+  },
+  "骑乘位（主动）你爱抚发丝到耳廓": {
+    "start": {
+      "action": "你缓慢插入{target}的后穴，一手梳理着他湿漉漉的发丝，接着拨弄他泛红的耳廓轮廓",
+      "body": "{target}含着你肉棒微微喘息，耳尖红得滴血",
+      "result": "{target}耳廓在你的揉捏下变得敏感滚烫"
+    }
+  },
+  "骑乘位（主动）你爱抚额头到发丝": {
+    "start": {
+      "action": "你顺着{target}的腰力插入他的菊穴，指尖从他汗湿的额头滑过，再插进他浓密的发丝间轻轻抓揉",
+      "body": "{target}额发凌乱，发根在你指间被扯得紧绷",
+      "result": "{target}头皮传来酥麻，身体越发软在你的怀中"
+    }
+  },
+  "骑乘位（主动）你爱抚额头到鼻梁": {
+    "start": {
+      "action": "你向上深深顶入{target}的体内，手指抚过他光洁的额头，再沿着鼻梁两侧轻轻刮下",
+      "body": "{target}被迫仰起头，鼻尖距离你的嘴唇不过寸许",
+      "result": "{target}的鼻翼在你指下微微收缩翕动"
+    }
+  },
+  "骑乘位（主动）你爱抚额头到脸颊": {
+    "start": {
+      "action": "你挺胯操进{target}的肉穴，先以指腹蹭过他的眉心额头，再轻轻捧住他发烫的脸颊揉捏",
+      "body": "{target}脸颊酡红，皮肤灼热细腻",
+      "result": "{target}偏头轻蹭你的掌心，像只餍足的猫"
+    }
+  },
+  "骑乘位（主动）你爱抚额头到嘴唇": {
+    "start": {
+      "action": "你用力操入{target}的体内，手指从他的额际滑落，沿着面颊落到他的唇角轻轻按压",
+      "body": "{target}嘴唇微张，嘴角带着一丝透明的唾液",
+      "result": "{target}张嘴含住你的指节，舌尖试探性地扫过"
+    }
+  },
+  "骑乘位（主动）你爱抚额头到耳廓": {
+    "start": {
+      "action": "你顶开{target}的括约肌整根没入，指尖擦过他的眉心额头，再捏住他发烫的耳垂揉搓",
+      "body": "{target}耳廓通红，耳骨上的软骨在你指间变形",
+      "result": "{target}耳尖敏感到轻轻一碰就连连发颤"
+    }
+  },
+  "骑乘位（主动）你爱抚鼻梁到发丝": {
+    "start": {
+      "action": "你狠狠干进{target}的穴里，手从挺翘的鼻尖滑到他汗湿的鬓发间，指节勾住发丝轻轻拉扯",
+      "body": "{target}发丝凌乱地黏在额角和颊侧",
+      "result": "{target}微痛带来的刺激让他穴道绞紧了几分"
+    }
+  },
+  "骑乘位（主动）你爱抚鼻梁到额头": {
+    "start": {
+      "action": "你粗鲁地插入{target}的后穴，另一手从他鼻梁一路抚上，最后停在他汗津津的额头上轻点",
+      "body": "{target}额间沁着细密的汗珠，眉峰微微蹙起",
+      "result": "{target}额头的湿热触感让你们的距离更近"
+    }
+  },
+  "骑乘位（主动）你爱抚鼻梁到脸颊": {
+    "start": {
+      "action": "你一挺腰将肉棒送入{target}体内，指腹从他高挺的鼻梁刮过，再滑到他绵软的脸颊上轻掐",
+      "body": "{target}脸颊的软肉在你指间被捏得微微泛白",
+      "result": "{target}喉间发出一声舒服的咕哝"
+    }
+  },
+  "骑乘位（主动）你爱抚鼻梁到嘴唇": {
+    "start": {
+      "action": "你托着{target}的臀瓣套弄鸡巴，手指从他鼻尖滑下，重重地按在他红肿的下唇上摩挲",
+      "body": "{target}唇瓣湿润红肿，上面还留着齿痕",
+      "result": "{target}伸出舌尖舔舐你的指腹，眼神迷离"
+    }
+  },
+  "骑乘位（主动）你爱抚鼻梁到耳廓": {
+    "start": {
+      "action": "你深深埋入{target}体内，手指从他的鼻梁一侧滑开，转而揪住他敏感的耳廓拧转",
+      "body": "{target}侧过脸，耳朵正对着你的呼吸",
+      "result": "{target}因为耳朵被玩弄而发出急促的喘息"
+    }
+  },
+  "骑乘位（主动）你爱抚脸颊到发丝": {
+    "start": {
+      "action": "你贯穿{target}的菊穴，先捧住他滚烫的脸颊揉捏，随后手指插入他凌乱的发丝间轻轻梳理",
+      "body": "{target}发根被扯动，头皮传来轻微的拉扯感",
+      "result": "{target}舒服得眯起眼睛，喉间溢出轻笑"
+    }
+  },
+  "骑乘位（主动）你爱抚脸颊到额头": {
+    "start": {
+      "action": "你操进{target}的穴里，一手摩挲他发烫的脸颊，然后上移轻抚他紧皱的眉心额头",
+      "body": "{target}因为快感而眉间紧锁",
+      "result": "按摩让他眉心渐渐舒展，表情放松"
+    }
+  },
+  "骑乘位（主动）你爱抚脸颊到鼻梁": {
+    "start": {
+      "action": "你挺动着腰干着{target}的穴，手指沿着他脸颊的弧线滑到鼻尖，轻轻戳了戳",
+      "body": "{target}鼻头微红，呼吸急促",
+      "result": "{target}忍不住皱了皱鼻梁，表情带着撒娇的抱怨"
+    }
+  },
+  "骑乘位（主动）你爱抚脸颊到嘴唇": {
+    "start": {
+      "action": "你托着{target}的屁股将他按向你的肉棒，掌心揉过他的脸颊后，拇指按上他的下唇",
+      "body": "{target}双唇张开，牙齿轻咬你的拇指",
+      "result": "{target}开始细细吮吸你的指头"
+    }
+  },
+  "骑乘位（主动）你爱抚脸颊到耳廓": {
+    "start": {
+      "action": "你一下下向上挺动鸡巴，手指揉捏他汗湿的脸颊，然后捻住他通红的耳廓往外拉",
+      "body": "{target}耳廓被扯得变形，耳根发烫",
+      "result": "{target}耳朵变得敏感通红，连声音都带上了哭腔"
+    }
+  },
+  "骑乘位（主动）你爱抚脸颊到脖颈": {
+    "start": {
+      "action": "你深深操入{target}体内，手指从他柔软的脸颊滑下，沿着脖颈动脉的跳动一路抚摸",
+      "body": "{target}仰起脖子，喉结上下滚动",
+      "result": "{target}的皮肤在你指下激起一层细小的战栗"
+    }
+  },
+  "骑乘位（主动）你爱抚嘴唇到额头": {
+    "start": {
+      "action": "你粗喘着将鸡巴送入{target}的穴里，手指来回摩挲他柔软的嘴唇，然后滑到他湿漉漉的额头上",
+      "body": "{target}额头抵着你的额头，鼻尖相触",
+      "result": "{target}唇上的触感在你额头留下湿润的印记"
+    }
+  },
+  "骑乘位（主动）你爱抚嘴唇到鼻梁": {
+    "start": {
+      "action": "你发力顶入{target}的体内，拇指擦过他被他咬得红肿的下唇，接着刮过他冒着细汗的鼻梁",
+      "body": "{target}鼻尖上还沾着你指尖的温度",
+      "result": "{target}呼吸变得短促，鼻翼张合加剧"
+    }
+  },
+  "骑乘位（主动）你爱抚嘴唇到脸颊": {
+    "start": {
+      "action": "你撑开{target}的穴口整根没入，手指从他微张的唇瓣上离开，转而捏住他紧绷的脸颊肉",
+      "body": "{target}双唇仍微微张着，舌尖隐约可见",
+      "result": "{target}脸颊被捏得鼓起，发出含糊不清的呜咽"
+    }
+  },
+  "骑乘位（主动）你爱抚嘴唇到耳廓": {
+    "start": {
+      "action": "你往{target}体内狠狠一顶，手指从他湿亮的嘴唇挪开，捻住他发烫的耳廓揉搓",
+      "body": "{target}偏过头，露出发红的整只耳朵",
+      "result": "{target}耳廓变得异常敏感，轻轻一碰就颤抖"
+    }
+  },
+  "骑乘位（主动）你爱抚嘴唇到脖颈": {
+    "start": {
+      "action": "你狠狠操进{target}的后穴，拇指蹭开他的唇瓣伸进口腔搅动，然后向下握住他的脖颈轻轻按压",
+      "body": "{target}喉结上下滑动，脖颈上青筋浮起",
+      "result": "{target}呼吸被你掌控，穴壁也跟着绞紧"
+    }
+  },
+  "骑乘位（主动）你爱抚耳廓到额头": {
+    "start": {
+      "action": "你插入{target}的体内，捏着他柔软的耳廓揉搓片刻，随后指尖上移，轻轻按压他汗湿的额头",
+      "body": "{target}额头滚烫，汗珠顺着眉骨滑落",
+      "result": "{target}因额头被触摸而下意识闭上双眼"
+    }
+  },
+  "骑乘位（主动）你爱抚耳廓到鼻梁": {
+    "start": {
+      "action": "你粗鲁地操进{target}的穴里，手指揉搓他发红的耳廓后，一路滑下，两指捏住他的鼻尖轻轻摇晃",
+      "body": "{target}鼻头微皱，呼吸喷在你的手腕上",
+      "result": "{target}因为被捏住鼻梁而发出抗议的闷哼"
+    }
+  },
+  "骑乘位（主动）你爱抚耳廓到脸颊": {
+    "start": {
+      "action": "你向上挺腹贯穿{target}，一手捏着他的耳垂把玩，随后滑到他饱满的脸颊上轻拍两下",
+      "body": "{target}脸颊上留下淡淡的红痕",
+      "result": "{target}微微偏头，将脸颊更送进你的掌心里"
+    }
+  },
+  "骑乘位（主动）你爱抚耳廓到嘴唇": {
+    "start": {
+      "action": "你急促地抽插着{target}的穴，手指从他通红的耳廓滑落，按住他微张的嘴唇来回揉弄",
+      "body": "{target}嘴唇被你揉得更加红肿",
+      "result": "{target}发出含混的呻吟，嘴唇追逐着你的指尖"
+    }
+  },
+  "骑乘位（主动）你爱抚耳廓到脖颈": {
+    "start": {
+      "action": "你深深操入{target}的体内，揉搓他敏感的耳廓，然后沿着颈侧滑到他的喉结处轻轻按压",
+      "body": "{target}脖颈后仰，露出脆弱的咽喉",
+      "result": "{target}喉结在你的按压下急促滚动"
+    }
+  },
+  "骑乘位（主动）你爱抚脖颈到脸颊": {
+    "start": {
+      "action": "你挺动腰身操着{target}的穴，手指从他的喉结上滑过，沿着下颌线捧住他发红的脸颊",
+      "body": "{target}下巴微抬，颈部线条紧绷优美",
+      "result": "{target}脸颊贴着你掌心轻轻磨蹭"
+    }
+  },
+  "骑乘位（主动）你爱抚脖颈到嘴唇": {
+    "start": {
+      "action": "你扶着鸡巴对准{target}的菊穴，缓缓沉腰插入，同时指尖从他的脖颈滑到嘴唇上摩挲",
+      "body": "{target}跨坐在你身上，双腿夹紧你的腰侧",
+      "result": "{target}的肛门紧紧裹住你的龟头"
+    }
+  },
+  "骑乘位（主动）你爱抚脖颈到耳廓": {
+    "start": {
+      "action": "你缓缓挺胯将肉棒送入{target}体内，手掌从他的脖颈移到他耳廓揉捏",
+      "body": "{target}上身微微前倾，双手撑在你胸口",
+      "result": "{target}的耳垂泛红发烫"
+    }
+  },
+  "骑乘位（主动）你爱抚脖颈到手臂": {
+    "start": {
+      "action": "你的鸡巴一点点没入{target}的后穴，手指沿着他的脖颈滑到手臂",
+      "body": "{target}的膝盖跪在床上，臀部坐在你胯上",
+      "result": "{target}皮肤起了一层细栗"
+    }
+  },
+  "骑乘位（主动）你爱抚脖颈到胸肌": {
+    "start": {
+      "action": "你腰腹用力插入{target}的雄穴，掌心从他的脖颈滑到胸肌上按压",
+      "body": "{target}仰起头，胸膛贴近你的脸",
+      "result": "{target}胸肌在你掌下微微颤抖"
+    }
+  },
+  "骑乘位（主动）你爱抚脖颈到乳粒": {
+    "start": {
+      "action": "你深深插入{target}体内，指尖从他的脖颈移到他乳粒上拨弄",
+      "body": "{target}身体后仰，露出胸口",
+      "result": "{target}的乳粒硬挺挺地立起"
+    }
+  },
+  "骑乘位（主动）你爱抚脖颈到腹肌": {
+    "start": {
+      "action": "你真挚地插入{target}的身体，手掌从他的脖颈滑到腹肌上抚摸",
+      "body": "{target}腰部微微下沉，感受你的进入",
+      "result": "{target}腹肌绷紧又放松"
+    }
+  },
+  "骑乘位（主动）你爱抚手臂到脖颈": {
+    "start": {
+      "action": "你顶胯将肉棒插进{target}的菊穴，手指从他的手臂滑到脖颈环绕",
+      "body": "{target}双臂搭在你肩上，身体前倾",
+      "result": "{target}喉咙里发出闷哼"
+    }
+  },
+  "骑乘位（主动）你爱抚手臂到手指": {
+    "start": {
+      "action": "你的龟头撑开{target}的穴口，指尖从他的手臂滑到他的手指间交叉",
+      "body": "{target}的手被你握住，十指紧扣",
+      "result": "{target}掌心渗出薄汗"
+    }
+  },
+  "骑乘位（主动）你爱抚手臂到胸肌": {
+    "start": {
+      "action": "你深深挺入{target}的体内，掌心从他的手臂滑到胸肌上画圈",
+      "body": "{target}胸部随呼吸起伏",
+      "result": "{target}乳头擦过你的手掌"
+    }
+  },
+  "骑乘位（主动）你爱抚手臂到乳粒": {
+    "start": {
+      "action": "你缓缓将鸡巴送入{target}后穴，指尖从他的手臂滑到他乳粒上捻动",
+      "body": "{target}的身体在你上方微微晃动",
+      "result": "{target}乳粒在你指间肿胀"
+    }
+  },
+  "骑乘位（主动）你爱抚手臂到腹肌": {
+    "start": {
+      "action": "你发力插入{target}的雄穴，手掌从他的手臂滑到腹肌上触碰",
+      "body": "{target}的腹肌在你手下起伏",
+      "result": "{target}的小腹微微凹陷"
+    }
+  },
+  "骑乘位（主动）你爱抚手指到手臂": {
+    "start": {
+      "action": "你的肉棒顶开{target}的穴肉，指尖从他的手指滑到他的手臂上摩挲",
+      "body": "{target}的双手被你握住，手臂伸直",
+      "result": "{target}手臂肌肉紧绷"
+    }
+  },
+  "骑乘位（主动）你爱抚胸肌到脖颈": {
+    "start": {
+      "action": "你沉腰插入{target}的体内，手掌从他的胸肌滑到他的脖颈上轻抚",
+      "body": "{target}的身体微微后仰，露出喉结",
+      "result": "{target}喉结上下滚动"
+    }
+  },
+  "骑乘位（主动）你爱抚胸肌到手臂": {
+    "start": {
+      "action": "你挺进{target}的菊穴，指尖从他的胸肌滑到他的手臂上滑动",
+      "body": "{target}的手臂环在你颈后",
+      "result": "{target}手臂上汗毛竖起"
+    }
+  },
+  "骑乘位（主动）你爱抚胸肌到乳粒": {
+    "start": {
+      "action": "你深入{target}的体内，掌心从他的胸肌滑到他的乳粒上拨弄",
+      "body": "{target}的胸部朝你挺起",
+      "result": "{target}乳粒充血变硬"
+    }
+  },
+  "骑乘位（主动）你爱抚胸肌到腹肌": {
+    "start": {
+      "action": "你缓缓插入{target}，手掌从他的胸肌滑到他的腹肌上按揉",
+      "body": "{target}的腹肌随着你的动作起伏",
+      "result": "{target}腰部轻颤"
+    }
+  },
+  "骑乘位（主动）你爱抚胸肌到鸡巴": {
+    "start": {
+      "action": "你的鸡巴撑开{target}的穴口，指尖从他的胸肌滑到他的鸡巴上套弄",
+      "body": "{target}的阴茎在你手中硬挺",
+      "result": "{target}前端渗出透明液体"
+    }
+  },
+  "骑乘位（主动）你爱抚胸肌到卵蛋": {
+    "start": {
+      "action": "你插入{target}的后穴，手掌从他的胸肌滑到他的卵蛋上托弄",
+      "body": "{target}的囊袋在你掌心收紧",
+      "result": "{target}卵蛋轻轻上提"
+    }
+  },
+  "骑乘位（主动）你爱抚乳粒到脖颈": {
+    "start": {
+      "action": "你顶入{target}的雄穴，指尖从他的乳粒滑到他的脖颈上摩挲",
+      "body": "{target}的脖颈在你指尖下微微仰起",
+      "result": "{target}呼吸变得急促"
+    }
+  },
+  "骑乘位（主动）你爱抚乳粒到手臂": {
+    "start": {
+      "action": "你深插{target}体内，手指从他的乳粒滑到他的手臂上轻抚",
+      "body": "{target}的手臂环在你身上",
+      "result": "{target}皮肤泛起红潮"
+    }
+  },
+  "骑乘位（主动）你爱抚乳粒到胸肌": {
+    "start": {
+      "action": "你的肉棒没入{target}的穴道，指尖从他的乳粒滑到他的胸肌上画圈",
+      "body": "{target}的胸肌在你手下起伏",
+      "result": "{target}乳粒在你指间硬挺"
+    }
+  },
+  "骑乘位（主动）你爱抚乳粒到腹肌": {
+    "start": {
+      "action": "你沉腰插入{target}，手指从他的乳粒滑到他的腹肌上滑动",
+      "body": "{target}的腹肌在你手下绷紧",
+      "result": "{target}腰部微微扭动"
+    }
+  },
+  "骑乘位（主动）你爱抚乳粒到鸡巴": {
+    "start": {
+      "action": "你插入{target}的后穴，指尖从他的乳粒滑到他的鸡巴上摩擦",
+      "body": "{target}的阴茎在你掌中跳动",
+      "result": "{target}龟头渗出淫液"
+    }
+  },
+  "骑乘位（主动）你爱抚乳粒到卵蛋": {
+    "start": {
+      "action": "你深深挺入{target}体内，手指从他的乳粒滑到他的卵蛋上揉捏",
+      "body": "{target}的囊袋在你手中收紧",
+      "result": "{target}卵蛋微微发颤"
+    }
+  },
+  "骑乘位（主动）你爱抚腹肌到脖颈": {
+    "start": {
+      "action": "你发力插入{target}的菊穴，手掌从他的腹肌滑到他的脖颈上轻抚",
+      "body": "{target}的脖颈在你掌下仰起",
+      "result": "{target}咽喉发出低吟"
+    }
+  },
+  "骑乘位（主动）你爱抚腹肌到手臂": {
+    "start": {
+      "action": "你的龟头挤开{target}的穴肉，指尖从他的腹肌滑到他的手臂上滑动",
+      "body": "{target}的手臂环在你颈后",
+      "result": "{target}手臂肌肉紧绷"
+    }
+  },
+  "骑乘位（主动）你爱抚腹肌到胸肌": {
+    "start": {
+      "action": "你顶入{target}的体内，手掌从他的腹肌滑到他的胸肌上按压",
+      "body": "{target}的胸肌在你手下起伏",
+      "result": "{target}乳尖擦过你的掌心"
+    }
+  },
+  "骑乘位（主动）你爱抚腹肌到乳粒": {
+    "start": {
+      "action": "你缓缓插入{target}，指尖从他的腹肌滑到他的乳粒上拨弄",
+      "body": "{target}的乳粒在你指间硬挺",
+      "result": "{target}身体微微颤抖"
+    }
+  },
+  "骑乘位（主动）你爱抚腹肌到鸡巴": {
+    "start": {
+      "action": "你的肉棒撑开{target}的后穴，手掌从他的腹肌滑到他的鸡巴上套弄",
+      "body": "{target}的阴茎在你手中硬立",
+      "result": "{target}前端淌出清液"
+    }
+  },
+  "骑乘位（主动）你爱抚腹肌到卵蛋": {
+    "start": {
+      "action": "你深深插入{target}的雄穴，手掌从他的腹肌滑到他的卵蛋上托弄",
+      "body": "{target}的囊袋在你掌心沉甸甸的",
+      "result": "{target}卵蛋轻轻上提"
+    }
+  },
+  "骑乘位（主动）你爱抚鸡巴到胸肌": {
+    "start": {
+      "action": "你发力插入{target}的体内，指尖从他的鸡巴滑到他的胸肌上按压",
+      "body": "{target}的胸肌在你手下起伏",
+      "result": "{target}乳粒擦过你的指腹"
+    }
+  },
+  "骑乘位（主动）你爱抚鸡巴到乳粒": {
+    "start": {
+      "action": "你的龟头挤入{target}的穴口，手指从他的鸡巴滑到他的乳粒上捻动",
+      "body": "{target}的乳粒在你指间肿胀",
+      "result": "{target}身体轻轻颤抖"
+    }
+  },
+  "骑乘位（主动）你爱抚鸡巴到腹肌": {
+    "start": {
+      "action": "你挺入{target}的后穴，手掌从他的鸡巴滑到他的腹肌上抚摸",
+      "body": "{target}的腹肌在你手下起伏",
+      "result": "{target}腰部微微扭动"
+    }
+  },
+  "骑乘位（主动）你爱抚鸡巴到卵蛋": {
+    "start": {
+      "action": "你插入{target}体内，指尖从他的鸡巴滑到他的卵蛋上揉捏",
+      "body": "{target}的囊袋在你手中收紧",
+      "result": "{target}卵蛋微微发颤"
+    }
+  },
+  "骑乘位（主动）你爱抚卵蛋到胸肌": {
+    "start": {
+      "action": "你沉腰插入{target}的菊穴，手掌从他的卵蛋滑到他的胸肌上按压",
+      "body": "{target}的胸肌在你手下起伏",
+      "result": "{target}乳尖擦过你的掌心"
+    }
+  },
+  "骑乘位（主动）你爱抚卵蛋到乳粒": {
+    "start": {
+      "action": "你深深挺入{target}的体内，指尖从他的卵蛋滑到他的乳粒上拨弄",
+      "body": "{target}的乳粒在你指间硬挺",
+      "result": "{target}身体轻轻颤抖"
+    }
+  },
+  "骑乘位（主动）你爱抚卵蛋到腹肌": {
+    "start": {
+      "action": "你插入{target}的后穴，手掌从他的卵蛋滑到他的腹肌上抚摸",
+      "body": "{target}的腹肌在你手下绷紧",
+      "result": "{target}腰部微微扭动"
+    }
+  },
+  "骑乘位（主动）你爱抚卵蛋到鸡巴": {
+    "start": {
+      "action": "你发力插入{target}的雄穴，指尖从他的卵蛋滑到他的鸡巴上套弄",
+      "body": "{target}的阴茎在你手中硬立",
+      "result": "{target}前端淌出清液"
+    }
+  },
+  "传教士位（被动）你爱抚脖颈到手臂": {
+    "start": {
+      "action": "{target}将鸡巴缓缓插入你的体内，你抬手从他的脖颈滑到他的手臂上抚摸",
+      "body": "你仰面躺着，双腿缠在{target}腰间",
+      "result": "你的穴口紧紧夹住{target}的龟头"
+    }
+  },
+  "传教士位（被动）你爱抚脖颈到胸肌": {
+    "start": {
+      "action": "{target}顶入你的后穴，你的手掌从他的脖颈滑到他的胸肌上按揉",
+      "body": "你躺在{target}身下，胸膛贴近他的胸口",
+      "result": "{target}的胸肌在你掌下起伏"
+    }
+  },
+  "传教士位（被动）你爱抚脖颈到乳粒": {
+    "start": {
+      "action": "你仰躺时{target}缓缓插入你的雄穴，同时你抬手爱抚他的脖颈，指尖滑向他的乳粒",
+      "body": "两具身躯紧密贴合，你的双腿缠在他腰间",
+      "result": "{target}的呼吸变得粗重"
+    }
+  },
+  "传教士位（被动）你爱抚脖颈到腹肌": {
+    "start": {
+      "action": "{target}挺腰插入你的雄穴，你抚摸他的脖颈，手掌一路下滑至他紧实的腹肌",
+      "body": "你仰面躺着，被他压在身下",
+      "result": "腹肌在你掌下微微绷紧"
+    }
+  },
+  "传教士位（被动）你爱抚脖颈到背脊": {
+    "start": {
+      "action": "你被{target}插入体内的同时手指抚过他的脖颈，沿着脊背线条向下滑动",
+      "body": "他弓着背压在你身上，四肢支在你身侧",
+      "result": "背脊的肌肉在你指尖微微战栗"
+    }
+  },
+  "传教士位（被动）你爱抚手臂到脖颈": {
+    "start": {
+      "action": "{target}的肉棒缓缓嵌入你的雄穴，你指尖轻抚他的手臂内侧，向上攀至他的脖颈",
+      "body": "他俯身靠近，二人胸膛几乎相贴",
+      "result": "他喉结滚动，吞咽的动作清晰可感"
+    }
+  },
+  "传教士位（被动）你爱抚手臂到手指": {
+    "start": {
+      "action": "你接纳{target}插入的同时，左手从他的手臂滑落，轻轻握住他的手指",
+      "body": "他撑着身体，在你上方形成牢固的框架",
+      "result": "指节在你掌心微微蜷曲"
+    }
+  },
+  "传教士位（被动）你爱抚手臂到胸肌": {
+    "start": {
+      "action": "{target}的性器深入你的身体时，你的手掌顺着他手臂向上，覆在他结实的胸肌上",
+      "body": "他双臂撑在你头侧，胸膛起伏剧烈",
+      "result": "胸肌在你掌下硬如磐石"
+    }
+  },
+  "传教士位（被动）你爱抚手臂到乳粒": {
+    "start": {
+      "action": "你双腿环住{target}的腰，他插入你的雄穴时你指尖从他手臂滑至他挺立的乳粒",
+      "body": "他俯低身体，乳头几乎蹭到你的鼻尖",
+      "result": "乳粒在你指尖瞬间硬挺"
+    }
+  },
+  "传教士位（被动）你爱抚手臂到腹肌": {
+    "start": {
+      "action": "{target}的肉棒撑开你的穴口时，你手指沿他手臂而下，落在他起伏的腹肌上",
+      "body": "他直起身躯，腹肌在你眼前一览无余",
+      "result": "腹肌因用力而绷出沟壑"
+    }
+  },
+  "传教士位（被动）你爱抚手臂到背脊": {
+    "start": {
+      "action": "你被{target}插入的瞬间，手掌从他手臂滑过腋下，落在他汗湿的背脊上",
+      "body": "他前倾身体，脊背弓起如猎豹",
+      "result": "背脊肌肉在你掌下连绵起伏"
+    }
+  },
+  "传教士位（被动）你爱抚手指到手臂": {
+    "start": {
+      "action": "你握住{target}的手指，随即他挺腰插入你的雄穴，你的手掌顺势滑向他的手臂",
+      "body": "他身体略微后仰，手臂青筋浮现",
+      "result": "手臂肌肉在你触感下膨胀"
+    }
+  },
+  "传教士位（被动）你爱抚胸肌到脖颈": {
+    "start": {
+      "action": "你抚摸着{target}的胸肌，他的肉棒同时顶入你的体内，你的手随之滑上他的脖颈",
+      "body": "他低下头，脖颈在你掌下弯曲",
+      "result": "脖颈动脉在你指下急促跳动"
+    }
+  },
+  "传教士位（被动）你爱抚胸肌到手臂": {
+    "start": {
+      "action": "{target}缓缓插入你的雄穴，你的掌心从胸肌滑下，沿着他粗壮的手臂外侧摩挲",
+      "body": "他手臂肌肉紧绷，支撑着重量",
+      "result": "手臂青筋在你指腹下隆起"
+    }
+  },
+  "传教士位（被动）你爱抚胸肌到乳粒": {
+    "start": {
+      "action": "你指尖在{target}的胸肌上打转，他插入你时你的手指精准地捏住他挺立的乳粒",
+      "body": "他猛地抽气，胸肌随之起伏",
+      "result": "乳粒在你指间硬如石子"
+    }
+  },
+  "传教士位（被动）你爱抚胸肌到腹肌": {
+    "start": {
+      "action": "你手掌覆在{target}的胸肌上，他用力插入你的雄穴时你的手滑落到他腹肌上",
+      "body": "他腰部发力，腹肌块块分明",
+      "result": "腹肌在你掌下随呼吸隆起凹陷"
+    }
+  },
+  "传教士位（被动）你爱抚胸肌到背脊": {
+    "start": {
+      "action": "{target}插入你体内的同时，你手指从他胸肌滑向身侧，探到他汗湿的背脊上",
+      "body": "他向前拥抱你，背脊在掌下延展",
+      "result": "背脊沟壑被你的指尖丈量"
+    }
+  },
+  "传教士位（被动）你爱抚乳粒到脖颈": {
+    "start": {
+      "action": "你捻动{target}的乳粒，他挺腰插入你的雄穴时你的手沿着他胸膛爬上他的脖颈",
+      "body": "他仰起头，脖颈线条绷紧",
+      "result": "喉结在你的触碰下剧烈滑动"
+    }
+  },
+  "传教士位（被动）你爱抚乳粒到手臂": {
+    "start": {
+      "action": "{target}的性器顶入你体内，你指尖从他乳粒移开，摩挲着他布满汗珠的手臂",
+      "body": "他手臂支撑着体重，肱二头肌鼓起",
+      "result": "手臂肌肉在你抚摸下微微发颤"
+    }
+  },
+  "传教士位（被动）你爱抚乳粒到胸肌": {
+    "start": {
+      "action": "你松开{target}的乳粒，手掌覆上他的胸肌，他的肉棒同时也整根没入你的雄穴",
+      "body": "他挺起胸膛，胸肌在你掌下扩张",
+      "result": "胸肌的震颤传到你的掌心"
+    }
+  },
+  "传教士位（被动）你爱抚乳粒到腹肌": {
+    "start": {
+      "action": "你捏弄着{target}的乳粒，他深深插入你时你的手掌下滑，感受到他腹肌的坚硬",
+      "body": "他腰部挺直，腹肌在灯光下泛着光泽",
+      "result": "腹肌在你掌下如钢板般结实"
+    }
+  },
+  "传教士位（被动）你爱抚腹肌到脖颈": {
+    "start": {
+      "action": "你爱抚着{target}的腹肌，他的肉棒匀速插入你的雄穴，你的手指沿着腹部中线滑上他的脖颈",
+      "body": "他微微后仰，脖颈在指尖下绷直",
+      "result": "颈动脉在你指下如鼓点般搏动"
+    }
+  },
+  "传教士位（被动）你爱抚腹肌到手臂": {
+    "start": {
+      "action": "{target}的龟头抵住你的穴口推进时，你的手掌从他腹肌滑向他的手臂内侧",
+      "body": "他双臂绷直，肱三头肌线条凸显",
+      "result": "手臂内侧最柔软的皮肤在你掌下升温"
+    }
+  },
+  "传教士位（被动）你爱抚腹肌到胸肌": {
+    "start": {
+      "action": "你顺着{target}的腹肌纹理向上抚摸，他同时将整根肉棒送入你的雄穴，你的手最终落在他的胸肌上",
+      "body": "他因快感而挺起胸膛",
+      "result": "胸肌在你掌下膨胀发热"
+    }
+  },
+  "传教士位（被动）你爱抚腹肌到乳粒": {
+    "start": {
+      "action": "你手指在{target}的腹肌上流连，他插入你时你的指尖拾级而上，最终捏住他小巧的乳粒",
+      "body": "他俯身贴近，乳头在你视线水平线上",
+      "result": "乳粒在你指间迅速充血挺立"
+    }
+  },
+  "传教士位（被动）你爱抚腹肌到背脊": {
+    "start": {
+      "action": "你手掌从{target}紧实的腹肌滑向两侧，绕到他汗湿的背脊上，他的性器同时没入你的体内",
+      "body": "他仿佛拥抱你般前倾，背脊在你掌下延展",
+      "result": "背脊的汗珠被你抹开成水痕"
+    }
+  },
+  "传教士位（被动）你爱抚背脊到脖颈": {
+    "start": {
+      "action": "你双手攀上{target}的背脊，他顺势插入你的雄穴，你的手指沿脊椎一路向上，停留在他后颈的发际线",
+      "body": "他低着头，后颈暴露在你指腹下",
+      "result": "后颈细小的发茬扎着你的指尖"
+    }
+  },
+  "传教士位（被动）你爱抚背脊到手臂": {
+    "start": {
+      "action": "你指尖划过{target}的背脊，他插入你的瞬间你的手绕到他身侧，握住他结实的手臂",
+      "body": "他手臂肌肉因施力而贲张",
+      "result": "手臂温度灼热，汗湿粘腻"
+    }
+  },
+  "传教士位（被动）你爱抚背脊到胸肌": {
+    "start": {
+      "action": "你的手掌从{target}的背脊移到他身侧，绕到前方覆上他的胸肌，他的肉棒在同一时刻深深嵌入你的雄穴",
+      "body": "他直起身，胸肌在你掌下隆起",
+      "result": "胸肌和背脊的双重触感让你指尖发麻"
+    }
+  },
+  "传教士位（被动）你爱抚背脊到腹肌": {
+    "start": {
+      "action": "你手指沿着{target}的背脊沟壑下行，经过腰窝落在他滚烫的腹肌上，他的性器贯穿你的身体",
+      "body": "他稍作停顿，腹肌在紧贴你小腹的位置起伏",
+      "result": "腹肌的震颤传入你身体深处"
+    }
+  },
+  "侧躺插入（被动）你爱抚手臂到手指": {
+    "start": {
+      "action": "你侧躺着被{target}从后方插入雄穴，同时你伸手向后，抚摸他握在你腰间的手臂，慢慢滑向他的手指",
+      "body": "你蜷缩在他怀里，他的胸膛贴着你的背脊",
+      "result": "他收紧手指，与你十指相扣"
+    }
+  },
+  "侧躺插入（被动）你爱抚手指到手臂": {
+    "start": {
+      "action": "你勾住{target}的手指，他从你侧后方插入你的雄穴，你引导着他的手向上抚摸他的手臂",
+      "body": "他侧卧在你身后，大腿压在你的腿上",
+      "result": "他手臂肌肉在你引导下微微绷紧"
+    }
+  },
+  "背后抱操（被动）你爱抚手臂到手指": {
+    "start": {
+      "action": "你弯腰扶着墙面被{target}从背后插入，你向后伸手摸索，从他的手臂滑落至他的手指",
+      "body": "他紧贴你后背，胯部与你臀部无缝贴合",
+      "result": "他顺势握住你的手，指节交错"
+    }
+  },
+  "背后抱操（被动）你爱抚手指到手臂": {
+    "start": {
+      "action": "你反手抓住{target}的手指，他挺腰插入你的雄穴，你牵引着他的手沿着他的手臂向上摩挲",
+      "body": "他身体前倾，将你压在墙面上",
+      "result": "他手臂的青筋在你指腹下凸起"
+    }
+  },
+  "骑乘位（被动）你爱抚发丝到额头": {
+    "start": {
+      "action": "你跨坐在{target}腰腹上，他的鸡巴猛地插入你湿软的穴口，你指尖捻过他汗湿的发丝，指腹滑过他光洁的额头",
+      "body": "你骑在他身上，双手撑在他胸口，随着他的顶入上下起伏",
+      "result": "他的鸡巴在你体内狠狠一跳"
+    }
+  },
+  "骑乘位（被动）你爱抚发丝到脸颊": {
+    "start": {
+      "action": "{target}挺胯用力顶入你，你身体被撞得向前倾倒，手指梳过他湿漉漉的发丝，指尖滑过他滚烫的脸颊",
+      "body": "你在他身上摇晃，膝盖陷入床垫",
+      "result": "你被顶得一阵呻吟"
+    }
+  },
+  "骑乘位（被动）你爱抚发丝到嘴唇": {
+    "start": {
+      "action": "{target}按住你的腰往下狠狠一坐，鸡巴整根没入，你手指穿过他的发丝，捧住他的脸，拇指轻轻摩挲他干燥的嘴唇",
+      "body": "他的目光灼热，呼吸拂过你指尖",
+      "result": "你的穴口被撑得发疼"
+    }
+  },
+  "骑乘位（被动）你爱抚发丝到耳廓": {
+    "start": {
+      "action": "{target}挺动腰肢向上猛烈抽插，你俯身，手指插进他的发间，指尖顺着他耳廓的轮廓轻轻抚摸",
+      "body": "你的乳尖擦过他的胸膛，激起一阵战栗",
+      "result": "他的呼吸变得粗重，耳根泛红"
+    }
+  },
+  "骑乘位（被动）你爱抚额头到发丝": {
+    "start": {
+      "action": "{target}用力向上顶入你，你指尖从他汗湿的额头向下滑，插入他浓密的发丝中，指腹轻轻按摩他的头皮",
+      "body": "他的双手握紧你的腰，帮你上下起伏",
+      "result": "他的喉间溢出低沉的呻吟"
+    }
+  },
+  "骑乘位（被动）你爱抚额头到脸颊": {
+    "start": {
+      "action": "{target}的鸡巴在你体内横冲直撞，你手指从他额头缓缓滑下，抚过他高挺的鼻梁、滚烫的脸颊",
+      "body": "你的身体随着他的节奏上下颠簸",
+      "result": "他脸上的热度传到你指尖"
+    }
+  },
+  "骑乘位（被动）你爱抚额头到嘴唇": {
+    "start": {
+      "action": "{target}顶胯狠操你，你俯身靠近他，指尖从他额头滑到嘴唇，在他唇上轻轻按压，感受他灼热的呼吸",
+      "body": "你们的额头几乎相抵，鼻尖蹭着鼻尖",
+      "result": "他的嘴唇微微张开，含住你的指尖"
+    }
+  },
+  "骑乘位（被动）你爱抚额头到耳廓": {
+    "start": {
+      "action": "{target}按住你的臀部将你往他的鸡巴上狠狠压下，你手指从他额头滑到耳侧，指尖轻轻揉捏他柔软的耳廓",
+      "body": "他的双手扶在你腰侧，帮你掌握节奏",
+      "result": "他的耳朵在你指间发烫"
+    }
+  },
+  "骑乘位（被动）你爱抚脸颊到发丝": {
+    "start": {
+      "action": "{target}向上挺胯，鸡巴猛烈贯穿你，你手掌覆上他的脸颊，指尖描摹着他下颌的轮廓，然后插入他浓密的发丝中",
+      "body": "你在他身上起伏，每一次坐下都让肉棒进入更深",
+      "result": "他的头发在你指间缠绕"
+    }
+  },
+  "骑乘位（被动）你爱抚脸颊到额头": {
+    "start": {
+      "action": "{target}用力顶入你的最深处，你双手捧着他的脸，拇指擦过他颧骨，指尖向上抚过他汗湿的额头",
+      "body": "他仰头看你，喉结一滚",
+      "result": "他的额头汗珠蹭在你掌心"
+    }
+  },
+  "骑乘位（被动）你爱抚脸颊到嘴唇": {
+    "start": {
+      "action": "{target}的肉棒在你体内凶猛抽插，你摩挲着他滚烫的脸颊，指尖滑动到他微张的嘴唇上，轻轻探入",
+      "body": "你的长发随着动作甩动，扫过他胸膛",
+      "result": "他的舌头轻轻吮吸你的指尖"
+    }
+  },
+  "骑乘位（被动）你爱抚脸颊到耳廓": {
+    "start": {
+      "action": "{target}掐着你的腰向上猛顶，你指尖拂过他泛红的脸颊，绕到他耳后，轻轻揉捏他发热的耳廓",
+      "body": "他的呼吸越来越急促，胸膛剧烈起伏",
+      "result": "他的耳朵在你触碰下更加滚烫"
+    }
+  },
+  "骑乘位（被动）你爱抚脸颊到脖颈": {
+    "start": {
+      "action": "{target}挺动腰部，鸡巴狠狠凿入你的身体，你手指从他脸颊滑下，擦过他汗湿的脖颈，感受他跳动的脉搏",
+      "body": "你骑在他身上，随着他的动作前后摇摆",
+      "result": "你的穴口被他撑得满满当当"
+    }
+  },
+  "骑乘位（被动）你爱抚嘴唇到额头": {
+    "start": {
+      "action": "{target}用力向上顶胯，你俯身，指尖轻抚他柔软的嘴唇，向上滑过他高挺的鼻梁，最后停在他汗湿的额头上",
+      "body": "他的双手掐住你的腰，帮你加速起伏",
+      "result": "他的嘴唇在你指间留下湿润的触感"
+    }
+  },
+  "骑乘位（被动）你爱抚嘴唇到脸颊": {
+    "start": {
+      "action": "{target}的鸡巴在你体内进进出出，你指尖从他湿润的嘴唇滑到他发烫的脸颊，指腹轻轻画着圈",
+      "body": "你的身体随着他的抽插上下起伏",
+      "result": "他脸颊的肌肉在你指下微微跳动"
+    }
+  },
+  "骑乘位（被动）你爱抚嘴唇到耳廓": {
+    "start": {
+      "action": "{target}猛力向上顶入你的最深处，你指尖摩挲着他的嘴唇，滑过下颌，绕到他耳后，轻轻揉捏他敏感的耳廓",
+      "body": "他的呼吸灼热，喷在你胸口",
+      "result": "他的耳廓在你指间变得通红"
+    }
+  },
+  "骑乘位（被动）你爱抚嘴唇到脖颈": {
+    "start": {
+      "action": "{target}的肉棒在你体内凶猛地抽插，你指尖擦过他的嘴唇，滑下他的下巴，轻轻抚过他跳动的喉结和汗湿的脖颈",
+      "body": "你在他身上起伏得越来越快",
+      "result": "他的喉结在你指尖滑动"
+    }
+  },
+  "骑乘位（被动）你爱抚耳廓到额头": {
+    "start": {
+      "action": "{target}用力顶入你，你手指轻轻揉捏他发烫的耳廓，指尖顺着他的鬓角滑到汗湿的额头",
+      "body": "他抓着你的腰，将你一次次按向他的鸡巴",
+      "result": "他的额头汗水滴落"
+    }
+  },
+  "骑乘位（被动）你爱抚耳廓到脸颊": {
+    "start": {
+      "action": "{target}挺动腰胯猛烈抽插，你指尖揉捏着他柔软的耳廓，然后滑到他滚烫的脸颊上，指腹轻轻描画他颧骨的线条",
+      "body": "你骑在他身上，被顶得不断颠簸",
+      "result": "他的脸颊在你指下微微发颤"
+    }
+  },
+  "骑乘位（被动）你爱抚耳廓到嘴唇": {
+    "start": {
+      "action": "{target}的鸡巴狠狠贯穿你的身体，你手指从他敏感的耳廓滑下，擦过他的下颌，轻抚他微张的嘴唇",
+      "body": "你们的视线在空中交汇，情欲翻滚",
+      "result": "他的嘴唇微微颤抖"
+    }
+  },
+  "骑乘位（被动）你爱抚耳廓到脖颈": {
+    "start": {
+      "action": "你坐在{target}胯上，他缓缓插入你，你指尖轻抚他耳廓，转而滑向脖颈",
+      "body": "你双腿分开骑跨，{target}仰躺，你在他上方",
+      "result": "他的脖颈在你掌下微微绷紧"
+    }
+  },
+  "骑乘位（被动）你爱抚脖颈到脸颊": {
+    "start": {
+      "action": "你跨坐{target}身上，他挺腰插入你，你从抚摸他脖颈转而轻抚他脸颊",
+      "body": "你骑乘在他腰间，他双手扶着你胯骨",
+      "result": "他的呼吸拂过你掌心"
+    }
+  },
+  "骑乘位（被动）你爱抚脖颈到嘴唇": {
+    "start": {
+      "action": "你骑在{target}腰上，他向上顶入你，你手掌从他脖颈滑上，抚过他的嘴唇",
+      "body": "你前倾上身，距离拉近",
+      "result": "他唇瓣在你指腹下微启"
+    }
+  },
+  "骑乘位（被动）你爱抚脖颈到耳廓": {
+    "start": {
+      "action": "你跨骑{target}，他缓缓插入你的体内，手从他脖颈移到他耳廓细细摩挲",
+      "body": "你俯身靠近，他视线与你相交",
+      "result": "他耳尖泛红"
+    }
+  },
+  "骑乘位（被动）你爱抚脖颈到手臂": {
+    "start": {
+      "action": "你骑在{target}胯间，他慢慢插进你，你手顺着脖颈滑下，抚摸他结实的手臂",
+      "body": "你坐直身体，重心落在他胯部",
+      "result": "他手臂肌肉在你指下绷起"
+    }
+  },
+  "骑乘位（被动）你爱抚脖颈到胸肌": {
+    "start": {
+      "action": "你骑跨{target}，他挺腰插入，你手掌从他脖颈移到胸膛，抚过他起伏的胸肌",
+      "body": "你双手撑在他胸口",
+      "result": "他胸肌在你掌下硬挺"
+    }
+  },
+  "骑乘位（被动）你爱抚脖颈到乳粒": {
+    "start": {
+      "action": "你坐在{target}胯上，他插入你体内，你指尖从他脖颈描画到他的乳粒",
+      "body": "你微微后仰，解开衣襟",
+      "result": "他乳粒在你指端硬起"
+    }
+  },
+  "骑乘位（被动）你爱抚脖颈到腹肌": {
+    "start": {
+      "action": "你跨坐{target}腰间，他向上挺入你，你手从他脖颈一路滑到腹肌",
+      "body": "你收紧腰腹，上下起伏",
+      "result": "他腹肌在你指腹下绷紧收缩"
+    }
+  },
+  "骑乘位（被动）你爱抚手臂到脖颈": {
+    "start": {
+      "action": "你骑在{target}身上，他深深插入你，你从抚摸他手臂转而环住他脖颈",
+      "body": "你双臂挂在他肩上",
+      "result": "他的心跳隔着胸膛传来"
+    }
+  },
+  "骑乘位（被动）你爱抚手臂到手指": {
+    "start": {
+      "action": "你跨骑{target}，他缓缓插入，你手顺着他手臂滑下与他十指相扣",
+      "body": "你的手覆在他的手背上",
+      "result": "他回握住你的手指"
+    }
+  },
+  "骑乘位（被动）你爱抚手臂到胸肌": {
+    "start": {
+      "action": "你骑在{target}胯上，他挺腰进入，你手掌从他手臂内侧抚上他胸肌",
+      "body": "你俯身贴近，身体前倾",
+      "result": "他胸肌在你抚触下微微起伏"
+    }
+  },
+  "骑乘位（被动）你爱抚手臂到乳粒": {
+    "start": {
+      "action": "你跨坐{target}，他向上顶入，你指尖顺着他手臂滑到乳粒轻轻捻弄",
+      "body": "你低头看着他，发丝垂落",
+      "result": "他身体轻颤"
+    }
+  },
+  "骑乘位（被动）你爱抚手臂到腹肌": {
+    "start": {
+      "action": "你骑在{target}腰际，他缓缓插进，你手从他手臂下滑到腹肌沟壑",
+      "body": "你随着节奏起伏",
+      "result": "他腹肌在你指下收紧"
+    }
+  },
+  "骑乘位（被动）你爱抚手指到手臂": {
+    "start": {
+      "action": "你跨骑{target}，他插入你体内，你指尖摩挲他手指，慢慢滑向小臂",
+      "body": "你的手轻轻搭在他的手腕上",
+      "result": "他小臂的汗毛微微竖起"
+    }
+  },
+  "骑乘位（被动）你爱抚胸肌到脖颈": {
+    "start": {
+      "action": "你骑在{target}胯间，他挺腰进入，你手从他胸肌滑上，勾住他脖颈",
+      "body": "你拉近彼此距离，腿夹紧他的腰",
+      "result": "他的喉结在你掌边滚动"
+    }
+  },
+  "骑乘位（被动）你爱抚胸肌到手臂": {
+    "start": {
+      "action": "你跨坐{target}，他向上顶入，你手掌从他胸肌滑到他结实的手臂",
+      "body": "你重心后移，腰肢扭动",
+      "result": "他手臂肌肉在你指下隆起"
+    }
+  },
+  "骑乘位（被动）你爱抚胸肌到乳粒": {
+    "start": {
+      "action": "你骑在{target}腰上，他缓缓插入，你指尖从他胸肌画圈到乳粒",
+      "body": "你挺起胸口，方便他含住",
+      "result": "他乳粒在你指尖硬挺"
+    }
+  },
+  "骑乘位（被动）你爱抚胸肌到腹肌": {
+    "start": {
+      "action": "你跨骑{target}，他深深插入，你手在他胸肌流连后抚向腹肌",
+      "body": "你身体微微后倾，腰腹用力",
+      "result": "他腹肌在你掌下绷紧"
+    }
+  },
+  "骑乘位（被动）你爱抚乳粒到脖颈": {
+    "start": {
+      "action": "你骑在{target}胯间，他挺入你，你指尖挑逗他乳粒后顺滑到脖颈",
+      "body": "你俯身，发丝扫过他胸口",
+      "result": "他仰头露出喉结"
+    }
+  },
+  "骑乘位（被动）你爱抚乳粒到手臂": {
+    "start": {
+      "action": "你跨坐{target}，他缓缓插入，你从他乳粒沿着肋骨抚到手臂",
+      "body": "你双手按在他小臂上",
+      "result": "他手臂青筋浮起"
+    }
+  },
+  "骑乘位（被动）你爱抚乳粒到胸肌": {
+    "start": {
+      "action": "你骑在{target}腰上，他向上顶入，你指尖轻捻他乳粒后滑向胸肌",
+      "body": "你直起身，胸脯挺起",
+      "result": "他胸肌在你指下硬起"
+    }
+  },
+  "骑乘位（被动）你爱抚乳粒到腹肌": {
+    "start": {
+      "action": "你跨骑{target}，他深深插进，手从他乳粒一路描绘到腹肌",
+      "body": "你腰肢起伏，节奏加快",
+      "result": "他腹肌在你指尖下微颤"
+    }
+  },
+  "骑乘位（被动）你爱抚腹肌到脖颈": {
+    "start": {
+      "action": "你骑在{target}胯上，他挺入你，你手掌抚过他腹肌滑向脖颈",
+      "body": "你贴近他胸膛，腿缠上他的腰",
+      "result": "他呼吸急促起来"
+    }
+  },
+  "骑乘位（被动）你爱抚腹肌到手臂": {
+    "start": {
+      "action": "你跨坐{target}，他缓缓插入，你从他腹肌滑到手臂内侧抚摸",
+      "body": "你撑起身，俯视着他",
+      "result": "他手臂肌肉在灯光下贲张"
+    }
+  },
+  "骑乘位（被动）你爱抚腹肌到胸肌": {
+    "start": {
+      "action": "你骑在{target}腰间，他向上顶入，你手沿腹肌上滑到胸肌",
+      "body": "你前后摆动腰肢",
+      "result": "他胸肌微微颤动"
+    }
+  },
+  "骑乘位（被动）你爱抚腹肌到乳粒": {
+    "start": {
+      "action": "你跨骑{target}，他挺入深处，你指尖从腹肌游走到他乳粒轻捏",
+      "body": "你低头看他，舌尖舔唇",
+      "result": "他倒吸一口凉气"
+    }
+  },
+  "火车便当（被动）你爱抚脖颈到手臂": {
+    "start": {
+      "action": "{target}抱起你双腿，他站着插入你，你手从他脖颈滑到他手臂",
+      "body": "你被托在空中，背靠墙壁",
+      "result": "他手臂肌肉在你掌下硬如铁石"
+    }
+  },
+  "火车便当（被动）你爱抚脖颈到胸肌": {
+    "start": {
+      "action": "{target}托着你臀插入，你双手环着他脖颈，慢慢滑到他胸肌",
+      "body": "你双腿夹紧他的腰，悬空晃动",
+      "result": "他胸肌在你掌心起伏"
+    }
+  },
+  "火车便当（被动）你爱抚脖颈到乳粒": {
+    "start": {
+      "action": "{target}抱着你插入，你指尖从他脖颈掠过他乳粒",
+      "body": "你被他托高，乳头蹭过他的嘴唇",
+      "result": "他乳粒在你指尖硬起"
+    }
+  },
+  "火车便当（被动）你爱抚脖颈到腹肌": {
+    "start": {
+      "action": "{target}站立插入你，你从他脖颈滑手到他腹肌沟壑",
+      "body": "你双腿盘着他的腰，身体悬空",
+      "result": "他腹肌在你指尖下绷紧"
+    }
+  },
+  "火车便当（被动）你爱抚脖颈到背脊": {
+    "start": {
+      "action": "{target}抱着你插入，你手从他脖颈绕到他宽阔的背脊",
+      "body": "你弓起背，头靠在他肩上",
+      "result": "他背脊在你掌下汗湿"
+    }
+  },
+  "火车便当（被动）你爱抚手臂到脖颈": {
+    "start": {
+      "action": "{target}托着你插入，你手从他手臂滑上他后颈",
+      "body": "你被他颠动，腿夹得更紧",
+      "result": "他后颈的温度传到你掌中"
+    }
+  },
+  "火车便当（被动）你爱抚手臂到胸肌": {
+    "start": {
+      "action": "{target}站立挺入你，你从他手臂抚过他鼓胀的胸肌",
+      "body": "你被悬空抱紧，后背蹭墙",
+      "result": "他胸肌在你手下滚烫"
+    }
+  },
+  "火车便当（被动）你爱抚手臂到乳粒": {
+    "start": {
+      "action": "{target}抱着你抽插，你指尖顺他手臂捋上他乳粒",
+      "body": "你在他臂弯里上下晃动",
+      "result": "他乳尖在你抚触下凸起"
+    }
+  },
+  "火车便当（被动）你爱抚手臂到腹肌": {
+    "start": {
+      "action": "{target}托着你插入，你从他手臂滑入他腹部沟壑",
+      "body": "你双腿缠在他腰间，身体悬空",
+      "result": "他腹肌在你掌心收紧"
+    }
+  },
+  "火车便当（被动）你爱抚手臂到背脊": {
+    "start": {
+      "action": "{target}抱着你插入，你手从他手臂绕到他汗湿的背脊",
+      "body": "你双臂挂在他脖颈，腿夹着他的腰",
+      "result": "他背脊肌肉在你指下滑动"
+    }
+  },
+  "火车便当（被动）你爱抚胸肌到脖颈": {
+    "start": {
+      "action": "{target}站着插入你，你从他胸肌抚摸上他脖颈",
+      "body": "你被他托起，仰头看着天花板",
+      "result": "他喉结在你指下滚动"
+    }
+  },
+  "火车便当（被动）你爱抚胸肌到手臂": {
+    "start": {
+      "action": "{target}抱着你插入，你从他胸肌滑到他坚实的手臂",
+      "body": "你身体随他的动作摇晃",
+      "result": "他手臂青筋暴起"
+    }
+  },
+  "火车便当（被动）你爱抚胸肌到乳粒": {
+    "start": {
+      "action": "{target}站立挺入，你指尖从他胸肌轻轻刮过他乳粒",
+      "body": "你贴紧他胸膛，乳头相蹭",
+      "result": "他乳粒硬如石子"
+    }
+  },
+  "火车便当（被动）你爱抚胸肌到腹肌": {
+    "start": {
+      "action": "{target}托着你插入，你从他胸肌滑向腹肌沟壑",
+      "body": "你双腿夹紧他的腰，身体绷直",
+      "result": "他腹肌在你掌下收缩"
+    }
+  },
+  "火车便当（被动）你爱抚胸肌到背脊": {
+    "start": {
+      "action": "你被{target}抱起双腿架在臂弯，他用力挺腰将肉棒插入你的后穴，同时你挺起胸膛抚过胸肌顺势滑向背脊",
+      "body": "你被悬空托举，后背撞在墙上，双腿大开夹紧{target}的腰",
+      "result": "你的后穴猛地绞紧侵入的肉棒"
+    }
+  },
+  "火车便当（被动）你爱抚乳粒到脖颈": {
+    "start": {
+      "action": "{target}托着你的臀部狠狠插入你的后穴，你抓揉自己乳头的手指上移，轻抚过喉结停在脖颈侧",
+      "body": "你被抵在瓷砖上，屁股悬空，只有{target}的肉棒撑着你",
+      "result": "你仰头露出脆弱的颈线，肉棒在后穴里又胀大一圈"
+    }
+  },
+  "火车便当（被动）你爱抚乳粒到手臂": {
+    "start": {
+      "action": "你被{target}的肉棒贯穿的同时，指尖从发硬的乳粒沿着肋骨滑下，最后握住自己上臂",
+      "body": "你被抱在半空，双腿挂在{target}肘弯，脊柱悬空无依",
+      "result": "你收紧的手臂让胸肌隆起，后穴跟着收缩夹紧"
+    }
+  },
+  "火车便当（被动）你爱抚乳粒到胸肌": {
+    "start": {
+      "action": "{target}猛然挺腰插入你，你的手掌从挺立的乳粒揉向隆起的胸肌",
+      "body": "你被{target}托着臀上下颠簸，身体随着抽插节奏晃动",
+      "result": "你的胸肌在指腹下绷紧又放松，后穴贪婪地吸吮茎身"
+    }
+  },
+  "火车便当（被动）你爱抚乳粒到腹肌": {
+    "start": {
+      "action": "你被{target}用肉棒钉在墙上，手指从敏感的乳粒一路摩挲到结实的腹肌",
+      "body": "你被悬空禁锢，腹部因紧张而起伏",
+      "result": "腹肌的每一次绷紧都让后穴夹得更深"
+    }
+  },
+  "火车便当（被动）你爱抚腹肌到脖颈": {
+    "start": {
+      "action": "{target}边顶入你的后穴边调整姿势，你的手从自己绷紧的腹肌向上，按在脖颈脉搏处",
+      "body": "你被高高抱起，背部紧贴墙壁，重心全压在连接处",
+      "result": "你的后穴因悬空而痉挛般地吮吸肉棒"
+    }
+  },
+  "火车便当（被动）你爱抚腹肌到手臂": {
+    "start": {
+      "action": "你被{target}的肉棒插入的同时，手掌从腹肌滑向自己绷紧的手臂",
+      "body": "你双腿夹着{target}的腰，身体随他步伐晃动",
+      "result": "你的二头肌收缩，后穴也跟着缩紧"
+    }
+  },
+  "火车便当（被动）你爱抚腹肌到胸肌": {
+    "start": {
+      "action": "{target}托着你的屁股将肉棒缓缓塞入，你的手指从起伏的腹肌爬向鼓胀的胸肌",
+      "body": "你被悬空固定，{target}的每一步都带动肉棒在体内搅动",
+      "result": "你的胸肌在抚摸下微微颤抖，后穴热情地包裹茎身"
+    }
+  },
+  "火车便当（被动）你爱抚腹肌到乳粒": {
+    "start": {
+      "action": "你被{target}插入后穴的瞬间，手掌从紧实的腹肌上滑，指尖捻住挺立的乳粒",
+      "body": "你被抱着悬空，后背硌着冰冷的墙壁",
+      "result": "乳粒在揉捏中变硬，后穴也跟着收缩绞紧"
+    }
+  },
+  "火车便当（被动）你爱抚腹肌到背脊": {
+    "start": {
+      "action": "{target}猛然将肉棒尽根没入你，你的手绕过身体从腹肌抚向后背自己指尖能触及的脊柱沟",
+      "body": "你被举高，身体后仰，重量全挂在{target}的肉棒上",
+      "result": "你的后背弓起又落下，后穴被撑开到极致"
+    }
+  },
+  "火车便当（被动）你爱抚背脊到脖颈": {
+    "start": {
+      "action": "你被{target}深深插入，手掌绕到身后摩挲自己的背脊，沿着脊柱上滑到后颈",
+      "body": "你被悬空抱着，头后仰靠在墙上",
+      "result": "你的脖颈暴露在空气中，后穴肉壁紧紧吸附茎身"
+    }
+  },
+  "火车便当（被动）你爱抚背脊到手臂": {
+    "start": {
+      "action": "你被{target}的肉棒贯穿时，手指从自己背后滑向肩膀，最后握住手臂",
+      "body": "你被托着臀上下颠动，双腿在空中无力晃动",
+      "result": "你握紧手臂的力道让后穴一阵阵痉挛"
+    }
+  },
+  "火车便当（被动）你爱抚背脊到胸肌": {
+    "start": {
+      "action": "{target}狠狠将肉棒插入你体内，你的手从后背滑到肋下，再覆上自己的胸肌",
+      "body": "你被悬空禁锢，胸肌因身体的重量而微微下坠",
+      "result": "你的胸肌在掌下收紧，后穴也配合着咬紧"
+    }
+  },
+  "火车便当（被动）你爱抚背脊到腹肌": {
+    "start": {
+      "action": "你被{target}的肉棒插入后穴，手掌从后背绕到身前，按在微微起伏的腹肌上",
+      "body": "你被抱着悬空，小腹因抽插而隐隐显出茎身形状",
+      "result": "你的腹肌在触碰下绷紧，后穴一阵阵吸吮"
+    }
+  }
+}

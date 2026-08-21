@@ -31,8 +31,17 @@
   - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性（`deriveActionState` / `derivePostureState` / `candidateLegal` / `canDerive`）。
   - 转换态落点规约 `postureStay`（取转换串落点 B，sustain/词集/动作段均以 B 为准），见 `NUMERIC_SYSTEM.md` §2.4.1。
   - 文本生成（`organizeLanguage`：**B 阶段**结构化定位器 `lookupScenario` + 级联五档——整串精写→单段→双段(口/手双轨模板池 `configs/TextTemplates`)→纯体位/转换整串直取→通用降级句，**永不空屏**；withdraw 取 end，ejaculate 射精句，none 开场句 + `{target}` 占位替换）。
-  - 专项理解文档：指令数值（乘区公式/双主体/词条注入/占位辨析）→ [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；文本库/指令空间硬约束/组合规划 → [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；**文本库适配层（方案一）** → [`docs/REFACTOR_TEXT_ADAPTER.md`](REFACTOR_TEXT_ADAPTER.md)。
+  - 专项理解文档：指令数值（乘区公式/双主体/词条注入/占位辨析）→ [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；文本库/指令空间硬约束/组合规划 → [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；**文本库适配层（方案一）** → [`docs/REFACTOR_TEXT_ADAPTER.md`](REFACTOR_TEXT_ADAPTER.md)；**文本库结构化 Schema（方案二）** → [`docs/REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。
 - **文本库适配层（`utils/TextLibrary.ets`）** **✅ 已实现并验证成功（`20260821.1.033`）**：收敛「程序拼键」为唯一键规约 + 纯字符串键级查表（`segmentKey`/`combineSegments`/`combinePostureActions`/`actionCandidates`/`getStart`/`getHoldingRandom`/`getEndRaw`/`has`/`partParagraph`/`endParagraph`）；`CommandSystem` 的 `renderState`/`getStartParagraph`/`getHoldingParagraph`/`getEndParagraph`/`posturePartOf`/`lookupSegment`/`lookupScenario` 全部改走适配层，`scenarioInteraction[key]` 不再裸拼接。纯适配、只读、无单例、不 import manager，行为零变化（为方案二「结构化寻址」预留唯一替换入口）。
+- **文本库结构化 Schema 迁移（方案二）** **✅ 数据层已落地（`scenarios_interaction.json` schema 2.0.0，774 载荷）**：
+  - 从「字符串键 `Record<string, ScenarioMap>`」重排为**维度寻址三段式**：`sustains`（10 体位持续）· `converts`（90 体位转换，`from→to`）· `action_texts`（674 动作，按 `(posture, action, from, to)` 维度）。
+  - **D1** 废弃部位 `发丝/大腿根` 彻底删除（110 键），以 `option_parts` 20 部位为准；**D2** 转换键一并迁移；**D3** 以 option_parts/reachability 约束为准剔除**运行时不可触发死键 121 条**（复刻 `CommandSystem` 派生/校验规则；reachability 为引擎单表 `actions['亲吻']`，亲吻/爱抚共用）。
+  - 迁移脚本 `tools/migrate_text_scenario.py`（`--dry-run` / `--write` 可复现，审计报告 `tools/migrate_text_report.json`，原文案逐字段比对零丢失）；原扁平库备份在 `.bak`。
+  - 设计见 [`docs/REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。**未做**：`TextLibrary` 由字符串键查表改维度索引（即方案二调用方替换，见 §4 路线）。
+- **文本库覆盖率基线（当前适配规则）** **✅ 已量化（`tools/analyze_text_coverage.py`，报告 `tools/text_coverage_report.json`）**：
+  - 合法指令 **9867**（刷新 `legal_commands.txt` 的 9857，当前数据已漂移）→ **库覆盖（非通用降级句）8256（83.7%）**，未覆盖 1611（落通用降级句，永不空屏）。
+  - 按形态：单段 856/71 · 双段复合 7300/1528 · 体位确立 10/0 · 体位转换 90/10。
+  - 结论：双段组合器是覆盖率主力（83.7% 中 7300 来自双段组合）；10 条转换未覆盖源于**指令空间与 option_parts 第 2 层约束漂移**（生成器枚举 100 条 `A到B`，库仅 90 条合法转换）。
 - **双主体数值结算**：`CommandSystem` 的 `calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`（接口统一改 `CommandState` 入参）。
   - **约会对象（partner）** 与 **玩家（player）** 各用自己的 `LustProfile`、各自解析性器官敏感度。
 - **词条系统**：`TraitConfig.ets` + `LustProfile.traits` + `TraitDefinitionManager.ets`
@@ -123,11 +132,14 @@ resources/        资源与配置数据（rawfile JSON、media 立绘、element�
 2. ✅ ~~**指令系统结构化真源**~~ —— 已完成（`20260821.1.029`）：`CommandState` 为唯一真源，派生/校验/数值/文本统一消费结构化状态。理解见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)。
 3. ◐ **文本系统 B 阶段** —— **已编码完成并提交（`20260821.1.031`），待编译验证**（[`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §B：B5-1~B5-7 已实现）。目标：让复合段（~7750 条合法指令，现 92% 无文本）产出组合文本 + 永不空屏；结构化定位器 + 单/双段组合（口/手双轨连接模板池）+ 纯体位/转换整串直取档 + 通用降级句。**待 DevEco/hvigor 编译验证 + 运行期抽查**。
 4. ✅ ~~**文本库适配层（方案一）**~~ —— **已完成并验证成功（`20260821.1.033`）**：新增 `utils/TextLibrary.ets`（唯一键规约 + 纯字符串键级查表），收敛 `CommandSystem` 散落的 `scenarioInteraction[key]` 拼键；**文本库暂不改、精写优先**，行为零变化。完整设计见 [`docs/REFACTOR_TEXT_ADAPTER.md`](REFACTOR_TEXT_ADAPTER.md)。
-5. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
-6. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
-7. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。
-8. **时间系统推进** —— `Day`/时段真正随玩法变化，作为后续系统（如运势）的时间基座。
-9. **玩家系统** —— 从「与约会对象同构」演进到独立玩家特性。
+5. ✅ ~~**文本库结构化迁移（方案二·数据层）**~~ —— **已完成**：`scenarios_interaction.json` 重排为 `sustains/converts/action_texts` 三段维度寻址（774 载荷，D1 废弃部位删 110、D2 转换键入 converts、D3 死键按运行时规则剔 121）。设计见 [`docs/REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。**尚未做调用方替换**：
+   - **下一步（核心）**：把 `utils/TextLibrary.ets` 由「字符串键规约查表」改为「三段维度索引寻址」——`index(action_texts, posture, action, from, to)` + 查 `sustains`/`converts`。**调用方 `CommandSystem` 零改动**（这是方案一预留唯一替换入口的目的所在）。完成后需重新跑覆盖率脚本（`analyze_text_coverage.py`）确认行为不变。
+   - **配套**：① 重跑 `tools/gen_legal_commands.py` 同步 `legal_commands.txt` 快照到 9867（消除 9857 漂移）；② 澄清"操干-体位转换 100 vs 库 90"的漂移点（生成器枚举全 `A到B`，option_parts 第 2 层只授权部分转换）。
+6. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
+7. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
+8. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。
+9. **时间系统推进** —— `Day`/时段真正随玩法变化，作为后续系统（如运势）的时间基座。
+10. **玩家系统** —— 从「与约会对象同构」演进到独立玩家特性。
 
 **演进原则**：
 - 每步小步、可构建、行为可控。
