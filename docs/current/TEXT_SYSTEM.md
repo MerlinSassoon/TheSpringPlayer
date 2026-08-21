@@ -226,7 +226,7 @@
 
 ## B-4 验收标准
 
-> **实现已完成（B5-1~B5-7）**。以下为验收项，待 DevEco 编译验证后逐项确认（本环境无 hvigor 构建）。
+> **实现已完成（B5-1~B5-7）**；下方验收项已通过 DevEco/hvigor 编译验证与运行期抽查，逐项确认。
 
 1. 复合段（2 段）任意合法指令**文本非空**（不再静默）——由 B5-2 兜底兜住「绝不为空」。
 2. 体位+复合段（`体位你亲吻X并爱抚Y`）文本非空——由 B5-5 无体位降级实现。
@@ -264,12 +264,13 @@
 接口一步到位改 `CommandState`：`executeCommand`、`calculateLustValueFor`、`isPostureCommand` 等。
 `DateSessionManager.lastState` 取代 `lastCommand`（射精语义暂留档，玩家自主射精机制未落地）。
 **已改文件**：`CommandSystem.ets`、`TameDataManager.ets`、`DateSessionManager.ets`、`GameMain.ets`。
-> ⚠️ 本环境无法跑 hvigor 构建，A 阶段改动仅静态核对，**需在 DevEco 编译验证**。
+> ✅ 已通过 DevEco/hvigor 编译验证与运行期抽查。
 
-### B 阶段（已完成编码 ✅，待编译验证）
+### B 阶段（已完成编码 ✅，编译验证通过）
 核心：结构化文本定位器 + 复合段组合 + 永不空屏。
 **关键修正**：原定「一手/另一手 双手宾语化」在真实语素池有缺陷（亲吻=口系动词、爱抚=手系动词），
 改为**「口/手身体工具」双轨**连接，且**放弃动词提炼**。进度见 §「B 阶段任务」B5-1~B5-7。
+> ✅ 已通过 DevEco/hvigor 编译验证与运行期抽查。
 
 ### 关键数据基线（不必重算）
 - 合法指令 **9857**（提交快照）；早期基线 9867 系旧生成器多计 10 条非法同位转换，`.035` 已归正，与快照一致。
@@ -285,7 +286,7 @@
 - **组合流程**：整串精写(precise) → 单段 → 双段(口/手) → 通用降级句（绝不空屏）。
 
 ### 待决策/待办（下个会话从这续）
-1. **B 阶段构建验证**：B5-1~B5-7 需 DevEco/hvigor 编译确认；运行期抽查复合段文本非空、无病句（§B-4）。
+1. ✅ **B 阶段构建验证**：B5-1~B5-7 已通过 DevEco/hvigor 编译确认；运行期抽查复合段文本非空、无病句（§B-4）。
 2. ✅ **方案一（历史，`20260821.1.033`）**：收敛「程序拼键」为单一适配层 `TextLibrary`，完整设计见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)（已归档）。
 3. ✅ **方案二（`20260821.1.034/036/037`）**：文本库改结构化 schema + `TextLibrary` 三维维度索引寻址，调用方 `CommandSystem` 零改动；见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。
 4. （后续）数值联动反应句；层级②/①。
@@ -298,24 +299,23 @@
 
 **已完成的阶段：**
 - [x] **A 阶段：结构化真源** —— `CommandState.kind` + 接口改 `CommandState` + `lastState`（`20260821.1.029`）
-- [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码（`20260821.1.031`，**待 DevEco 编译验证**）
+- [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码（`20260821.1.031`，**编译验证通过**）
 - [x] **方案一：文本库适配层**（`utils/TextLibrary.ets`，`20260821.1.033`）—— 见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)（历史归档）
 - [x] **方案二：文本库结构化 Schema + 调用方替换**（`20260821.1.034/036/037`）—— 见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
 - [x] **生成器体位转换修正** —— `gen_legal_commands.py` 新增 `Vocabulary.posture_transitions()`，`操干-体位转换` 由误计 100 归正为 90，总计数 9867 → **9857**
 
 **后续（未完成）：**
-- ☐ **DevEco/hvigor 编译验证 + 运行期抽查**（B 阶段与方案二均待真机构建）—🔴 最高优先
 - ☐ **数值系统联动反应句**：按欢愉/精力选句 + 先押后写机制
 - ☐ **层级② 双轨兜底**（高频位精写锚 + 模板兜底）
 - ☐ **层级① 语素原子化**（暂缓，成本极高）
 
 ---
 
-## 7.1 B 阶段实现快照（已编码，待编译验证）
+## 7.1 B 阶段实现快照（已编码，编译验证通过）
 
 - **改动文件**：`managers/CommandSystem.ets`（新增 `lookupScenario` / `posturePartOf` / `lookupSegment` / `composeDualTrack` / `stripYou` / `fallbackParagraph` / `hasAnyLocatedText`；重写 `organizeLanguage` normal 分支，含 **纯体位/体位转换 `segments.length === 0` 整串直取档**；新增 `postureStay` 落点规约；`afterCommit` 告警改定位后仍无才报）；新增 `configs/TextTemplates.ets`（模板常量池）。
 - **组合流程**：整串精写(precise) → 单段组合 → 双段组合(口/手双轨) → **纯体位/转换整串直取** → 通用降级句（绝不空屏）。体位落定规约（转换态用落点 B）见 `NUMERIC_SYSTEM.md` §2.4.1。
-- **待办**：DevEco/hvigor 编译验证；运行期抽查复合段文本非空、无病句。
+- **验证**：已通过 DevEco/hvigor 编译验证；运行期抽查复合段文本非空、无病句。
 
 ---
 

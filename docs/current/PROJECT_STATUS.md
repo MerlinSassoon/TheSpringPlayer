@@ -12,7 +12,7 @@
 | 占位数值 | 所属占位系统 | 当前表现 | 未来何时替换 |
 |---|---|---|---|
 | `traitCommandBonus` / `traitBodyBonus` = `0.03` | ~~词条系统~~ | ✅ **已落地**：见 §1.1「词条系统」 | 由 `TraitConfig` 按所选词条推导，不再占位 |
-| 20 部位敏感度默认 `0.05` | 人物系统/词条系统 | 所有部位同值占位 | 人物/词条定制敏感度后 |
+| 20 部位敏感度默认 `0.05` | 人物系统/词条系统 | 所有部位默认同值占位；**已提供手动定制 UI**（`BodySensitivityEditor`「私密属性」） | 人物/词条数据化推导敏感度后（手动编辑已是真实逻辑的落点之一） |
 | `lustBaseValue` 等级表 `10/15/20` | **情欲专精系统** | 按等级取固定占位值 | 情欲专精成长规则确定后 |
 | `LUST_MULTIPLIER_PER_FILL = 0.1` | **性交内循环** | 打满一次 +0.1 | 数值平衡调参 |
 | `DEFAULT_ENERGY_CAP = 10` / `DEFAULT_STAMINA_CAP = 300` | **精力/体力系统** | 固定上限 | 精力/体力规则完善后 |
@@ -29,7 +29,7 @@
 
 ### 1.1 已实现的机制（真实逻辑，非占位）
 
-> 含下方能力的**数值公式**详见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)，**文本生成逻辑**详见 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)，**文本库结构**详见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。
+> 含下方能力的**数值公式**详见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)，**文本生成逻辑**详见 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)，**文本库结构**详见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)，**角色数据/面板定制**详见 [`CHARACTER_SYSTEM.md`](CHARACTER_SYSTEM.md)。
 
 - **指令系统**：`CommandSystem.ets`（`20260821.1.029` 结构化真源；`20260821.1.031` 文本定位与组合）
   - 结构化 `CommandState`（`kind: none|normal|withdraw|ejaculate` + `posture` + `segments[]`）为唯一真源，替代字符串 `instantCommand` / `sustainCommand`；字符串仅在文本查键/日志时经 `renderState()` 瞬时生成。
@@ -52,6 +52,9 @@
 - **三状态条 UI**：`HpBars`/`StatusBar`，欢愉/精力/体力独立进度条（约会对象 + 玩家双条）。
 - **大厅 Hub + 横滑轮盘**：`GameHub` + `PortraitCarousel`，四入口导航。
 - **角色双模式创建**：`CharacterCreate` 的 `mode=player|date`。
+- **部位敏感度定制（私密属性）** ✅：新建 `pages/BodySensitivityEditor.ets`，玩家/旅客面板在「编辑模式」开启时于词条下方展示「私密属性」入口，对 20 部位逐一编辑 `base/sync`，写回目标角色 `lustProfile.bodySensitivity`（仅内存，跨局由手动存档经 `deepCopyCharacter` 快照承载）。数值编辑用**圆形 Slider + 旁侧可点击数值**：点击数值唤出修改框、回车确定、越界夹取最值（范围 0~1，步长 0.01）。
+- **编辑模式（共享）** ✅：新增 `managers/EditModeManager.ets` 共享单例承载「编辑状态」开关；玩家面板设置区的开关同时控制玩家/旅客面板的编辑项显示。「挂载词条」按目标（玩家/旅客，`TraitMount` 增 `mode` 参数）分对象，「编辑词条」为全局词条定义、仅玩家面板展示（权威入口，旅客面板不显示）。玩家/旅客面板主体区已包 `Scroll`，避免编辑项溢出屏幕底部。
+- **词条数值编辑（滑块 + 点击改值）** ✅：`TraitEditor` 单值维度（kiss/stroke/energy/stamina/sex）用圆形 Slider（-0.5~0.5）、体位/部位增伤用同样滑块（0~0.5，步长 0.01）；数值文本直读 `@State` 实时刷新并支持点击唤出修改框逐一改值（越界夹取最值）。
 - **体力耗尽退出局内**：`GameMain.checkStaminaExit`。
 - **存档系统** ✅（`20260816.1.027/028`）：Preferences 持久化 + 内存权威缓存；固定 3 角色槽 × 4 存档格；认领归属规则；领域视图下沉 `SaveManager`、UI 抽 `SavePlayerZone`（见 [`../archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md)）。
 
@@ -96,12 +99,13 @@
 
 | 系统 | 待办 | 归属文档 |
 |---|---|---|
-| **整体代码** | 🔴 **DevEco/hvigor 编译验证 + 运行期抽查**（`1.031` B 阶段编辑器与 `1.036` 方案二均仅静态核对 + 脚本核验，尚无真机构建） | 全局 |
 | **文本系统** | 数值联动反应句（按欢愉/精力选句 + 先押后写）；层级② 双轨兜底；层级① 语素原子化（暂缓） | `TEXT_SYSTEM.md` |
 | **文本库（方案二）** | 调用方替换已完成；后续补 `option_parts` 有而文本库缺的部位文本（`后穴/臀部`） | `REFACTOR_TEXT_SCHEMA.md` |
-| **词条系统** | 扩充定义表词条；接入部位敏感度定制 | `NUMERIC_SYSTEM.md` |
-| **数值系统** | 部位敏感度定制落地（替换 `0.05` 占位） | `NUMERIC_SYSTEM.md` |
+| **词条系统** | 扩充定义表词条；词条联动部位敏感度定制（当前为手动编辑，尚未由词条自动推导） | `NUMERIC_SYSTEM.md` |
+| **数值系统** | 部位敏感度已提供手动定制 UI（`BodySensitivityEditor`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待人物/词条数据化推导后替换 | `NUMERIC_SYSTEM.md` |
 | **存档系统** | 接入 `SaveSlot.timeData`/`buffData` 把时间与运势纳入跨局持久 | `../archive/REFACTOR_SAVE_SLOT_SELECT.md` |
+
+> ✅ **DevEco/hvigor 编译验证与运行期抽查已通过**（`20260821.1.039`）：此前 `1.031` 文本 B 阶段、`1.036/037` 方案二迁移与本次部位敏感度定制均已完成真机构建验证，先前「仅静态核对 + 脚本核验、无真机构建」的风险项已清除。
 
 ### 4.2 占位系统（变真实逻辑）
 

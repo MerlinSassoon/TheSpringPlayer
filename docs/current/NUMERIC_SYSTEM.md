@@ -294,7 +294,7 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 
 | 待办 | 说明 | 状态 |
 |---|---|---|
-| **部位敏感度定制落地** | 20 部位默认 `0.05` 占位 → 人物/词条定制敏感度 | ☐ |
+| **部位敏感度定制落地** | 20 部位默认 `0.05` 占位 → 人物/词条定制敏感度。**已提供手动编辑 UI**（`BodySensitivityEditor`，玩家/旅客「私密属性」入口，base/sync 分编，写回 `lustProfile.bodySensitivity`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待数据化推导替换 | ◐ 手动已落地 / 自动未完成 |
 | **扩充词条定义表** | 在 `TraitConfig.DEFAULT_TRAITS`（当前 8 个）基础上增补 | ☐ |
 | **词条接入部位敏感度定制** | `bodyBonuses` 与部位敏感度联动 | ☐ |
 | **玩家专属数值** | 玩家与约会对象同构 → 玩家独立职业/词条/成长（跨系统，见 PROJECT_STATUS） | ☐ 依赖玩家系统 |

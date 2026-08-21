@@ -27,6 +27,7 @@
 | **当前进度快照 / 占位辨析 / 待办路线** | [`current/PROJECT_STATUS.md`](current/PROJECT_STATUS.md) | 已实现 vs 占位系统、魔法数值辨析、推进方向 |
 | **架构分层与依赖** | [`current/ARCHITECTURE.md`](current/ARCHITECTURE.md) | 页面/组件/管理/模型/配置/工具分层、模块职责、数据流 |
 | **数值系统** | [`current/NUMERIC_SYSTEM.md`](current/NUMERIC_SYSTEM.md) | 指令派生规则、乘区公式、双主体结算、词条注入 |
+| **人物系统** | [`current/CHARACTER_SYSTEM.md`](current/CHARACTER_SYSTEM.md) | 角色数据模型/管理层/面板 UI 定制（词条、部位敏感度）、职业性格定位、人物占位 |
 | **文本系统** | [`current/TEXT_SYSTEM.md`](current/TEXT_SYSTEM.md) | 指令空间硬约束、文本库、组合规划、文本待办 |
 | **文本库结构化（方案二）** | [`current/REFACTOR_TEXT_SCHEMA.md`](current/REFACTOR_TEXT_SCHEMA.md) | 文本库 schema 2.0、三维索引寻址、覆盖率与待办 |
 | **文本库方案一（历史归档）** | [`archive/REFACTOR_TEXT_ADAPTER.md`](archive/REFACTOR_TEXT_ADAPTER.md) | 已被方案二取代，仅作演进依据 |

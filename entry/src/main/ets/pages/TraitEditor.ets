@@ -7,6 +7,8 @@
 //     覆盖「默认静态定义」，全部查询/聚合即时生效。
 // 维度：kissBonus/strokeBonus/energyBonus/staminaBonus/sexBonus（单值）
 //       postureBonuses（按 10 体位）、bodyBonuses（按 20 部位）
+// 数值编辑用原生 Slider（圆形滑块）+ 旁侧可点击数值（点击唤出修改框、回车确定、越界取最值）：
+//   单值维度 -0.5 ~ 0.5；体位/部位增伤 0 ~ 0.5；步长 0.01。
 import { AppExit } from '../utils/AppExit'
 import { TraitDef, POSTURE_NAMES, BODY_PART_NAMES, getTraitById, getTraitByName, getAllTraits } from '../configs/TraitConfig'
 import { cleanCharacterTraits } from '../managers/TraitResolver'
@@ -14,6 +16,15 @@ import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
 import { GameStateManager } from '../managers/GameStateManager'
 import { SaveManager } from '../managers/SaveManager'
 import { Runtime } from '../utils/Runtime'
+
+// 滑块范围（词条维度取值区间）
+// 单值维度（kiss/stroke/energy/stamina/sex）可取负（如 staminaBonus=-0.06）
+const SCALAR_MIN = -0.5
+const SCALAR_MAX = 0.5
+// 体位/部位增伤仅非负
+const GRID_MIN = 0
+const GRID_MAX = 0.5
+const STEP = 0.01
 
 @Entry
 @Component
@@ -24,7 +35,7 @@ struct TraitEditor {
   @State mode: string = 'edit'
   @State traitId: string = ''
   @State name: string = ''
-  // 单值维度（用字符串承载 TextInput）
+  // 单值维度（字符串承载数值；Slider 与点击编辑均读写这些字段）
   @State kissBonus: string = '0'
   @State strokeBonus: string = '0'
   @State energyBonus: string = '0'
@@ -40,6 +51,12 @@ struct TraitEditor {
   @State showForm: boolean = false
   @State traitList: string[] = []
   @State pickerTitle: string = '选择要编辑的词条'
+  // 数值「点击编辑」状态：单值 5 个 + 体位 + 部位各一组合
+  @State scalarEditing: boolean[] = [false, false, false, false, false]
+  @State postureEditing: boolean[] = []
+  @State bodyEditing: boolean[] = []
+  // 当前打开的数值输入框草稿（一次只编辑一个）
+  @State draft: string = '0'
 
   async aboutToAppear(): Promise<void> {
     const ctx = Runtime.contextOf(this.getUIContext())
@@ -51,6 +68,8 @@ struct TraitEditor {
     // 体位/部位数值表用 0 填充
     this.postureValues = POSTURE_NAMES.map(() => '0')
     this.bodyValues = BODY_PART_NAMES.map(() => '0')
+    this.postureEditing = POSTURE_NAMES.map(() => false)
+    this.bodyEditing = BODY_PART_NAMES.map(() => false)
     if (this.mode === 'create') {
       // 直接进入空表单
       this.traitId = 'custom_' + Date.now()
@@ -118,6 +137,21 @@ struct TraitEditor {
   private parseNum(s: string): number {
     const n = parseFloat(s)
     return isNaN(n) ? 0 : n
+  }
+
+  // 数值规整：四舍五入到 0.01，并夹在 [min, max]
+  private clampNum(v: number, min: number, max: number): number {
+    if (isNaN(v)) {
+      return min
+    }
+    let n = Math.round(v * 100) / 100
+    if (n < min) {
+      n = min
+    }
+    if (n > max) {
+      n = max
+    }
+    return n
   }
 
   // ===== 清理非法词条（全局）=====
@@ -238,66 +272,202 @@ struct TraitEditor {
   }
 
   // ===== 构建 =====
+  // 写回某个 @State 字符串字段的通用处理（Slider onChange 把 number 转字符串）
+  private writeScalarField(target: string, v: string): void {
+    if (target === 'kiss') {
+      this.kissBonus = v
+    } else if (target === 'stroke') {
+      this.strokeBonus = v
+    } else if (target === 'energy') {
+      this.energyBonus = v
+    } else if (target === 'stamina') {
+      this.staminaBonus = v
+    } else if (target === 'sex') {
+      this.sexBonus = v
+    }
+  }
+
+  // scalar target → index（0:kiss 1:stroke 2:energy 3:stamina 4:sex）
+  private scalarIndex(target: string): number {
+    if (target === 'kiss') return 0
+    if (target === 'stroke') return 1
+    if (target === 'energy') return 2
+    if (target === 'stamina') return 3
+    return 4
+  }
+
+  // 读取指定单值维度的 @State 当前值（供数值文本响应式刷新）
+  private getScalarValue(target: string): string {
+    if (target === 'kiss') return this.kissBonus
+    if (target === 'stroke') return this.strokeBonus
+    if (target === 'energy') return this.energyBonus
+    if (target === 'stamina') return this.staminaBonus
+    return this.sexBonus
+  }
+
+  // —— 单值维度 点击编辑 ——
+  private startScalarEdit(target: string): void {
+    this.draft = this.getScalarValue(target)
+    const arr = this.scalarEditing.slice()
+    for (let i = 0; i < arr.length; i++) {
+      arr[i] = false
+    }
+    arr[this.scalarIndex(target)] = true
+    this.scalarEditing = arr
+  }
+
+  private commitScalarEdit(target: string): void {
+    const clamped = this.clampNum(this.parseNum(this.draft), SCALAR_MIN, SCALAR_MAX)
+    this.writeScalarField(target, clamped.toFixed(2))
+    const arr = this.scalarEditing.slice()
+    arr[this.scalarIndex(target)] = false
+    this.scalarEditing = arr
+  }
+
+  // —— 体位/部位 点击编辑 ——
+  private startPostureEdit(i: number): void {
+    this.draft = this.postureValues[i]
+    const arr = this.postureEditing.map(() => false)
+    arr[i] = true
+    this.postureEditing = arr
+  }
+
+  private commitPostureEdit(i: number): void {
+    this.postureValues[i] = this.clampNum(this.parseNum(this.draft), GRID_MIN, GRID_MAX).toFixed(2)
+    this.postureEditing = this.postureEditing.map(() => false)
+  }
+
+  private startBodyEdit(i: number): void {
+    this.draft = this.bodyValues[i]
+    const arr = this.bodyEditing.map(() => false)
+    arr[i] = true
+    this.bodyEditing = arr
+  }
+
+  private commitBodyEdit(i: number): void {
+    this.bodyValues[i] = this.clampNum(this.parseNum(this.draft), GRID_MIN, GRID_MAX).toFixed(2)
+    this.bodyEditing = this.bodyEditing.map(() => false)
+  }
+
+  // 单值维度：Lable + 圆形滑条（-0.5~0.5）+ 数值
   @Builder
   buildScalarInput(label: string, value: string, target: string) {
     Row({ space: 10 }) {
       Text(label)
-        .fontSize(14)
+        .fontSize(13)
         .fontColor($r('app.color.Card_text_color_main'))
+        .width(170)
+        .maxLines(1)
+      Slider({
+        value: this.clampNum(this.parseNum(value), SCALAR_MIN, SCALAR_MAX),
+        min: SCALAR_MIN,
+        max: SCALAR_MAX,
+        step: STEP,
+        style: SliderStyle.OutSet
+      })
         .layoutWeight(1)
-      TextInput({ text: value })
-        .width(120)
-        .height(36)
-        .backgroundColor($r('app.color.Card_secondary_color'))
-        .fontColor($r('app.color.Card_text_color_main'))
-        .placeholderColor($r('app.color.Card_shadow_color'))
-        .borderColor($r('app.color.Card_border_color'))
-        .borderWidth(1)
-        .borderRadius(6)
-        .onChange((v: string) => {
-          if (target === 'kiss') {
-            this.kissBonus = v
-          } else if (target === 'stroke') {
-            this.strokeBonus = v
-          } else if (target === 'energy') {
-            this.energyBonus = v
-          } else if (target === 'stamina') {
-            this.staminaBonus = v
-          } else if (target === 'sex') {
-            this.sexBonus = v
-          }
+        .showSteps(false)
+        .trackColor($r('app.color.Card_border_color'))
+        .selectedColor($r('app.color.Card_text_color_orange'))
+        .onChange((v: number) => {
+          this.writeScalarField(target, this.clampNum(v, SCALAR_MIN, SCALAR_MAX).toFixed(2))
         })
+      if (this.scalarEditing[this.scalarIndex(target)]) {
+        TextInput({ text: this.draft })
+          .width(70)
+          .height(32)
+          .fontSize(13)
+          .backgroundColor($r('app.color.Card_secondary_color'))
+          .fontColor($r('app.color.Card_text_color_main'))
+          .borderColor($r('app.color.Card_border_color'))
+          .borderWidth(1)
+          .borderRadius(6)
+          .onChange((v: string) => {
+            this.draft = v
+          })
+          .onSubmit(() => {
+            this.commitScalarEdit(target)
+          })
+      } else {
+        // 数值文本直读 @State（响应拖动实时刷新），点击唤出修改框
+        Text(this.parseNum(this.getScalarValue(target)).toFixed(2))
+          .fontSize(13)
+          .width(70)
+          .textAlign(TextAlign.RIGHT)
+          .fontColor($r('app.color.Card_text_color_orange'))
+          .padding(4)
+          .borderColor($r('app.color.Card_border_color'))
+          .borderWidth(1)
+          .borderRadius(6)
+          .onClick(() => {
+            this.startScalarEdit(target)
+          })
+      }
     }
     .width('100%')
     .padding({ left: 16, right: 16 })
+    .alignItems(VerticalAlign.Center)
   }
 
   @Builder
   buildPostureGrid() {
     if (this.postureExpanded) {
-      Column({ space: 6 }) {
+      Column({ space: 8 }) {
         ForEach(POSTURE_NAMES, (posture: string, i: number) => {
-          Row({ space: 10 }) {
+          Row({ space: 8 }) {
             Text(posture)
               .fontSize(12)
               .fontColor($r('app.color.Card_text_color_main'))
-              .layoutWeight(1)
+              .width(110)
               .maxLines(1)
-            TextInput({ text: this.postureValues[i] })
-              .width(90)
-              .height(32)
-              .fontSize(13)
-              .backgroundColor($r('app.color.Card_secondary_color'))
-              .fontColor($r('app.color.Card_text_color_main'))
-              .borderColor($r('app.color.Card_border_color'))
-              .borderWidth(1)
-              .borderRadius(6)
-              .onChange((v: string) => {
-                this.postureValues[i] = v
+            Slider({
+              value: this.clampNum(this.parseNum(this.postureValues[i]), GRID_MIN, GRID_MAX),
+              min: GRID_MIN,
+              max: GRID_MAX,
+              step: STEP,
+              style: SliderStyle.OutSet
+            })
+              .layoutWeight(1)
+              .showSteps(false)
+              .trackColor($r('app.color.Card_border_color'))
+              .selectedColor($r('app.color.Card_text_color_orange'))
+              .onChange((v: number) => {
+                this.postureValues[i] = this.clampNum(v, GRID_MIN, GRID_MAX).toFixed(2)
               })
+            if (this.postureEditing[i]) {
+              TextInput({ text: this.draft })
+                .width(64)
+                .height(30)
+                .fontSize(12)
+                .backgroundColor($r('app.color.Card_secondary_color'))
+                .fontColor($r('app.color.Card_text_color_main'))
+                .borderColor($r('app.color.Card_border_color'))
+                .borderWidth(1)
+                .borderRadius(6)
+                .onChange((v: string) => {
+                  this.draft = v
+                })
+                .onSubmit(() => {
+                  this.commitPostureEdit(i)
+                })
+            } else {
+              Text(this.parseNum(this.postureValues[i]).toFixed(2))
+                .fontSize(12)
+                .width(64)
+                .textAlign(TextAlign.RIGHT)
+                .fontColor($r('app.color.Card_text_color_orange'))
+                .padding(3)
+                .borderColor($r('app.color.Card_border_color'))
+                .borderWidth(1)
+                .borderRadius(6)
+                .onClick(() => {
+                  this.startPostureEdit(i)
+                })
+            }
           }
           .width('100%')
           .padding({ left: 8, right: 8 })
+          .alignItems(VerticalAlign.Center)
         })
       }
       .width('100%')
@@ -307,28 +477,61 @@ struct TraitEditor {
   @Builder
   buildBodyGrid() {
     if (this.bodyExpanded) {
-      Column({ space: 6 }) {
+      Column({ space: 8 }) {
         ForEach(BODY_PART_NAMES, (part: string, i: number) => {
-          Row({ space: 10 }) {
+          Row({ space: 8 }) {
             Text(part)
               .fontSize(12)
               .fontColor($r('app.color.Card_text_color_main'))
+              .width(70)
+            Slider({
+              value: this.clampNum(this.parseNum(this.bodyValues[i]), GRID_MIN, GRID_MAX),
+              min: GRID_MIN,
+              max: GRID_MAX,
+              step: STEP,
+              style: SliderStyle.OutSet
+            })
               .layoutWeight(1)
-            TextInput({ text: this.bodyValues[i] })
-              .width(90)
-              .height(32)
-              .fontSize(13)
-              .backgroundColor($r('app.color.Card_secondary_color'))
-              .fontColor($r('app.color.Card_text_color_main'))
-              .borderColor($r('app.color.Card_border_color'))
-              .borderWidth(1)
-              .borderRadius(6)
-              .onChange((v: string) => {
-                this.bodyValues[i] = v
+              .showSteps(false)
+              .trackColor($r('app.color.Card_border_color'))
+              .selectedColor($r('app.color.Card_text_color_orange'))
+              .onChange((v: number) => {
+                this.bodyValues[i] = this.clampNum(v, GRID_MIN, GRID_MAX).toFixed(2)
               })
+            if (this.bodyEditing[i]) {
+              TextInput({ text: this.draft })
+                .width(64)
+                .height(30)
+                .fontSize(12)
+                .backgroundColor($r('app.color.Card_secondary_color'))
+                .fontColor($r('app.color.Card_text_color_main'))
+                .borderColor($r('app.color.Card_border_color'))
+                .borderWidth(1)
+                .borderRadius(6)
+                .onChange((v: string) => {
+                  this.draft = v
+                })
+                .onSubmit(() => {
+                  this.commitBodyEdit(i)
+                })
+            } else {
+              Text(this.parseNum(this.bodyValues[i]).toFixed(2))
+                .fontSize(12)
+                .width(64)
+                .textAlign(TextAlign.RIGHT)
+                .fontColor($r('app.color.Card_text_color_orange'))
+                .padding(3)
+                .borderColor($r('app.color.Card_border_color'))
+                .borderWidth(1)
+                .borderRadius(6)
+                .onClick(() => {
+                  this.startBodyEdit(i)
+                })
+            }
           }
           .width('100%')
           .padding({ left: 8, right: 8 })
+          .alignItems(VerticalAlign.Center)
         })
       }
       .width('100%')

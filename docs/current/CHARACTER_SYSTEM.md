@@ -1,0 +1,142 @@
+# 人物系统：数据模型、管理层与 UI 定制（理解与汇总）
+
+> 本文档固化对「人物系统」的完整理解，作为人物系统**唯一理解源**，供后续调参、扩展、人物玩法落地时直接引用，避免重复拆解。
+> 状态标记：`☐ 待做` · `◐ 进行中` · `✅ 已完成` · `⸙ 已理解/待采纳`
+> 关联：数值公式见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)，全局进度/占位辨析见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)，分层依赖见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
+
+---
+
+## 0. 一句话概括
+
+**玩家与约会对象（异界旅客）是同构的 `CharacterInstance` 实体**，由 `CharacterManager` 单例管理模板/实例/复制；
+人物数据 = 模板身份字段 + 三状态条 `VitalStats` + 情欲上下文 `LustProfile`（含 20 部位敏感度）。
+当前已完成「创建→编辑→定制（词条/部位敏感度）→进局结算→存档」的完整可玩链路；
+**职业/性格仅为标签**（绑定战斗/休闲系统，与约会系统隔离，见 §5），**情欲专精成长尚未接触发点**（见 §6 占位）。
+
+---
+
+## 1. 数据模型（`models/Character.ets`）
+
+三层实体，玩家与旅客共用：
+
+```
+CharacterTemplate（模板身份）
+  └─ CharacterInstance（实例 = 模板字段 + 运行态 + 情欲上下文 + 三状态条）
+        ├─ LustProfile（情欲上下文：lustBaseValue + bodySensitivity[20] + traits[] + 欢愉条 + 倍率）
+        └─ VitalStats（三状态条：pleasureBar / energy / stamina 各自 + cap）
+```
+
+| 类型 | 字段 | 说明 |
+|---|---|---|
+| `CharacterTemplate` | `id/name/personality/profession/traits` + `lustLevel/lustLevelCap/lustBaseValue` + `baseVitals` | 身份模板（词条只持名称） |
+| `CharacterInstance` | `extends CharacterTemplate` + `instanceId/currentPhase` + `lustProfile` + `vitals` + `ejacCools` | 实例；`ejacCools` 射精冷却 |
+| `LustProfile` | `lustBaseValue` + `bodySensitivity[20]` + `traits[]` + `pleasureBar/pleasureBarCap/lustMultiplier` | 指令引擎 PersonaProvider 消费入口；词条数值即时聚合，不固化 |
+| `BodySensitivity` | `{ base, sync }` | 单部位基础 / 同调敏感度 |
+| `VitalStats` | `pleasureBar/energy/stamina` 三对「当前值 + cap` | 三状态条实时值 |
+
+> **关键解耦**：词条系统与人物系统通过 `LustProfile.traits`（仅名称）桥接，数值由 `TraitResolver.sumTraits` 即时聚合，定义编辑即时生效、不固化到角色对象。
+
+---
+
+## 2. 管理层（`managers/CharacterManager.ets`，单例）
+
+| 能力 | 方法 | 说明 |
+|---|---|---|
+| 内置模板 | `initializeTemplates` | 2 个旅客：学者「竹青」、秘书「月影」 |
+| 创建 | `createCharacter` / `createCustomCharacter` | 玩家与旅客共用；自定义支持姓名/性格/职业/词条 |
+| 复制 | `cloneCharacter`(局内工作副本) / `deepCopyCharacter`(存档快照副本) / `copyCharacter` | 封闭局内状态、切断存档对象引用 |
+| 情欲专精 | `upgradeLustLevel` | 等级+1、按 `LUST_BASE_BY_LEVEL` 取新基础值；**当前无触发点（占位）** |
+| 三状态条 | `updateVitals` | 同步 `vitals` 与 `lustProfile.pleasureBar` |
+| 敏感度 | `createDefaultBodySensitivity` | 20 部位默认 `DEFAULT_BODY_SENSITIVITY=0.05`（占位） |
+| 查询/ID | `getCharacter` / `generateInstanceId` | — |
+
+---
+
+## 3. 会话持有（`managers/GameStateManager.ets`）
+
+- **玩家**：`GameState.player: CharacterInstance | null`
+- **约会对象**：`GameState.currentCharacter` + `dateList[]`（`setCurrentCharacter` 会同时入列并设为当前）
+- `resolveDateCharacter` 注入查找回退链（内存表 → 当前对象 → dateList），避免管理器硬依赖。
+
+> 玩家与旅客**同构**（同一 `CharacterInstance`）；即 `PlayerPanel`/编辑页都以 `mode=player|traveler` 切换目标读取 `player` 或 `currentCharacter`。
+
+---
+
+## 4. 玩家 / 旅客面板 UI 与编辑定制（✅ 本轮 `20260821.1.039`）
+
+### 4.1 编辑模式（共享单例 `managers/EditModeManager.ets`）
+
+- 玩家面板设置区「**编辑状态**」开关 → `EditModeManager.setEnabled` 写共享单例；
+  玩家/旅客面板在 `aboutToAppear`/`onPageShow` 经 `isEnabled()` 读取——**一次开关、两个页面生效**。
+- 旅客面板无设置区，编辑态继承玩家页设置。
+
+### 4.2 私密属性（部位敏感度定制，`pages/BodySensitivityEditor.ets`）
+
+- **入口**：玩家/旅客面板词条下方「私密属性」行（右侧「进行编辑」），**仅编辑态显示**。
+- **路由**：`pushUrl BodySensitivityEditor?mode=player|traveler`，目标 = `player` 或 `currentCharacter`。
+- **UI**：20 部位（`BODY_PART_NAMES`）逐行「base/sync」两列；每列 = **原生 Slider（圆形 OutSet，范围 0.00~1.00，步长 0.01）+ 可点击数值**（点击唤出修改框、回车确定、越界夹取最值）。
+- **数据落点**：写回目标角色 `lustProfile.bodySensitivity[part] = { base, sync }`。
+- **持久化**：仅内存；跨局由「手动到存档界面覆盖/新建」经 `deepCopyCharacter` 快照承载。
+
+### 4.3 词条挂载（`pages/TraitMount.ets`）
+
+- 从底部设置区提升到上方「私密属性」之下，**仅编辑态显示**；
+- 增 `mode` 路由参数：`player`→玩家、`traveler`→当前旅客（原仅支持玩家）；
+- 读/写：目标角色 `traits` 与 `lustProfile.traits`（词条名称），仅内存，跨局同上。
+
+### 4.4 词条编辑（`pages/TraitEditor.ets`，全局定义）
+
+- **仅玩家面板显示**（编辑的是全局词条定义，具权威性，旅客页不显示——按产品取舍）；
+- 同样提升到「私密属性」之下、受编辑态控制；
+- 数值编辑升级为**圆形 Slider + 点击改值**：单值维度（kiss/stroke/energy/stamina/sex）滑条 -0.5~0.5、体位/部位维度 0~0.5 步长 0.01；数值文本直读 `@State` 实时刷新、支持点击唤出修改框逐一改值（越界取最值）。
+
+### 4.5 面板布局（`pages/PlayerPanel.ets`）
+
+- 玩家/旅客面板**主体区包 `Scroll`**，避免编辑项增多后溢出底部；
+- 底部仍是「存档管理」（玩家）+「设置区」（玩家，含编辑状态开关）。
+
+---
+
+## 5. 职业 / 性格的定位（约束，非本轮改动）
+
+- `personality` / `profession` 目前仅作**标签展示**（PlayerPanel），无系统行为关联。
+- **当前决策**：职业与性格系统绑定「战斗 / 休闲」玩法（`GameBattle`/`GameRelax` 占位页），**与约会系统隔离**——约会侧不消费这两个字段做任何机制。
+- 玩家与旅客**各项维度相同**，目前无建立独立玩家模型的计划（见 `PROJECT_STATUS.md` §1.2「玩家系统」占位）。
+
+---
+
+## 6. 占位与待办（人物系统相关）
+
+| 系统 | 现状 | 目标 |
+|---|---|---|
+| **情欲专精成长** | `upgradeLustLevel` 方法存在**但无触发点**；`lustLevel` 恒为 1、`lustBaseValue` 恒为 10 | 接真实触发点，让「专精升级」可玩 |
+| **部位敏感度定制** | ✅ **已提供手动编辑 UI**（§4.2，Slider+点击改值）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位 | 人物/词条数据化推导敏感度后替换占位 |
+| **词条接入敏感度** | `bodyBonuses` 与部位敏感度尚未联动 | 词条维度联动敏感度 |
+| **玩家系统** | 与旅客同构、无专属特性（职业/性格仅标签） | 独立玩家职业/词条/成长（依赖战斗/休闲落地） |
+
+---
+
+## 7. 端到端数据流（人物相关）
+
+```
+CharacterManager.createCustomCharacter → CharacterInstance(player 或 currentCharacter)
+  └─ 编辑模式开启 → 私密属性(BodySensitivityEditor 写 bodySensitivity) / 挂载词条(TraitMount 写 traits)
+  └─ 进局 DateSessionManager.create → cloneCharacter 局内工作副本（双主体）
+       └─ 指令结算 BattleEngine 读 LustProfile.bodySensitivity/traits（PersonaProvider 桥接）
+  └─ 手动存档 → SaveManager.saveSlot → deepCopyCharacter 快照（含 bodySensitivity/traits，跨局保留）
+```
+
+---
+
+## 8. 维护约定
+
+- 本文档是**人物系统唯一理解源**；数值公式见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)，全局进度/占位见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
+- 有新决策（如部位敏感度数据化推导、情欲专精触发规则、玩家专属化）在此追加，避免重复理解。
+- 占位系统落地时，同步在 §6 勾除并从 `PROJECT_STATUS.md` 占位清单登记移除。
+
+## 9. 相关文档
+
+- 项目总览（入口/导航）：[`../README.md`](../README.md)
+- 进度与占位辨析（唯一真源）：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)
+- 数值系统（指令/词条公式）：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
+- 架构分层与依赖方向：[`ARCHITECTURE.md`](ARCHITECTURE.md)
