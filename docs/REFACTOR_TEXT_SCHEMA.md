@@ -1,8 +1,8 @@
 # 文本库结构化 Schema（方案二）：从「字符串键拼表」到「维度寻址」（REFACTOR_TEXT_SCHEMA）
 
-> 状态：✅ 已落地（Schema 设计定稿 + 迁移脚本 `tools/migrate_text_scenario.py` 运行验证通过并写盘，774 载荷）
+> 状态：✅ 已落地（Schema 设计 + 迁移脚本写盘 774 载荷 + **调用方替换 `TextLibrary` 维度索引寻址**均完成；引用核验 `tools/verify_text_library.py` PASS）
 > 本文档是**方案二（文本库改结构化寻址，杜绝猜键）唯一理解源**。
-> 前置：方案一已收敛「程序拼键」为单一适配层 `utils/TextLibrary.ets`（见 `REFACTOR_TEXT_ADAPTER.md`）。
+> 前置：方案一已收敛「程序拼键」为单一适配层 `utils/TextLibrary.ets`（见 `REFACTOR_TEXT_ADAPTER.md`），其公开 string-key API 成为方案二调用方替换的稳定入口。
 > 关联：指令空间硬约束 / 文本组合规划见 `TEXT_SYSTEM.md`；数值系统见 `NUMERIC_SYSTEM.md`。
 
 ---
@@ -173,7 +173,12 @@
 | `getStart(key)` → 查任意串键 | 按维度精确索引 three 段 |
 | `has(key)` | 三段联合存在性检测 |
 
-> 迁移后 `TextLibrary` 内部把「字符串键规约」替换为「三段维度索引」，**调用方（`CommandSystem`）零改动**——这正是方案一留唯一替换入口的价值（见 `REFACTOR_TEXT_ADAPTER.md` §4.3）。
+> ✅ **调用方替换已落地（本次）**：`TextLibrary` 内部已把「字符串键规约」替换为「三段维度索引」——
+> 构造时读 `TextSchema` 建立 `sustainStart/Holding/End`（sustains）、`convertStart`（converts）、`actionStart`（action_texts 维度 `(posture,action,from,to)`）；
+> 公开 string-key API（`getStart`/`getHoldingRandom`/`getEndRaw`/`actionCandidates`/`segmentKey`/`has`/…）与方案一完全一致，内部把字符串键解析回维度后精确寻址。
+> **调用方（`CommandSystem`）逻辑零改动**——这正是方案一留唯一替换入口的价值（见 `REFACTOR_TEXT_ADAPTER.md` §4.3）；
+> 仅数据接线类型由 `Record<string, ScenarioMap>` 更新为 `TextSchema`（`CommandSystemContext`/`CommandSystem` 字段/`GameDataLoader`/`TameDataManager`）。
+> 引用核验 `tools/verify_text_library.py` **PASS**（10+90+674 全部精确命中、文案一致，双段并串/噪声键正确返回 null）。
 
 ---
 
@@ -183,7 +188,7 @@
 - **覆盖率基线（当前适配规则，`tools/analyze_text_coverage.py`）**：合法指令 **9857**（生成器修正后归正；早期基线 9867 系旧生成器多计 10 条非法同位转换）→ 库覆盖（非通用降级句）**8256（83.7%）**，未覆盖 1611（单段 71 · 双段 1528 · 体位转换 10）。报告见 `tools/text_coverage_report.json`。双段组合器是覆盖率主力（83.7% 中 7300 来自双段组合）。
 - **体位转换计数（纠偏 + 已修正生成器，`2026-08` 会话）**：`操干-体位转换` 的真实合法数量 = **90**（跨体位，option_parts 第 2 层授权子集；库 `converts`=90、同位 `from==to` 为 0，正确）。旧生成器枚举 100（L126 按全集 `A到B` 10×10）属枚举缺陷——含 **10 条非法同位自我转换**（如`传教士位（主动）到传教士位（主动）`），引擎 `derivePostureState`（`CommandSystem.ets` L470-482）在 `from===newPosture` 时直接返单体位、从不产生 `A到A`。**已修正**：新增 `Vocabulary.posture_transitions()`（第 2 层授权 ∪主动/被动 + 标记 + 同位去重），生成 90 与库零差异。**不是约束漂移**；早期文档把 100 vs 90 记为「指令空间与第 2 层约束漂移」是误记，现纠正。
 - **`option_parts` 有 `后穴 / 臀部`，旧文本库无对应键**：不作为诊断问题，新 schema 以 option_parts 为真源，部位维度已含；后续补文本可选。
-- **下一步（调用方替换）**：把 `utils/TextLibrary.ets` 由「字符串键规约查表」改为「三段维度索引寻址」（`index(action_texts, posture, action, from, to)` + 查 `sustains`/`converts`），`CommandSystem` 零改动；完成后跑覆盖率脚本确认行为不变。配套：`gen_legal_commands.py` 体位转换已修正归正 90（总计数 9857，与提交快照一致）。
+- ✅ **调用方替换已完成（本次）**：`utils/TextLibrary.ets` 已改「三段维度索引寻址」（`index(action_texts, posture, action, from, to)` + sustains/converts），`CommandSystem` 文本逻辑零改动。覆盖率基线在本方案下仍为 **8256/9857（83.7%）**（`tools/analyze_text_coverage.py`，与适配规则一致）；新增 `tools/verify_text_library.py` 可复现引用核验（PASS）。**待办**：DevEco/hvigor 编译验证 + 运行期抽查（本环境无 hvigor 构建）。
 
 ---
 

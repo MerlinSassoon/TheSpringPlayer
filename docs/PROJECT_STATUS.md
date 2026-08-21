@@ -37,7 +37,7 @@
   - 从「字符串键 `Record<string, ScenarioMap>`」重排为**维度寻址三段式**：`sustains`（10 体位持续）· `converts`（90 体位转换，`from→to`）· `action_texts`（674 动作，按 `(posture, action, from, to)` 维度）。
   - **D1** 废弃部位 `发丝/大腿根` 彻底删除（110 键），以 `option_parts` 20 部位为准；**D2** 转换键一并迁移；**D3** 以 option_parts/reachability 约束为准剔除**运行时不可触发死键 121 条**（复刻 `CommandSystem` 派生/校验规则；reachability 为引擎单表 `actions['亲吻']`，亲吻/爱抚共用）。
   - 迁移脚本 `tools/migrate_text_scenario.py`（`--dry-run` / `--write` 可复现，审计报告 `tools/migrate_text_report.json`，原文案逐字段比对零丢失）；原扁平库备份在 `.bak`。
-  - 设计见 [`docs/REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。**未做**：`TextLibrary` 由字符串键查表改维度索引（即方案二调用方替换，见 §4 路线）。
+  - 设计见 [`docs/REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。**调用方替换已完成（本次）**：`TextLibrary` 已改三段维度索引寻址（`TextSchema` + `index(action_texts, posture, action, from, to)` + sustains/converts），`CommandSystem` 文本逻辑零改动；`tools/verify_text_library.py` 引用核验 PASS。
 - **文本库覆盖率基线（当前适配规则）** **✅ 已量化（`tools/analyze_text_coverage.py`，报告 `tools/text_coverage_report.json`）**：
   - 合法指令 **9857**（旧基线 9867 系旧生成器多计 10 条非法同位转换，本次已修正生成器归正，与提交快照一致）→ **库覆盖（非通用降级句）8256（83.7%）**，未覆盖 1611（落通用降级句，永不空屏）。
   - 按形态：单段 856/71 · 双段复合 7300/1528 · 体位确立 10/0 · 体位转换 90/10。
@@ -132,9 +132,11 @@ resources/        资源与配置数据（rawfile JSON、media 立绘、element�
 2. ✅ ~~**指令系统结构化真源**~~ —— 已完成（`20260821.1.029`）：`CommandState` 为唯一真源，派生/校验/数值/文本统一消费结构化状态。理解见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)。
 3. ◐ **文本系统 B 阶段** —— **已编码完成并提交（`20260821.1.031`），待编译验证**（[`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §B：B5-1~B5-7 已实现）。目标：让复合段（~7750 条合法指令，现 92% 无文本）产出组合文本 + 永不空屏；结构化定位器 + 单/双段组合（口/手双轨连接模板池）+ 纯体位/转换整串直取档 + 通用降级句。**待 DevEco/hvigor 编译验证 + 运行期抽查**。
 4. ✅ ~~**文本库适配层（方案一）**~~ —— **已完成并验证成功（`20260821.1.033`）**：新增 `utils/TextLibrary.ets`（唯一键规约 + 纯字符串键级查表），收敛 `CommandSystem` 散落的 `scenarioInteraction[key]` 拼键；**文本库暂不改、精写优先**，行为零变化。完整设计见 [`docs/REFACTOR_TEXT_ADAPTER.md`](REFACTOR_TEXT_ADAPTER.md)。
-5. ✅ ~~**文本库结构化迁移（方案二·数据层）**~~ —— **已完成**：`scenarios_interaction.json` 重排为 `sustains/converts/action_texts` 三段维度寻址（774 载荷，D1 废弃部位删 110、D2 转换键入 converts、D3 死键按运行时规则剔 121）。设计见 [`docs/REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。**尚未做调用方替换**：
-   - **下一步（核心）**：把 `utils/TextLibrary.ets` 由「字符串键规约查表」改为「三段维度索引寻址」——`index(action_texts, posture, action, from, to)` + 查 `sustains`/`converts`。**调用方 `CommandSystem` 零改动**（这是方案一预留唯一替换入口的目的所在）。完成后需重新跑覆盖率脚本（`analyze_text_coverage.py`）确认行为不变。
-   - **配套（已全部完成，本次会话）**：① 重跑 `tools/gen_legal_commands.py` 修正后 `legal_commands.txt` 归正到 **9857**（与提交快照一致，漂移消除）；② **修正生成器体位转换**（新增 `Vocabulary.posture_transitions()`：按 option_parts 第 2 层授权 ∪主动/被动 + 标记 + 同位去重），`操干-体位转换` 由误计 100 归正为 **90**，与库 `converts` 零差异——「100 vs 90」是旧生成器把 10 条**非法同位自我转换** `A到A` 计入指令空间所致，非数据漂移（见 §1.1 覆盖率纠偏说明）。
+5. ✅ ~~**文本库结构化迁移（方案二）**~~ —— **已完成（数据层 + 调用方替换）**：
+   - **数据层**（先前）：`scenarios_interaction.json` 重排为 `sustains/converts/action_texts` 三段维度寻址（774 载荷，D1 废弃部位删 110、D2 转换键入 converts、D3 死键按运行时规则剔 121）。
+   - **调用方替换（本次，核心）**：`utils/TextLibrary.ets` 由「字符串键规约查表」改为 **`TextSchema` + 三段维度索引寻址**——构造时对 `action_texts` 建 `index(posture, action, from, to)` + 索引 `sustains`/`converts`，运行时把「唯一键规约」解析回维度精确取数（`getStart`: 纯体位→体位转换→动作段；`getHoldingRandom`/`getEndRaw`: sustains；`has`: 三段联合）。**公开 string-key API 与方案一完全一致，`CommandSystem` 文本生成逻辑零改动**（仅数据接线类型 `scenarioInteraction` 由 `Record<string, ScenarioMap>` 更新为 `TextSchema`：`CommandSystemContext`/`CommandSystem` 字段/`GameDataLoader` 装载/`TameDataManager` 门面）。新增 `tools/verify_text_library.py` 引用核验 **PASS**（10 sustain + 90 convert + 674 action 全部精确命中、文案一致；双段并串/废弃部位/噪声键正确返回 null）。
+   - **配套（先前完成）**：① 重跑 `tools/gen_legal_commands.py` 修正后 `legal_commands.txt` 归正到 **9857**（与提交快照一致，漂移消除）；② **修正生成器体位转换**（新增 `Vocabulary.posture_transitions()`：按 option_parts 第 2 层授权 ∪主动/被动 + 标记 + 同位去重），`操干-体位转换` 由误计 100 归正为 **90**，与库 `converts` 零差异——「100 vs 90」是旧生成器把 10 条**非法同位自我转换** `A到A` 计入指令空间所致，非数据漂移（见 §1.1 覆盖率纠偏说明）。
+   - **待办**：DevEco/hvigor 编译验证 + 运行期抽查（本环境无 hvigor 构建，与 B 阶段一致）。
 6. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
 7. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
 8. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。

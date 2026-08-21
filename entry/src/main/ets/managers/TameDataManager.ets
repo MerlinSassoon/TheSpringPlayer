@@ -5,10 +5,11 @@
 // 对上层保持既有接口不变。
 import {
   CommandSystem, CommandSystemContext, CommandParseResult, CommandState, CalcTarget,
-  ScenarioMap, StringListDict, PersonaProvider, LustProfileProvider
+  StringListDict, PersonaProvider, LustProfileProvider
 } from './CommandSystem';
 import { loadCommandSystemContext } from './GameDataLoader'
 import { LustProfile } from '../models/Character'
+import { TextSchema } from '../utils/TextLibrary'
 
 let instance: TameDataManager | null = null;
 let initPromise: Promise<TameDataManager> | null = null;
@@ -58,7 +59,7 @@ export class TameDataManager {
   getOptionPartsData(): Record<string, StringListDict[]> {
     return this.cs.getOptionPartsData();
   }
-  getScenarioInteraction(): Record<string, ScenarioMap> {
+  getScenarioInteraction(): TextSchema {
     return this.cs.getScenarioInteraction();
   }
 

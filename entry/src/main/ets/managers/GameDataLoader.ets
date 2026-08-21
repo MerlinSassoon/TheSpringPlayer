@@ -4,14 +4,15 @@
 // TameDataManager 只负责「持有 CommandSystem 并提供上层门面 API」。
 import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
-import { CommandSystemContext, ScenarioMap, ReachabilityTable, StringListDict, LustRates } from './CommandSystem'
+import { CommandSystemContext, ReachabilityTable, StringListDict, LustRates } from './CommandSystem'
+import { TextSchema } from '../utils/TextLibrary'
 
 // 加载后的数据载荷（显式声明，供对象字面量匹配）
 export interface LoadedGameData {
   optionPartsData: Record<string, StringListDict[]>;
   categoryList: string[];
   categoryParts: string[][];
-  scenarioInteraction: Record<string, ScenarioMap>;
+  scenarioInteraction: TextSchema;
   reachability: ReachabilityTable;
   lustRates: LustRates;
 }
@@ -46,7 +47,12 @@ async function loadData(context: Context): Promise<LoadedGameData> {
 
     const scenarioInteractionRaw: Uint8Array = await resMgr.getRawFileContent('scenarios_interaction.json');
     const scenarioInteractionJson: string = util.TextDecoder.create('utf-8').decodeToString(scenarioInteractionRaw);
-    const scenarioInteraction = JSON.parse(scenarioInteractionJson) as Record<string, ScenarioMap>;
+    const scenarioInteraction = JSON.parse(scenarioInteractionJson) as TextSchema;
+    // 校验结构化 schema 2.0.0 三段式已就位（sustains / converts / action_texts）
+    if (!(scenarioInteraction.sustains instanceof Object) || !Array.isArray(scenarioInteraction.converts) ||
+        !Array.isArray(scenarioInteraction.action_texts)) {
+      throw new Error('[GameDataLoader] scenarios_interaction.json 不是结构化 schema 2.0.0（缺 sustains/converts/action_texts 段）');
+    }
 
     const reachabilityRaw: Uint8Array = await resMgr.getRawFileContent('reachability.json');
     const reachabilityJson: string = util.TextDecoder.create('utf-8').decodeToString(reachabilityRaw);
@@ -58,7 +64,7 @@ async function loadData(context: Context): Promise<LoadedGameData> {
     const lustRatesJson: string = util.TextDecoder.create('utf-8').decodeToString(lustRatesRaw);
     const lustRates = JSON.parse(lustRatesJson) as LustRates;
 
-    console.info('[GameDataLoader] Data loaded successfully');
+    console.info('[GameDataLoader] Data loaded successfully (structured schema 2.0.0)');
     return {
       optionPartsData, categoryList, categoryParts, scenarioInteraction,
       reachability: reachTable, lustRates

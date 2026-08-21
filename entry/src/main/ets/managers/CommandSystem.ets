@@ -11,7 +11,7 @@ import resourceManager from '@ohos.resourceManager';
 import { LustProfile, BodySensitivity, TraitGains, TraitSource } from '../models/Character'
 import { EJAC_COOL_DURATION, DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP } from '../configs/GameConfig'
 import { DUAL_TRACK_TEMPLATES, DUAL_TRACK_POSTURE_PREFIX } from '../configs/TextTemplates'
-import { TextLibrary, MARK } from '../utils/TextLibrary'
+import { TextLibrary, MARK, TextSchema } from '../utils/TextLibrary'
 import { sumTraits } from './TraitResolver'
 
 export type StringListDict = Record<string, string[]>;
@@ -29,22 +29,11 @@ export interface CommandParseResult {
   targetB?: string;
 }
 
-export interface ScenarioSustain {
-  type: 'sustain'
-  start: ScenarioPart
-  holding: ScenarioPart[]
-  end: ScenarioPart
-}
-export interface ScenarioInstant {
-  type: 'instant'
-  start: ScenarioPart
-}
 export interface ScenarioPart {
   action: string
   body: string
   result: string
 }
-export type ScenarioMap = ScenarioSustain | ScenarioInstant
 
 // 文本定位器结果：按结构化 CommandState 分段取语素，供组合器 consume。
 // precise: 整串精写命中（文学优先）；posturePart: 体位持续句；segParts: 各段动作语素（未命中为 null）。
@@ -214,7 +203,7 @@ export interface CommandSystemContext {
   optionPartsData: Record<string, StringListDict[]>;
   categoryList: string[];
   categoryParts: string[][];
-  scenarioInteraction: Record<string, ScenarioMap>;
+  scenarioInteraction: TextSchema;
   reachability: ReachabilityTable;
   lustRates: LustRates;
 }
@@ -226,10 +215,10 @@ export class CommandSystem {
   readonly optionPartsData: Record<string, StringListDict[]> = {}
   readonly categoryList: string[] = []
   readonly categoryParts: string[][] = []
-  readonly scenarioInteraction: Record<string, ScenarioMap> = {}
+  readonly scenarioInteraction: TextSchema = { body_parts: [], postures: [], sustains: {}, converts: [], action_texts: [] }
   readonly lustRates: LustRates = { categories: {}, postures: {}, stop: {} }
 
-  // 文本库适配层（方案一）：唯一键规约 + 纯字符串键级查表，替代散落 scenarioInteraction[key] 拼接。
+  // 文本库适配层（方案二）：结构化 schema 维度索引寻址（sustains/converts/action_texts），替代散落 scenarioInteraction[key] 拼接。
   private readonly textLibrary: TextLibrary
 
   private readonly validPostures: string[] = []
@@ -315,7 +304,7 @@ export class CommandSystem {
   getOptionPartsData(): Record<string, StringListDict[]> {
     return this.optionPartsData;
   }
-  getScenarioInteraction(): Record<string, ScenarioMap> {
+  getScenarioInteraction(): TextSchema {
     return this.scenarioInteraction;
   }
 

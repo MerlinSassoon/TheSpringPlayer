@@ -1,8 +1,8 @@
 {
-  "totalCommands": 9867,
+  "totalCommands": 9857,
   "covered": 8256,
-  "coveredPct": 83.67,
-  "uncovered": 1611,
+  "coveredPct": 83.76,
+  "uncovered": 1601,
   "coveredByKind": {
     "single-seg": 856,
     "dual-seg": 7300,
@@ -11,8 +11,7 @@
   },
   "uncoveredByKind": {
     "single-seg": 71,
-    "dual-seg": 1528,
-    "posture-convert": 10
+    "dual-seg": 1528
   },
   "perGroup": {
     "传教士位（主动）-1段::corr": 112,
@@ -28,7 +27,6 @@
     "侧躺插入（被动）-1段::corr": 5,
     "侧躺插入（被动）-2段复合::corr": 2,
     "操干-体位确立::corr": 10,
-    "操干-体位转换::miss": 10,
     "操干-体位转换::corr": 90,
     "无体位-1段::corr": 184,
     "无体位-1段::miss": 48,
