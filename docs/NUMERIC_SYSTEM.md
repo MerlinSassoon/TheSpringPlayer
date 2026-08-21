@@ -75,6 +75,22 @@
 
 > 可达表（`reachability.json`）为亲吻/爱抚**共用**、与体位解耦的单套表；词集随体位与动作层变化（见 `TEXT_SYSTEM.md` §2 的静态约束与指令空间统计）。
 
+### 2.4.1 体位转换态（A到B）+ 动作段：体位落定规则（⚠️ 纠偏记录，避免重复理解）
+
+> **背景**：曾出现 `instant: 传教士位（主动）到背后抱操（主动）你爱抚脖颈`、`sustain: 传教士位（主动）到背后抱操（主动）` 的错误——转换态串被当成当前体位/持续体位，导致：
+> 1. 识别亲吻/爱抚目标时用转换态串作 `optionPartsData` 键 → 词集为空 → 所有部位被判「不在指令集」；
+> 2. `renderState` 输出转换态串 + 动作段；
+> 3. `sustainPosture` 误设为转换态串（而 sustain 应恒为 10 个单体位之一）。
+>
+> **已确立规则**（`CommandSystem.ets`）：
+> - **`postureStay(posture)`**：取体位串的「停留体位」= 最后一个「到」之后的落点；非转换态返回自身。
+> - **目标词集以落点（末段体位 B）为准**：`isTargetIn` 内部先 `postureStay` 再查 `optionPartsData` 词集。故「转换态 A到B 下亲吻/爱抚某部位」用 **B 的词集**识别。
+> - **带动作的指令仅允许一段体位**：`deriveActionState` 追加动作段时，`next.posture = postureStay(state.posture)`（落定为单体位 B）。一旦动作段存在，当前指令体位即落定为 B，不再是转换态串。
+> - **sustain 恒为单体位**：`syncSustainCommand` 的 `sustainPosture = postureStay(currentState.posture)`，恒为 10 个单体位之一（落点 B），绝不出现转换态串。
+> - **纯体位 / 体位转换**（`segments.length === 0`）仍以整串（`renderState`）作为转换事件文本 `A（标记）到B（标记）`；追加动作段后才落定为 B。
+>
+> **附带影响**：`parseLustInfo` 对「转换态+动作」指令会命中 `lustRates.postures[B]` → 用**体位倍率**结算（此前误用动作倍率，属隐性数值偏差，已修正）。
+
 ### 2.5 UI 预判
 `canDerive(...)` 供 UI 置灰不可派生选项（选中部位可否长出合法指令），内部复用同一 `deriveCandidate` 判断，与真正派生**同源、无双逻辑**。
 

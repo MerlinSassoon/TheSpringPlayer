@@ -124,19 +124,34 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ---
 
-## 6. 当前组合逻辑（`CommandSystem.organizeLanguage`）
+## 6. 当前组合逻辑（`CommandSystem.organizeLanguage` + 文本定位器）
 
-- **`currentState`**（结构化真源 `CommandState`）→ `renderState` 瞬时生成完整串 → `getStartParagraph` 取整串查键 → `.start`
-- **`sustainPosture`**（前一个体位，normal 状态体位本体）→ `getHoldingParagraph` 取该体位 `holding[]` 随机一条
-- **`end`**：`kind='withdraw'` 时取 sustain 体位键的 `.end`
-- 拼接：`[holding.action?] + start.action + start.body + start.result`
+> ✅ **B 阶段已完成（B5-1~B5-7）** 的核心：从「整串打表」改为「结构化定位 + 级联组合」，解决复合段缺文本与静默空屏。
+
+**定位器 `lookupScenario(state)` → `ScenarioLookup { precise?, posturePart, segParts[] }`**
+- `precise`：整串精写命中（文学优先）
+- `posturePart`：体位持续句（`holding[]` 随机或 `start`）
+- `segParts`：各段动作语素（按段序；未命中为 `null`），单段定位「体位+段」→「无体位段」降级
+
+**`organizeLanguage` normal 分支（级联四档，逐级降级、绝不空屏）：**
+1. **整串精写命中** → `[体位持续句前言?] + precise`（保留原行为）
+2. **单段组合**（1 段）→ `[体位持续句前言?] + seg.action/body/result`
+3. **双段组合**（2 段，口/手双轨）→ `composeDualTrack`：
+   - 亲吻段=口系整句行动语素；爱抚段=手系（`stripYou` 去句首"你"）
+   - 连接模板来自常量池 `configs/TextTemplates.ets`（B5-6）：`你一边{kiss}，一边{stroke}` / `你{kiss}的同时，手上{stroke}` / `你身前{kiss}，身后手上{stroke}`（随机）
+   - 体位下复合段由定位器无体位降级天然覆盖（B5-5）
+   - 收束 = 后段（末段/最新动作）`result`
+4. **降级通用句** `fallbackParagraph()`（B5-2）：`你继续对{target}的{亲吻|爱抚}。`——绝不为空
+
+**`afterCommit` 告警（B5-7）**：仅当「定位后仍无任何语素」（precise/s 各段/体位句均无）才告警，避免可组合覆盖场景误报。
+
 - `{target}` 占位符全局替换为约会对象名
-- `kind='none'` → 开场句；`kind='ejaculate'` → 射精句；`kind='withdraw'` → end 句
+- `kind='none'` → 开场句；`kind='ejaculate'` → 射精句；`kind='withdraw'` → 取 sustain 体位键 `.end`
 
 > ✅ **A 阶段已完成**：内容接「结构化真源」——`currentState.kind` 判别 + 接口改 `CommandState`，
 > 见 `NUMERIC_SYSTEM.md` §2 的 A 阶段说明。
 
-**当下痛点**：纯逗号拼接、焦点混排；`start` 未命中时 `paragraph` 为空 → **静默无文本**。
+**当下痛点（已解决）**：旧版纯逗号拼接、焦点混排、`start` 未命中静默空屏——B 阶段已改为结构化定位 + 级联降级 + 永不空屏。
 
 ---
 
@@ -222,26 +237,27 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ## B-3 分步实现清单（每步可构建、可按层次验证）
 
-- [ ] **B5-1 定位器骨架**：`lookupScenario(commandState): { precise?: ScenarioPart, postureText?, segParts?: ScenarioPart[] }`
-  - 整体键命中；体位文本抽取；单段定位（体位内 → 无体位降级）。
-- [ ] **B5-2 降级句（永不空）**：`organizeLanguage` 末尾兜底——无任何语素时输出通用可读句（如"你继续对{target}的爱抚。\n"），移除静默空串。
-- [ ] **B5-3 单段组合**：体位前缀句 + 该段动作语素（复用现有单段命中或降级）。
-- [ ] **B5-4 双段组合（口/手双轨）**：`亲吻X并爱抚Y`/`爱抚Y并亲吻X` → 口系整句 + 手系连接 + 后段 result 收束。
-  - 核心：**零动词提炼**，复用整句 action 语素 + `body` 工具语素作工具主语。
-- [ ] **B5-5 体位下复合段降级**：无「体位你亲吻X并爱抚Y」键时 → 体位前缀 + 无体位双段组合（复用 B5-4），保证体位复合段非空。
-- [ ] **B5-6 连接模板常量池**（新增于 `configs/` 或 `managers/`，纯静态表）：
-  - 口手双轨连接词：如「你一边{亲吻句}，一边{手句}」「你{亲吻句}的同时，手上{手句}」
-  - 2–3 个变奏 + 随机，降低重复感。
-- [ ] **B5-7 清理**：移除/收敛 `organizeLanguage` 旧拼接逻辑；`afterCommit` 告警改为「定位后仍无」才告警（避免误报）。
+- [x] **B5-1 定位器骨架**：`lookupScenario(commandState): ScenarioLookup { precise?, posturePart, segParts[] }`
+  - 整体键命中 `precise`；体位文本抽取 `posturePart`；单段定位 `segParts`（体位内 → 无体位降级）。
+- [x] **B5-2 降级句（永不空）**：`fallbackParagraph` 末尾兜底，绝不为空，移除静默空串。
+- [x] **B5-3 单段组合**：体位前缀句 + 该段动作语素（复用现有单段命中或降级）。
+- [x] **B5-4 双段组合（口/手双轨）**：`亲吻X并爱抚Y`/`爱抚Y并亲吻X` → 口系整句 + 手系连接 + 后段 result 收束。
+  - 核心：**零动词提炼**，复用整句 action 语素 + `stripYou` 窄幅去"你"。
+- [x] **B5-5 体位下复合段降级**：由定位器「体位+段→无体位段」降级天然覆盖（B5-4 双轨已拼体位前缀）。
+- [x] **B5-6 连接模板常量池**（新增 `configs/TextTemplates.ets`，纯静态零 import）：
+  - 口手双轨连接词 `DUAL_TRACK_TEMPLATES`：`你一边{kiss}，一边{stroke}` / `你{kiss}的同时，手上{stroke}` / `你身前{kiss}，身后手上{stroke}`（随机）。
+- [x] **B5-7 清理**：`organizeLanguage` 旧拼接已整体重写；`afterCommit` 告警改为「定位后仍无任何语素」才告警（避免误报）。
 
 ## B-4 验收标准
 
-1. 复合段（2 段）任意合法指令**文本非空**（不再静默）。
-2. 体位+复合段（`体位你亲吻X并爱抚Y`）文本非空。
-3. 无病句：连接不出现"一手...另一手"式的工具错位；尊重亲吻=口 / 爱抚=手。
-4. 精写文本（整体键命中）优先于组合文本，未被覆盖时行为不变。
-5. 每次改动词改 `organizeLanguage` + 定位器 + 模板常量，不影响数值/状态。
-6. 文档同步：勾除本清单对应项，更新 §6。
+> **实现已完成（B5-1~B5-7）**。以下为验收项，待 DevEco 编译验证后逐项确认（本环境无 hvigor 构建）。
+
+1. 复合段（2 段）任意合法指令**文本非空**（不再静默）——由 B5-2 兜底兜住「绝不为空」。
+2. 体位+复合段（`体位你亲吻X并爱抚Y`）文本非空——由 B5-5 无体位降级实现。
+3. 无病句：连接不出现"一手...另一手"式的工具错位；尊重亲吻=口 / 爱抚=手——由口/手双轨 + `stripYou` 实现。
+4. 精写文本（整体键命中）优先于组合文本，未被覆盖时行为不变——保留 `precise` 首档。
+5. 每次改动词改 `organizeLanguage` + 定位器 + 模板常量，不影响数值/状态——确认仅文本层改动。
+6. 文档同步：勾除本清单对应项，更新 §6。 ✅
 
 ## B-5 风险与缓解
 
@@ -272,7 +288,7 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 **已改文件**：`CommandSystem.ets`、`TameDataManager.ets`、`DateSessionManager.ets`、`GameMain.ets`。
 > ⚠️ 本环境无法跑 hvigor 构建，A 阶段改动仅静态核对，**需在 DevEco 编译验证**。
 
-### B 阶段（规划已写入 §，未编码）
+### B 阶段（已完成编码 ✅，待编译验证）
 核心：结构化文本定位器 + 复合段组合 + 永不空屏。
 **关键修正**：原定「一手/另一手 双手宾语化」在真实语素池有缺陷（亲吻=口系动词、爱抚=手系动词），
 改为**「口/手身体工具」双轨**连接，且**放弃动词提炼**。进度见 §「B 阶段任务」B5-1~B5-7。
@@ -283,20 +299,32 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 - 无体位-2段复合 **4216** 为首要缺口；体位复合段次之。
 - 三语素主语规律：`action`=玩家「你」、`body`=身体媒介(口/手/舌尖)、`result`=对象「{target}」。
 
+### B 阶段决策快照（本会话已确认）
+- **双轨道已确认**：亲吻=口系、爱抚=手系（用户确认）。
+- **组合形态**：两条连接模板（`DUAL_TRACK_TEMPLATES` 常量池随机）+ 后段 result 收尾 + `stripYou` 去句首"你"。
+- **组合流程**：整串精写(precise) → 单段 → 双段(口/手) → 通用降级句（绝不空屏）。
+
 ### 待决策/待办（下个会话从这续）
-1. **B 阶段实现**：按 B5-1~B5-7 分步编码（定位器→降级句→单/双段→模板池→清理）。
-2. **①-A 修正确认**：口/手双轨是否是既定方向（尚未获你最终确认）。
-3. **构建验证**：A 阶段需 DevEco 编译确认；后续每步保持可构建。
+1. **B 阶段构建验证**：B5-1~B5-7 需 DevEco/hvigor 编译确认；运行期抽查复合段文本非空、无病句（§B-4）。
+2. （后续）数值联动反应句；重跑 `gen_legal_commands.py` 同步快照；层级②/①。
 
 ---
 
 ## 8. 待办清单
 
 - [x] **A 阶段：结构化真源** —— `CommandState.kind` + 接口改 `CommandState` + `lastState`（已完成）
-- [ ] **B 阶段**：见 §「B 阶段任务」分步清单（B5-1 ~ B5-7）
+- [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码，**待 DevEco 编译验证**
 - [ ] （后续）数值系统联动：反应句按欢愉/精力选 + 先押后写机制
 - [ ] （后续）重跑 `gen_legal_commands.py` 同步 txt 快照（消除漂移）
 - [ ] （后续）层级② 双轨兜底；层级① 原子化暂缓
+
+---
+
+## 8.1 B 阶段实现快照（已编码，待编译验证）
+
+- **改动文件**：`managers/CommandSystem.ets`（新增 `lookupScenario` / `posturePartOf` / `lookupSegment` / `composeDualTrack` / `stripYou` / `fallbackParagraph` / `hasAnyLocatedText`；重写 `organizeLanguage` normal 分支；`afterCommit` 告警改定位后仍无才报）；新增 `configs/TextTemplates.ets`（模板常量池）。
+- **组合流程**：整串精写(precise) → 单段组合 → 双段组合(口/手双轨) → 通用降级句（绝不空屏）。
+- **待办**：DevEco/hvigor 编译验证；运行期抽查复合段文本非空、无病句。
 
 ---
 

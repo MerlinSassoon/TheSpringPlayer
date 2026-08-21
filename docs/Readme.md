@@ -28,7 +28,7 @@
   - **结构化 `CommandState` 为唯一真源**：`currentState`（`kind: none | normal | withdraw | ejaculate` + 体位 + 动作段）承载派生 / 校验 / 数值状态，替代原字符串 `instantCommand`；`sustainPosture` 替代 `sustainCommand`。字符串仅在文本查键 / 日志时经 `renderState()` 瞬时生成，无「序列化 ↔ 反序列化」往返。
   - **接口一步到位改 `CommandState`**：`executeCommand` / `parseLustInfo` / `calculateLustValueFor` / `calculateEnergyValueFor` / `staminaCostByPosture` / `ejacStaminaCostFor` / `isPostureCommand` 等均直接消费结构化状态。
   - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性（`deriveActionState` / `derivePostureState` / `candidateLegal` / `canDerive`）。
-  - 文本生成（`organizeLanguage`：normal 取 start/holding，withdraw 取 end，ejaculate 射精句，none 开场句 + `{target}` 占位替换）。
+  - 文本生成（`organizeLanguage`：**B 阶段**改结构化定位器 `lookupScenario` + 级联组合——整串精写→单段→双段(口/手双轨连接模板池 `configs/TextTemplates`)→通用降级句，**永不空屏**；withdraw 取 end，ejaculate 射精句，none 开场句 + `{target}` 占位替换）。
   - **专项理解文档**：指令数值（乘区公式 / 双主体 / 词条注入 / 占位辨析）→ [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；指令空间硬约束 / 文本库 / 组合规划 → [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)。
 - **双主体数值结算**（`CommandSystem`）
   - 约会对象（partner）与玩家（player）各有独立的 `LustProfile`，各自解析性器官敏感度。
@@ -177,7 +177,7 @@ tools/          指令合法性校验脚本（Python）
 
 1. ✅ ~~**词条系统落地**~~ —— **已完成**：`traits` 经 `TraitConfig` 即时聚合（不固化），覆盖指令（亲吻/爱抚/体位）、身体（20 部位）、精力（独立乘区）、体位扣体、射精扣体；词条定义可运行时编辑/新建并持久。后续可扩充定义表词条、接入部位敏感度定制。
 2. ✅ ~~**指令系统结构化真源**~~ —— **已完成（`20260821.1.029`）**：`CommandState` 作为唯一真源，派生 / 校验 / 数值 / 文本统一消费结构化状态；字符串仅 `renderState` 瞬时生成。理解见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)。
-3. ◐ **文本系统 B 阶段** —— **进行中（规划已归档 `docs/TEXT_SYSTEM.md` §B）**：填补复合段（~7750 条）文本空白 + 永不空屏。分步 B5-1~B5-7：定位器 → 降级句 → 单段/双段组合 → 连接模板池 → 清理。核心决策：按「口 / 手身体工具」双轨连接（**放弃动词提炼**）。
+3. ◐ **文本系统 B 阶段** —— **已编码完成，待编译验证**（`docs/TEXT_SYSTEM.md` §B）：结构化定位器 + 复合段组合 + 永不空屏。B5-1~B5-7 均已实现：定位器(`lookupScenario`) → 降级句 → 单段/双段组合 → 连接模板池(`configs/TextTemplates`) → 清理。核心决策：按「口 / 手身体工具」双轨连接（**放弃动词提炼**）。**待 DevEco/hvigor 编译验证 + 运行期抽查**。
 4. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，使「专精升级」成为可玩机制。
 5. **精力 / 体力规则完善** —— 目前仅上限与扣减，需补回复、消耗与体力作为资源约束的闭环。
 6. **设置系统生效** —— 把 `Index` / `GameState` 中的难度、文本速度、音效、音乐等从枚举 / UI 占位变为可用逻辑（含偏好持久化）。

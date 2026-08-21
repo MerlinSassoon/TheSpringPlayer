@@ -10,6 +10,7 @@ import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
 import { LustProfile, BodySensitivity, TraitGains, TraitSource } from '../models/Character'
 import { EJAC_COOL_DURATION, DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP } from '../configs/GameConfig'
+import { DUAL_TRACK_TEMPLATES, DUAL_TRACK_POSTURE_PREFIX } from '../configs/TextTemplates'
 import { sumTraits } from './TraitResolver'
 
 export type StringListDict = Record<string, string[]>;
@@ -43,6 +44,14 @@ export interface ScenarioPart {
   result: string
 }
 export type ScenarioMap = ScenarioSustain | ScenarioInstant
+
+// 文本定位器结果：按结构化 CommandState 分段取语素，供组合器 consume。
+// precise: 整串精写命中（文学优先）；posturePart: 体位持续句；segParts: 各段动作语素（未命中为 null）。
+export interface ScenarioLookup {
+  precise?: ScenarioPart
+  posturePart: ScenarioPart | null
+  segParts: (ScenarioPart | null)[]
+}
 
 // 动作可达规则：键=起点目标词，值=允许延伸到的终点目标词数组
 export type ReachabilityTable = Record<string, string[]>;
@@ -331,7 +340,8 @@ export class CommandSystem {
   }
 
   private isTargetIn(posture: string, action: string, target: string): boolean {
-    return this.postureWords(posture, action).has(target);
+    // 体位转换态（A到B）以「末段体位」为准识别目标词集（B 为落点）
+    return this.postureWords(this.postureStay(posture), action).has(target);
   }
 
   // ===== 复合状态：解析 / 派生 / 渲染 =====
@@ -454,12 +464,33 @@ export class CommandSystem {
 
   private derivePostureState(state: CommandState, optionParts: string, categoryItem: string): CommandState {
     const newPosture = `${optionParts}（${categoryItem}）`;
-    const next: CommandState = { kind: 'normal', posture: newPosture, segments: [] };
-    // 移位：体位变更重置动作段
+    // 体位变更（新体位 ≠ 当前停留体位）：从「当前停留体位」单次转换到新体位。
+    // 若当前已是转换态（含"到"），只取落点作为起点，保证最多一次「A到B」转换（不无限拼接成 A到B到C…）。
     if (state.posture && state.posture !== newPosture) {
-      return { kind: 'normal', posture: `${state.posture}到${newPosture}`, segments: [] };
+      const from = this.postureStay(state.posture);
+      if (from === newPosture) {
+        return { kind: 'normal', posture: newPosture, segments: [] };
+      }
+      return { kind: 'normal', posture: `${from}到${newPosture}`, segments: [] };
     }
-    return next;
+    return { kind: 'normal', posture: newPosture, segments: [] };
+  }
+
+  // 取体位串的「停留体位」：若已是转换态（含"到"），取最后一个"到"之后的落点；否则返回自身。
+  private postureStay(posture: string): string {
+    const idx = posture.lastIndexOf('到');
+    return idx >= 0 ? posture.substring(idx + 1) : posture;
+  }
+
+  // 统计字符串中某子串出现次数
+  private countChar(s: string, sub: string): number {
+    let count = 0
+    let idx = s.indexOf(sub)
+    while (idx >= 0) {
+      count++
+      idx = s.indexOf(sub, idx + sub.length)
+    }
+    return count
   }
 
   /**
@@ -480,7 +511,8 @@ export class CommandSystem {
       return null;
     }
 
-    const next: CommandState = { kind: 'normal', posture: state.posture, segments: [] };
+    // 带动作的指令仅允许一段体位：若当前是转换态（A到B），追加动作段时体位落定为末段停留体位（B）
+    const next: CommandState = { kind: 'normal', posture: this.postureStay(state.posture), segments: [] };
     for (const s of state.segments) {
       next.segments.push({ action: s.action, start: s.start, end: s.end });
     }
@@ -556,8 +588,17 @@ export class CommandSystem {
   // 纯校验：候选指令状态在硬约束下是否合法（体位/词集/延伸/部位唯一）。直接消费结构化 state，纯查询无副作用。
   private candidateLegal(state: CommandState): boolean {
     if (state.kind !== 'normal') return true
-    // 体位合法（转换态直接取B，纯体位需在词表）
+    // 体位转换最多一处「A到B」：含多个"到"的多段体位链非法（防御 derivePostureState 之外的构造）
+    if (this.countChar(state.posture, '到') > 1) {
+      return false;
+    }
+    // 体位合法（转换态直接取B落点，纯体位需在词表）
+    const postureStay = this.postureStay(state.posture);
     if (state.posture.indexOf('到') < 0 && state.posture !== '' && this.validPostures.indexOf(state.posture) < 0) {
+      return false;
+    }
+    // 转换态：落点 B 须为合法体位
+    if (state.posture.indexOf('到') >= 0 && this.validPostures.indexOf(postureStay) < 0) {
       return false;
     }
     // 各段目标合法 + 延伸可达
@@ -585,18 +626,36 @@ export class CommandSystem {
   }
 
   private syncSustainCommand(): void {
-    // 持续体位 = 当前（normal）指令的体位本体；特殊态无体位
-    this.sustainPosture = (this.currentState.kind === 'normal') ? this.currentState.posture : '';
+    // 持续体位 = 当前（normal）指令的「停留体位」（恒为单体位，落点 B，非转换态串）；特殊态无体位
+    this.sustainPosture = (this.currentState.kind === 'normal') ? this.postureStay(this.currentState.posture) : '';
   }
 
   private afterCommit(): void {
     this.syncSustainCommand();
     const cmdStr = this.renderState(this.currentState);
-    // 合法指令但场景文本库暂无对应文本时提示（不否决）
-    if (this.currentState.kind === 'normal' && !this.scenarioInteraction[cmdStr]) {
-      console.warn(`[CommandSystem] 指令合法但文本库未覆盖: ${cmdStr}`);
+    // B5-7：合法指令但「定位后仍无任何文本」才告警（含体位/转换纯体位整串直取路径），
+    // 避免对可被组合覆盖的双段/降级场景误报。
+    if (this.currentState.kind === 'normal') {
+      const lookup = this.lookupScenario(this.currentState)
+      if (!this.hasAnyLocatedText(this.currentState, lookup)) {
+        console.warn(`[CommandSystem] 指令合法但定位后仍无文本: ${cmdStr}`);
+      }
     }
     console.log(`[CommandSystem] 已更新 // instant: ${cmdStr}  sustain: ${this.sustainPosture}`);
+  }
+
+  // B5-7：指令是否可通过任一渲染路径产文本：
+  // 有动作段 → 看 precise / 任一单段语素 / 体位持续句；
+  // 无动作段（纯体位 / 体位转换）→ 看整串（renderState）是否命中文本库。
+  private hasAnyLocatedText(state: CommandState, lookup: ScenarioLookup): boolean {
+    if (state.segments.length === 0) {
+      return this.getStartParagraph(this.renderState(state)) !== null
+    }
+    if (lookup.precise || lookup.posturePart) return true
+    for (const sp of lookup.segParts) {
+      if (sp) return true
+    }
+    return false
   }
 
   parseInstantCommand(instantCommand: string): CommandParseResult | null {
@@ -630,17 +689,70 @@ export class CommandSystem {
     } else if (this.currentState.kind === 'none') {
       paragraph = `准备开始调教{target}...`;
     } else {
-      const start = this.getStartParagraph(this.renderState(this.currentState));
-      const holding = this.getHoldingParagraph(this.sustainPosture);
-      if (start) {
-        if (!holding) {
-          paragraph = `${start.action}，${start.body}，${start.result}。\n`
-        } else {
-          paragraph = `${holding.action}，${start.action}，${start.body}，${start.result}。\n`
-        }
+      const lookup = this.lookupScenario(this.currentState)
+      if (lookup.precise) {
+        // 整串精写命中：文学优先（保留原行为）[体位持续句前言?] + 精写
+        const holding = lookup.posturePart
+        paragraph = holding
+          ? `${holding.action}，${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
+          : `${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
+      } else if (this.currentState.segments.length === 1 && lookup.segParts[0]) {
+        // B5-3 单段组合：整串未命中，单段落到「体位+段 / 无体位段」已有文本
+        const seg = lookup.segParts[0]
+        paragraph = lookup.posturePart
+          ? `${lookup.posturePart.action}，${seg.action}，${seg.body}，${seg.result}。\n`
+          : `${seg.action}，${seg.body}，${seg.result}。\n`
+      } else if (this.currentState.segments.length === 2 && lookup.segParts[0] && lookup.segParts[1]) {
+        // B5-4 双段组合（口/手双轨）：亲吻段=口系整句 + 爱抚段=手系连接 + 后段 result 收束
+        paragraph = this.composeDualTrack(lookup)
+      } else if (this.currentState.segments.length === 0) {
+        // 纯体位 / 体位转换（A到B）：无动作段，直接取整串（renderState）对应文本库文本
+        const sp = this.getStartParagraph(this.renderState(this.currentState))
+        paragraph = sp
+          ? `${sp.action}，${sp.body}，${sp.result}。\n`
+          : this.fallbackParagraph()
+      } else {
+        // B5-2 降级句：仍无任何语素时不再静默空屏，输出通用可读句（绝不为空）
+        paragraph = this.fallbackParagraph();
       }
     }
     return this.replaceTargetPlaceholder(paragraph, replaceText);
+  }
+
+  // B5-4 双段组合：口/手工具双轨，零动词提炼。
+  // 亲吻段=口系（复用整句 action）；爱抚段=手系（去开头"你"，重框架）。
+  // 形态：[体位前缀?] + 双动作并置 + 后段(result)收束。
+  // 连接模板来自常量池 configs/TextTemplates（B5-6），运行时随机取一。
+  private composeDualTrack(lookup: ScenarioLookup): string {
+    const segs = lookup.segParts
+    const a = segs[0] ?? { action: '', body: '', result: '' }
+    const b = segs[1] ?? { action: '', body: '', result: '' }
+    // 段序的 action 类型：亲吻→口系；爱抚→手系
+    const kinds = this.currentState.segments.map((s) => s.action)
+    const kissPart = kinds[0] === '亲吻' ? a : b
+    const strokePart = kinds[0] === '亲吻' ? b : a
+    const kissAct = this.stripYou(kissPart.action)
+    const strokeAct = this.stripYou(strokePart.action)
+    // 从常量池随机取一条连接模板并填占位符（不强拆词）
+    const tpl = DUAL_TRACK_TEMPLATES[Math.floor(Math.random() * DUAL_TRACK_TEMPLATES.length)]
+    const joined = tpl.replace(/{kiss}/g, kissAct).replace(/{stroke}/g, strokeAct)
+    const postureText = lookup.posturePart ? DUAL_TRACK_POSTURE_PREFIX.replace(/{posture}/g, lookup.posturePart.action) : ''
+    // 收束用后段（末段/最新动作）的 result 反应句
+    const closing = b.result
+    return `${postureText}${joined}，${closing}。\n`
+  }
+
+  // 窄幅处理：去句首"你"，避免「你一边你…」式重复主语；不强拆词、不破坏自然度
+  private stripYou(sentence: string): string {
+    if (!sentence) return sentence
+    return sentence.startsWith('你') ? sentence.substring(1) : sentence
+  }
+
+  // B5-2 通用降级句：按当前指令的动作类型生成一句兜底文本，杜绝空串
+  private fallbackParagraph(): string {
+    const seg = this.currentState.segments[this.currentState.segments.length - 1]
+    const verb = seg ? (seg.action === '爱抚' ? '爱抚' : '亲吻') : '爱抚'
+    return `你继续对{target}的${verb}。\n`
   }
 
   // 公开的指令状态重置（供每局开始调用，避免指令状态跨页面残留）
@@ -672,6 +784,48 @@ export class CommandSystem {
     if (!holding || holding.length === 0) return null;
     const r = Math.floor(Math.random() * holding.length);
     return holding[r];
+  }
+
+  // ===== 文本定位器（B5-1：结构化定位骨架）=====
+  // 按结构化 CommandState 分段定位语素，取代「整串打表」。
+  // 查找顺序：整体钥命中的精写 prioritized → 未命中则逐段定位 → 组合器兜底。
+  lookupScenario(state: CommandState): ScenarioLookup {
+    const result: ScenarioLookup = { posturePart: null, segParts: [] }
+    // 整串精写命中（文学优先）：normal 态且有动作段才尝试整串
+    if (state.kind === 'normal' && state.segments.length > 0) {
+      const full = this.renderState(state)
+      const precise = this.getStartParagraph(full)
+      result.precise = precise !== null ? precise : undefined
+    }
+    // 体位持续句：normal 态体位本体（sustainPosture 或当前 posture）
+    result.posturePart = this.posturePartOf(state)
+    // 逐段动作语素（体位内 → 无体位降级）
+    result.segParts = state.segments.map((seg) => this.lookupSegment(state, seg))
+    return result
+  }
+
+  // 体位持续句：取体位键的 holding[]（随机）或 start 作前缀句；无则 null
+  private posturePartOf(state: CommandState): ScenarioPart | null {
+    if (state.kind !== 'normal') return null
+    const posture = state.posture
+    if (!posture || posture.indexOf('到') >= 0) return null
+    return this.getHoldingParagraph(posture) ?? this.getStartParagraph(posture)
+  }
+
+  // 单段动作语素定位：优先「体位+段」精确，否则降级到「无体位段」文本。
+  // 段串形态：亲吻X 到Y → '亲吻X到Y'；单目标 → '亲吻X'
+  private lookupSegment(state: CommandState, seg: LustSegment): ScenarioPart | null {
+    const segStr = seg.end !== '' ? `${seg.action}${seg.start}到${seg.end}` : `${seg.action}${seg.start}`
+    const keys: string[] = []
+    if (state.kind === 'normal' && state.posture && state.posture.indexOf('到') < 0) {
+      keys.push(`${state.posture}你${segStr}`) // 体位+段
+    }
+    keys.push(segStr) // 无体位段
+    for (const k of keys) {
+      const sp = this.getStartParagraph(k)
+      if (sp !== null) return sp
+    }
+    return null
   }
 
   replaceTargetPlaceholder(text: string, replaceText: string): string {
