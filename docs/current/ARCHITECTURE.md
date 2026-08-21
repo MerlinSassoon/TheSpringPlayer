@@ -80,7 +80,7 @@
 - [x] **G1 结构化 `CommandState` 为唯一真源**：`CommandSystem` 以 `currentState`（`kind: none | normal | withdraw | ejaculate` + `posture` + `segments[]`）与 `sustainPosture` 承载派生 / 校验 / 数值状态，替代字符串 `instantCommand` / `sustainCommand`；字符串仅在文本查键 / 日志时经 `renderState()` 瞬时生成，消除「序列化 ↔ 反序列化」往返。
 - [x] **G2 指令/数值接口一步到位改 `CommandState`**：`CommandSystem` / `TameDataManager` / `DateSessionManager` 的指令/数值接口（`executeCommand` / `calculateLustValueFor` / `calculateEnergyValueFor` / `staminaCostByPosture` / `ejacStaminaCostFor` / `isPostureCommand` / `parseLustInfo` 等）统一直接消费结构化状态；`DateSessionManager.lastState` 取代 `lastCommand`。
   - 影响文件：`CommandSystem.ets`、`TameDataManager.ets`、`DateSessionManager.ets`、`GameMain.ets`。
-  - 理解文档：指令数值（乘区公式 / 双主体结算 / 词条注入 / 占位辨析）见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；文本系统（指令空间硬约束 / 文本库 / 组合规划）见 [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)。
+  - 理解文档：指令数值（乘区公式 / 双主体结算 / 词条注入 / 占位辨析）见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；文本系统（指令空间硬约束 / 文本库 / 组合规划）见 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)。
 
 ---
 
@@ -90,11 +90,11 @@
 2. 改动后**可构建、行为零变化**（可用 `git diff` 核对仅目标文件变化）。
 3. UI 层不再持有「可执行结算逻辑」的单例引用。
 4. `models` 层**零业务 import**；`configs` 层只留纯常量。
-5. 每完成一项，把本节对应 `[x]` 勾除，并将状态同步到 `Readme.md`。
+5. 每完成一项，把本节对应 `[x]` 勾除，并在 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) 进度快照中同步登记。
 
 > **当前状态**：A/B/C/D 全部完成。`models` 层仅剩指向 `./Character` 的纯类型 import；`configs` 层零 import。分层已达标（见 §0 铁律）。E/F/G 档已完成（G 档 = 指令系统结构化真源）。后续可选深化：进一步接口化/依赖注入容器。
 >
-> **F 档：存档页解耦合 SaveSlotSelect（✅ 完成，见 `docs/REFACTOR_SAVE_SLOT_SELECT.md`）**
+> **F 档：存档页解耦合 SaveSlotSelect（✅ 完成，见 [`../archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md)）**
 > - F1 存档领域视图下沉：`PlayerSaveView` 类型 + `buildPlayerViews` 移入 `SaveManager`；归属/可写判定 `isCurrentPlayerOwner`/`canSaveInto` 以 `playerId` 入参进 manager（不碰 UI 单例），消除页内 `playerIdOf`/`refreshViews` 领域重复。
 > - F2 存档 UI 抽组件：新增 `components/SavePlayerZone`（分区标题 + 展开收起 + 4 格卡片），全经 props+回调上抛，**不 import 任何 manager 单例**；`SaveNote` 复用不变。
 > - 页面 `SaveSlotSelect` 收敛为「init → getSlots → buildPlayerViews → 刷 @State → 渲染 SavePlayerZone + 回调转发」纯编排；仅 `loadSlot`/`doStore` 触 manager。
@@ -102,10 +102,23 @@
 ---
 
 ## 4. 相关文档
+- 进度与占位辨析（唯一真源）：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)
+- 项目总览（入口/导航）：[`../README.md`](../README.md)
+- 存档页解耦合方案（历史方案）：[`../archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md)
+- 指令数值系统理解：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
+- 文本系统理解与规划：[`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)
+- 文本库结构化 Schema（方案二，当前实现）：[`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
+- 文本库适配层（方案一，历史归档）：[`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)
 
-- 进度与占位辨析：`docs/PROJECT_STATUS.md`
-- 项目总览：`Readme.md`
-- 存档页解耦合方案：`docs/REFACTOR_SAVE_SLOT_SELECT.md`
-- 指令数值系统理解：`docs/NUMERIC_SYSTEM.md`
-- 文本系统理解与规划：`docs/TEXT_SYSTEM.md`
-- 文本库适配层（方案一，收敛拼键为单一规约）：`docs/REFACTOR_TEXT_ADAPTER.md`
+---
+
+## 5. 架构自身待办与维护
+
+**当前状态**：A/B/C/D/E/F/G 全部完成，分层达标（见 §0 铁律）。架构待办主要是「进一步深化」，不阻塞功能开发：
+
+| 待办 | 说明 | 归属 |
+|---|---|---|
+| **接口化 / 依赖注入容器** | 消除页面 `new 单例`，注入边界统一，进一步可测（含 `SaveManager` IoC） | 架构层 |
+| **各系统后续深化** | `@Observed` 替换 `reloadTick`、`doStore` 快照组装下沉等，属各系统文档待办 | 见 [`archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md) §8、[`PROJECT_STATUS.md`](PROJECT_STATUS.md) §4 |
+
+> 维护铁律：任何「页面新增 import manager 单例」「configs/models 反向 import 上层」都是架构违规，须先读本文档 §0。每次重构小步、可构建、行为零变化。

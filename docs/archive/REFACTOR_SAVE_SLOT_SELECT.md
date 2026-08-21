@@ -1,6 +1,9 @@
-# SaveSlotSelect 解耦合重构方案（A + B）
+# SaveSlotSelect 解耦合重构方案（A + B）· 存档系统档案
 
-> 目标：遵循 `docs/ARCHITECTURE.md` §0 分层铁律，把 `SaveSlotSelect.ets`（710 行全栈单页）瘦身为
+> ⚠️ **历史工程文档（已完成的方案记录）**：本文记录的 A（领域视图下沉 SaveManager）+ B（拆出 SavePlayerZone/SaveNote 组件）重构**已全部完成**（见 [`../current/ARCHITECTURE.md`](../current/ARCHITECTURE.md) F 档），存档系统已落地。本文件保留为**存档系统的设计与演进档案**，供后续维护存档功能时参考。
+> **存档系统当前进度**见 [`../current/PROJECT_STATUS.md`](../current/PROJECT_STATUS.md) §1.1；**其余未在本文的待办**见文末「存档系统后续待办」。
+
+> 目标：遵循 [`../current/ARCHITECTURE.md`](../current/ARCHITECTURE.md) §0 分层铁律，把 `SaveSlotSelect.ets`（710 行全栈单页）瘦身为
 > 「拿 slits → 调 manager 算视图 → 刷 @State → 渲染」的纯编排页。
 > 原则：**小步、可构建、行为零变化**（对齐项目一贯演进原则）。
 >
@@ -62,7 +65,7 @@ export interface PlayerSaveView {
 }
 ```
 
-> 类型放 managers 而非 models 的原因：`cells` 组装依赖 `SaveSlot`（models）与 `PLAYER_SLOT_KEYS`（configs/managers 常量），且它在 managers 层是「视图投影」而非持久化模型。若严格坚持「models 零业务」，放 managers 也符合 ARCHITECTURE §0（managers → models 单向依赖）。
+> 类型放 managers 而非 models 的原因：`cells` 组装依赖 `SaveSlot`（models）与 `PLAYER_SLOT_KEYS`（configs/managers 常量），且它在 managers 层是「视图投影」而非持久化模型。若严格坚持「models 零业务」，放 managers 也符合 [`ARCHITECTURE §0`](../current/ARCHITECTURE.md)（managers → models 单向依赖）。
 
 ### 3.2 新增 `buildPlayerViews(slots: SaveSlot[]): PlayerSaveView[]`
 
@@ -163,7 +166,7 @@ onNoteDraftChange: (value: string) => void
 2. **Step A2**：页内 `playerIdOf` 删除，改用 SaveManager（消除 S2 重复）。 ✅
 3. **Step B1**：新增 `components/SavePlayerZone.ets`（含分区 + 卡片 + 展示辅助），页面 `buildPlayerView`/`buildCell` 改为渲染该组件。 ✅
 4. **Step B2**：页面删除内联按钮/卡片/辅助方法，只留编排与回调转发。 ✅
-5. **收尾**：清掉页面内不再使用的 import（`Runtime` 若仅 init 用仍保留；确认无残留）；更新 `docs/Readme.md` 与 `docs/ARCHITECTURE.md` 涉及 `SaveSlotSelect`/`SaveManager` 分工的描述；**移除存档功能诊断日志**（`[存档]`/`[存档诊断]` 前缀的 info/log/warn 打印，含 `SaveManager.logSlots` 与 saveSlot/deleteSlot、`SaveSlotSelect.loadSlots`/`refreshViews`/`doDelete`/`doStore`、`SavePlayerZone.headerOf`、`CharacterCreate.createInitialSave`、`TraitMount` 存档同步的日志；保留 `console.error` 错误路径日志）。 ✅
+5. **收尾**：清掉页面内不再使用的 import（`Runtime` 若仅 init 用仍保留；确认无残留）；更新 [`../README.md`](../README.md) 与 [`../current/ARCHITECTURE.md`](../current/ARCHITECTURE.md) 涉及 `SaveSlotSelect`/`SaveManager` 分工的描述；**移除存档功能诊断日志**（`[存档]`/`[存档诊断]` 前缀的 info/log/warn 打印，含 `SaveManager.logSlots` 与 saveSlot/deleteSlot、`SaveSlotSelect.loadSlots`/`refreshViews`/`doDelete`/`doStore`、`SavePlayerZone.headerOf`、`CharacterCreate.createInitialSave`、`TraitMount` 存档同步的日志；保留 `console.error` 错误路径日志）。 ✅
 
 ---
 
@@ -173,12 +176,19 @@ onNoteDraftChange: (value: string) => void
 2. 每步改动后**可构建、行为零变化**（`git diff` 核对仅目标文件变化）。
 3. `components/SavePlayerZone` **不 import 任何 manager/单例**，类型仅可读。
 4. 页内仅 `doStore`/`loadSlot` 触 SaveManager/GameStateManager，其余规则在 manager。
-5. 更新文档：`ARCHITECTURE.md` `SaveManager` 职责补述「视图构建」，`PROJECT_STATUS.md` 存档系统说明同步。
+5. 更新文档：[`ARCHITECTURE.md`](../current/ARCHITECTURE.md) `SaveManager` 职责补述「视图构建」，[`PROJECT_STATUS.md`](../current/PROJECT_STATUS.md) 存档系统说明同步。
 
 ---
 
-## 8. 后续可选深化（本次不做）
+## 8. 存档系统后续待办
 
-- **C：@Observed/@ObjectLink** 替换 `reloadTick` 整树重建，让 @State 深层刷新生效（降低状态面，但增加回归风险）。
-- **接口化** `SaveManager`（依赖注入 / IoC），彻底消除页面 `new 单例`，进一步可测。
-- **`doStore` 快照组装**（S6）是否迁入 `SaveManager`（如 `SaveManager.composeUpdate(view, cell, cellIndex, note, player, dateList)`）——需先确认是否与现有调用方冲突。
+> 本文对应的重构（A+B）已完成。存档系统仍在维护，其**继续待办**以本表为准，全局路线见 [`../current/PROJECT_STATUS.md`](../current/PROJECT_STATUS.md) §4.1。
+
+| 待办 | 说明 | 状态 |
+|---|---|---|
+| **接入 `timeData` / `buffData`** | 把时间与运势纳入跨局持久（`SaveSlot` 预留字段） | ☐ |
+| **`@Observed/@ObjectLink` 替换 `reloadTick`** | 让 @State 深层刷新生效，降低状态面（回归风险中） | ☐ 可选深化 |
+| **`SaveManager` 接口化（IoC）** | 彻底消除页面 `new 单例` | ☐ 可选深化 |
+| **`doStore` 快照组装下沉** | `SaveManager.composeUpdate(...)`，需确认与现有调用方不冲突 | ☐ 可选深化 |
+
+- C 后续可深化（原 §8 列表对应项已在 ARCHITECTURE.md §5 归档）

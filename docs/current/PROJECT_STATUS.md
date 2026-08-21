@@ -1,0 +1,124 @@
+# 项目进度与规范化说明（唯一真源）
+
+> 本项目「已实现 vs 占位系统」的**唯一进度真源**。架构分层与模块职责见 [`ARCHITECTURE.md`](ARCHITECTURE.md)（另一真源），本文件不再重复罗列。
+> 每个已落地系统的**理解与待办**分散在各系统文档（数值/文本/文本库），本文件只保留「全局进度快照 + 占位辨析 + 推进路线」。
+
+---
+
+## 0. 重要认知：魔法数值 = 未来系统的占位
+
+**当前代码里的多数「硬编码数值」并非真实平衡设计，而是「尚未实现的系统」留出的占位。** 规范化时请严格区分：
+
+| 占位数值 | 所属占位系统 | 当前表现 | 未来何时替换 |
+|---|---|---|---|
+| `traitCommandBonus` / `traitBodyBonus` = `0.03` | ~~词条系统~~ | ✅ **已落地**：见 §1.1「词条系统」 | 由 `TraitConfig` 按所选词条推导，不再占位 |
+| 20 部位敏感度默认 `0.05` | 人物系统/词条系统 | 所有部位同值占位 | 人物/词条定制敏感度后 |
+| `lustBaseValue` 等级表 `10/15/20` | **情欲专精系统** | 按等级取固定占位值 | 情欲专精成长规则确定后 |
+| `LUST_MULTIPLIER_PER_FILL = 0.1` | **性交内循环** | 打满一次 +0.1 | 数值平衡调参 |
+| `DEFAULT_ENERGY_CAP = 10` / `DEFAULT_STAMINA_CAP = 300` | **精力/体力系统** | 固定上限 | 精力/体力规则完善后 |
+| 玩家系统占位（`PlayerPanel`、玩家倍率等） | **玩家系统** | 玩家数据与约会对象同构，仅局部结算 | 玩家专属职业/词条/成长实现后 |
+| 时间系统 `Day1`/早中晚、Buff「运势」 | **时间系统 / Buff 系统** | 仅占位卡片 | 时间推进与运势 buff 实现后 |
+| 难度/文本速度 | **设置系统** | `Index`/`GameState` 有枚举定义但未逻辑生效 | 设置系统接入后 |
+| 战斗 / 休闲 / 玩家面板 入口 | **战斗 / 休闲 / 玩家面板系统** | 独立占位页 | 对应玩法实现后 |
+
+> ⚠️ **占位数值不是平衡参考**，仅保证机制链路能跑通。改动占位值没问题，但不要把「优化占位数值」当作「推进系统」。**推进系统的标志是：让对应系统从占位变成真实逻辑。**
+
+---
+
+## 1. 当前项目进度快照
+
+### 1.1 已实现的机制（真实逻辑，非占位）
+
+> 含下方能力的**数值公式**详见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)，**文本生成逻辑**详见 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)，**文本库结构**详见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。
+
+- **指令系统**：`CommandSystem.ets`（`20260821.1.029` 结构化真源；`20260821.1.031` 文本定位与组合）
+  - 结构化 `CommandState`（`kind: none|normal|withdraw|ejaculate` + `posture` + `segments[]`）为唯一真源，替代字符串 `instantCommand` / `sustainCommand`；字符串仅在文本查键/日志时经 `renderState()` 瞬时生成。
+  - 体位转换、亲吻/爱抚动作段组合（≤2 段）、可达性校验、部位唯一性（`deriveActionState`/`derivePostureState`/`candidateLegal`/`canDerive`）。
+  - 转换态落点规约 `postureStay`（取落点 B），见 `NUMERIC_SYSTEM.md` §2.4.1。
+  - 文本生成（`organizeLanguage` B 阶段）：结构化定位器 `lookupScenario` + 级联五档（整串精写→单段→双段口/手双轨→纯体位/转换直取→通用降级句），**永不空屏**。
+- **文本库适配（`utils/TextLibrary.ets`）** ✅：收敛「程序拼键」为唯一规约，`CommandSystem` 查表全部改走适配层。
+- **文本库结构化 Schema（方案二）** ✅（`scenarios_interaction.json` schema 2.0.0，774 载荷）：
+  - 三维寻址三段式：`sustains`(10) · `converts`(90) · `action_texts`(674，按 `(posture, action, from, to)` 维度)。
+  - D1 废弃部位 `发丝/大腿根` 删 110 键；D2 转换键入 `converts`；D3 按运行时规则剔死键 121。
+  - 迁移脚本 `tools/migrate_text_scenario.py`（可复现，审计零丢失，`.bak` 备份）。
+  - **调用方替换完成**（`.036`）：`TextLibrary` 改 `TextSchema` 三维索引，`CommandSystem` 文本逻辑零改动；`tools/verify_text_library.py` 核验 PASS。
+  - **残留清理**（`.037`）：移除 `scenarioInteraction` 字段、`getScenarioInteraction()` 门面、未用常量。
+- **文本库覆盖率基线** ✅：合法指令 **9857** → 库覆盖 **8256（83.7%）**，未覆盖 1611（落通用降级句）。双段组合器是覆盖率主力（7300 from 双段）。`操干-体位转换` 真实合法=90（旧生成器误计 100 含 10 条非法同位 `A到A`，已归正，非数据漂移）。
+- **双主体数值结算**：`calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`（接口统一 `CommandState` 入参）；约会对象与玩家各用独立 `LustProfile`。
+- **词条系统**：`TraitConfig.ets` + `LustProfile.traits` + `TraitDefinitionManager.ets` —— `sumTraits` 即时聚合（不固化）、结算缓存、来源回显、编辑/新建/挂载/非法清理、局内解析兜底。精力独立乘区 `(1+energyBonus)`。
+- **结算引擎抽象**：`BattleEngine.ets`（`settleLustBar`/`settleEnergy`/`settleStamina`/`settleCooldown`/`buildProfile`，无状态可测）。
+- **局内工作副本**：`CharacterManager.cloneCharacter()` —— 局内结算写副本，离开即丢弃。
+- **射精冷却**：`ejacCools` + `EJAC_COOL_DURATION`，冷却期屏蔽体位指令。
+- **三状态条 UI**：`HpBars`/`StatusBar`，欢愉/精力/体力独立进度条（约会对象 + 玩家双条）。
+- **大厅 Hub + 横滑轮盘**：`GameHub` + `PortraitCarousel`，四入口导航。
+- **角色双模式创建**：`CharacterCreate` 的 `mode=player|date`。
+- **体力耗尽退出局内**：`GameMain.checkStaminaExit`。
+- **存档系统** ✅（`20260816.1.027/028`）：Preferences 持久化 + 内存权威缓存；固定 3 角色槽 × 4 存档格；认领归属规则；领域视图下沉 `SaveManager`、UI 抽 `SavePlayerZone`（见 [`../archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md)）。
+
+### 1.2 占位系统（未实现，只有骨架/占位）
+
+| 系统 | 位置 | 现状 |
+|---|---|---|
+| **人物成长（情欲专精）** | `upgradeLustLevel` | 方法存在但无触发点 |
+| **玩家系统** | `PlayerPanel`、玩家结算 | 玩家与约会对象同构，无专属特性 |
+| **战斗 / 休闲** | `GameBattle` / `GameRelax` | 占位页 |
+| **时间系统** | `GameHub` 顶部卡片 | `Day`/时段仅可点，不推进 |
+| **Buff/运势** | `GameHub` 顶部卡片 | 纯占位 |
+| **设置系统** | `Index`、`GameState` 枚举 | 有 UI/枚举但未接入逻辑 |
+| **精力/体力规则** | `GameConfig` | 仅上限与扣减，无回复/消耗闭环 |
+| **难度/文本速度** | `GameState` | 枚举占位 |
+
+---
+
+## 2. 架构分层与模块职责
+
+👉 分层铁律、模块清单、数据流**唯一真源**见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。本文件不重复。
+
+---
+
+## 3. 已完成的主要规范化工作
+
+1. **结算逻辑收敛**：`GameMain` 手写 handler → `BattleEngine` 纯函数（无状态、可单测）。
+2. **快照构造收敛**：`effProfile`/`playerEffProfile` → `BattleEngine.buildProfile`。
+3. **魔法数值集中**：新增 `configs/GameConfig.ets` 单一来源。
+4. **可观察性修复**：`itemsCache` 改 `@State`；高频标量顶层 `@State` 传入。
+5. **代码/构建小步收敛**：每次重构可构建、行为零变化。
+6. **架构解耦达标**：A~G 档完成（详见 `ARCHITECTURE.md`）。
+7. **文本库方案一→方案二迁移**：字符串键适配层 → 结构化 `TextSchema` 三维索引（详见 `REFACTOR_TEXT_SCHEMA.md`）。
+
+---
+
+## 4. 推进路线（按系统分待办）
+
+> 每个系统的**详细待办**见对应系统文档；本表是全局路线一览与先后依赖。已完成项标记 ✅。
+
+### 4.1 当前生效系统的后续待办
+
+| 系统 | 待办 | 归属文档 |
+|---|---|---|
+| **整体代码** | 🔴 **DevEco/hvigor 编译验证 + 运行期抽查**（`1.031` B 阶段编辑器与 `1.036` 方案二均仅静态核对 + 脚本核验，尚无真机构建） | 全局 |
+| **文本系统** | 数值联动反应句（按欢愉/精力选句 + 先押后写）；层级② 双轨兜底；层级① 语素原子化（暂缓） | `TEXT_SYSTEM.md` |
+| **文本库（方案二）** | 调用方替换已完成；后续补 `option_parts` 有而文本库缺的部位文本（`后穴/臀部`） | `REFACTOR_TEXT_SCHEMA.md` |
+| **词条系统** | 扩充定义表词条；接入部位敏感度定制 | `NUMERIC_SYSTEM.md` |
+| **数值系统** | 部位敏感度定制落地（替换 `0.05` 占位） | `NUMERIC_SYSTEM.md` |
+| **存档系统** | 接入 `SaveSlot.timeData`/`buffData` 把时间与运势纳入跨局持久 | `../archive/REFACTOR_SAVE_SLOT_SELECT.md` |
+
+### 4.2 占位系统（变真实逻辑）
+
+| 系统 | 待办 | 位置 |
+|---|---|---|
+| **情欲专精成长** | 给 `upgradeLustLevel` 接真实触发点，让「专精升级」可玩 | `CharacterManager` |
+| **精力/体力规则** | 补回复、消耗与体力作为资源约束的闭环 | `GameConfig`/`BattleEngine` |
+| **设置系统** | 难度、文本速度等从枚举占位变为可用（含偏好持久化） | `Index`/`GameState` |
+| **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |
+| **玩家系统** | 从「与约会对象同构」演进到独立玩家职业/词条/成长 | `PlayerPanel` |
+| **战斗 / 休闲** | 从占位页落地为独立玩法 | `GameBattle`/`GameRelax` |
+
+**演进原则**：
+- 每步小步、可构建、行为可控。
+- 「推进一个系统」= 让占位变成真实逻辑，而非只调占位数值。
+- 每个未来系统接入时，优先替换其对应 `GameConfig` 占位常量，并在 `§0` 表中登记移除。
+
+---
+
+*维护提示：每当有占位系统开始实现、或有占位数值被替换真实逻辑时，请同步更新本表（§0、§1.2），保持文档与代码一致。*

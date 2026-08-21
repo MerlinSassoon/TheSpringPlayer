@@ -77,42 +77,11 @@
 
 ---
 
-## 4. 文本库结构（`scenarios_interaction.json`，约 1005 键 / 7257 行）
+## 4. 文本库结构
 
-### 4.1 键名 = 指令串
+> **当前文本库**已迁移为**结构化 schema 2.0.0**（三维寻址：`sustains`/`converts`/`action_texts`，774 载荷），**结构与寻址细节见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)（文本库真源）**。本节仅保留对文本**组合逻辑**仍有意义的三语素基础与「指令空间 vs 文本库覆盖」结论。
 
-文本库按「指令串」作键，值为 `ScenarioMap`：
-
-```
-ScenarioPart { action, body, result }        // 三语素
-ScenarioSustain { start, holding[], end }    // 体位/持续：start + 随机 holding + end
-ScenarioInstant { start }                    // 瞬时：仅 start
-```
-
-### 4.2 键的形态与覆盖面
-
-- 纯动作：`亲吻X到Y` / `爱抚X到Y` / `亲吻X` / `爱抚X`（无体位，单段 + 延伸，覆盖较全）
-- 体位下动作：`体位你亲吻X` / `体位你爱抚X` / `体位你亲吻X到Y`（部分覆盖）
-- 体位本体：`体位`（仅 10 个体位有 sustain 型 start/holding[3]/end）
-- 体位转换：`体位A到体位B`
-
-### 4.3 **覆盖缺口（关键数据）**
-
-| 项 | 值 |
-|---|---|
-| 文本库键数 | ~1005 |
-| 9857 合法指令直接命中 | **774（~8%）** |
-| **未命中缺口** | **9083（~92%）** |
-
-- 缺口高度集中在**复合段**：无体位-2段复合 4216 + 各体位-2段复合 ≈ 7750 条，几乎全无文本。
-- 代码 `CommandSystem.afterCommit` 会打「指令合法但文本库未覆盖」警告，即此缺口自证。
-
-> ⛸ 结论：约束收敛的是**指令空间**（9857），文本库并未、也无法按 9857 覆盖。
-> 单一「按指令串打表」不可持续。
-
----
-
-## 5. 三语素的主语结构（方案 B 可行性的基础）
+### 4.1 三语素（方案 B 可行性的基础）
 
 在复合段复用现有语素时，三语素主语**严格、可预测**：
 
@@ -124,9 +93,13 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 → 因此复合段可**零重写复用** `action₁`、`action₂`、`result`，只需加连接语法。
 
+### 4.2 覆盖结论（历史对照）
+
+> 文本库在 schema 迁移前为「字符串键字典」（~1005 键），9857 合法指令仅直接命中 **~774（~8%）**，缺口 **~9083（~92%）** 集中在复合段——这套「按指令串打表」无法支撑全指令空间文本。经组合器 + 结构化迁移 + 降级句后，当前覆盖率已成为 **8256/9857（83.7%）**（见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md) §6）。
+
 ---
 
-## 6. 当前组合逻辑（`CommandSystem.organizeLanguage` + 文本定位器）
+## 5. 当前组合逻辑（`CommandSystem.organizeLanguage` + 文本定位器）
 
 > ✅ **B 阶段已完成（B5-1~B5-7）** 的核心：从「整串打表」改为「结构化定位 + 级联组合」，解决复合段缺文本与静默空屏。
 
@@ -158,7 +131,7 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ---
 
-## 7. 文本方案规划（分三档，当前聚焦最高性价比）
+## 6. 文本方案规划（分三档）
 
 ### 层级① 语素原子化（成本高，暂缓）
 把 `ScenarioPart` 整句下钻到「动作方式×部位×反应」原子粒度，与约束同构。
@@ -274,7 +247,9 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ---
 
-## 会话记录（粘性记忆，供下个会话续接，不必重读全篇）
+## 历史决策回顾（粘性记忆，下个会话续接时参考）
+
+> 以下为推进过程的**决策脉络与历史快照**，属于「已完成阶段」的归档性回顾；会话语境已沉淀为上方 §4/§5/§6 的当前理解，继续推进主要参考 §7 待办，而非此回顾。
 
 > 本会话（文本系统专项）的决策脉络与产出快照，避免下个会话重复推理。
 
@@ -297,7 +272,7 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 改为**「口/手身体工具」双轨**连接，且**放弃动词提炼**。进度见 §「B 阶段任务」B5-1~B5-7。
 
 ### 关键数据基线（不必重算）
-- 合法指令 **9857**（提交快照）；重跑当前数据得 **9867**（数据已比 txt 新，需重跑同步）。
+- 合法指令 **9857**（提交快照）；早期基线 9867 系旧生成器多计 10 条非法同位转换，`.035` 已归正，与快照一致。
 - 文本库 **1005 键**，9857 中命中 **774（~8%）**，缺口 **9083（~92%）**，集中**复合段 ~7750 条**。
 - 无体位-2段复合 **4216** 为首要缺口；体位复合段次之。
 - 三语素主语规律：`action`=玩家「你」、`body`=身体媒介(口/手/舌尖)、`result`=对象「{target}」。
@@ -311,23 +286,32 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ### 待决策/待办（下个会话从这续）
 1. **B 阶段构建验证**：B5-1~B5-7 需 DevEco/hvigor 编译确认；运行期抽查复合段文本非空、无病句（§B-4）。
-2. ✅ **方案一（已实现并验证成功，`20260821.1.033`）**：收敛「程序拼键」为单一适配层 `TextLibrary`（`utils/TextLibrary.ets`，唯一键规约 + 纯字符串键级查表），取代散落的 `scenarioInteraction[key]` 魔法拼接；**文本库暂不改、精写优先**。完整设计与迁移路径见 `docs/REFACTOR_TEXT_ADAPTER.md`（后续方案二在 TextLibrary 内替换，调用方零改动）。
-3. （后续）数值联动反应句；重跑 `gen_legal_commands.py` 同步快照；层级②/①。
+2. ✅ **方案一（历史，`20260821.1.033`）**：收敛「程序拼键」为单一适配层 `TextLibrary`，完整设计见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)（已归档）。
+3. ✅ **方案二（`20260821.1.034/036/037`）**：文本库改结构化 schema + `TextLibrary` 三维维度索引寻址，调用方 `CommandSystem` 零改动；见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。
+4. （后续）数值联动反应句；层级②/①。
 
 ---
 
-## 8. 待办清单
+## 7. 文本系统待办清单
 
-- [x] **A 阶段：结构化真源** —— `CommandState.kind` + 接口改 `CommandState` + `lastState`（已完成）
-- [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码并提交（`20260821.1.031`），**待 DevEco 编译验证**；含纯体位/转换整串直取档（`NUMERIC_SYSTEM.md` §2.4.1 落点规约）
-- [x] **方案一：文本库适配层**（收敛键构造为单一规约 `utils/TextLibrary.ets`）—— 见 `docs/REFACTOR_TEXT_ADAPTER.md`
-- [ ] （后续）数值系统联动：反应句按欢愉/精力选 + 先押后写机制
-- [x] **生成器体位转换修正** —— `gen_legal_commands.py` 新增 `Vocabulary.posture_transitions()`（按 option_parts 第 2 层授权 + 同位去重），`操干-体位转换` 由误计的 100 归正为 **90**，与库 `converts` 完全一致；总计数 9867 → **9857**，与提交快照一致（消除漂移）。累计生成器产出与库零差异。
-- [ ] （后续）层级② 双轨兜底；层级① 原子化暂缓
+> 已完成项标 ✅，进行中 ◐，未开始 ☐。全局路线见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) §4。
+
+**已完成的阶段：**
+- [x] **A 阶段：结构化真源** —— `CommandState.kind` + 接口改 `CommandState` + `lastState`（`20260821.1.029`）
+- [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码（`20260821.1.031`，**待 DevEco 编译验证**）
+- [x] **方案一：文本库适配层**（`utils/TextLibrary.ets`，`20260821.1.033`）—— 见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)（历史归档）
+- [x] **方案二：文本库结构化 Schema + 调用方替换**（`20260821.1.034/036/037`）—— 见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
+- [x] **生成器体位转换修正** —— `gen_legal_commands.py` 新增 `Vocabulary.posture_transitions()`，`操干-体位转换` 由误计 100 归正为 90，总计数 9867 → **9857**
+
+**后续（未完成）：**
+- ☐ **DevEco/hvigor 编译验证 + 运行期抽查**（B 阶段与方案二均待真机构建）—🔴 最高优先
+- ☐ **数值系统联动反应句**：按欢愉/精力选句 + 先押后写机制
+- ☐ **层级② 双轨兜底**（高频位精写锚 + 模板兜底）
+- ☐ **层级① 语素原子化**（暂缓，成本极高）
 
 ---
 
-## 8.1 B 阶段实现快照（已编码，待编译验证）
+## 7.1 B 阶段实现快照（已编码，待编译验证）
 
 - **改动文件**：`managers/CommandSystem.ets`（新增 `lookupScenario` / `posturePartOf` / `lookupSegment` / `composeDualTrack` / `stripYou` / `fallbackParagraph` / `hasAnyLocatedText`；重写 `organizeLanguage` normal 分支，含 **纯体位/体位转换 `segments.length === 0` 整串直取档**；新增 `postureStay` 落点规约；`afterCommit` 告警改定位后仍无才报）；新增 `configs/TextTemplates.ets`（模板常量池）。
 - **组合流程**：整串精写(precise) → 单段组合 → 双段组合(口/手双轨) → **纯体位/转换整串直取** → 通用降级句（绝不空屏）。体位落定规约（转换态用落点 B）见 `NUMERIC_SYSTEM.md` §2.4.1。
@@ -335,8 +319,9 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ---
 
-## 9. 维护约定
+## 8. 维护约定
 
 - 本文档是**文本系统唯一理解源**，改文本逻辑时先读此文档。
 - 有新增决策（如连接语法表词、后段 result 规则）在此追加，避免重复理解。
 - 状态标记随实现推进勾除。
+- 相关文档：进度/占位见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)；文本库方案二见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)；数值系统见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；方案一历史见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)。

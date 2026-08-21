@@ -5,7 +5,7 @@
 > 状态标记：`☐ 待做` · `◐ 进行中` · `✅ 已完成` · `⸙ 已理解/待采纳`
 
 > **与文本系统的分工**：指令**派生状态机**（动态如何从当前指令长出下一指令）以本文档为准；
-> 文本系统文档 [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §2 聚焦的是**指令空间硬约束**（词集/可达/段数上限等静态合法性）。
+> 文本系统文档 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §2 聚焦的是**指令空间硬约束**（词集/可达/段数上限等静态合法性）。
 > 两者互补：静态硬规则决定「哪些指令合法」，派生状态机决定「在已押单基础上点按钮会长出哪条合法指令」。
 
 ---
@@ -285,13 +285,25 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 
 - 本文档是**数值系统唯一理解源**；改数值公式/调参/新增词条前先读此文档。
 - 有新增决策（如新公式、新乘区、部位敏感度接入）在此追加，避免重复理解。
-- 占位系统落地时，同步在 §9 勾除并从 `docs/PROJECT_STATUS.md` 占位清单登记移除。
+- 占位系统落地时，同步在 §9 勾除并从 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) 占位清单登记移除。
 - 状态标记随实现推进勾除。
 
-## 13. 相关文档
+## 13. 数值 / 词条系统待办
 
-- 项目总览：`docs/Readme.md`
-- 文本系统（指令文本组合）：`docs/TEXT_SYSTEM.md`（含 §2.4.1 体位转换态落点规约在本档 §2.4.1，见上）
-- 文本库适配层（方案一，收敛拼键为单一规约）：`docs/REFACTOR_TEXT_ADAPTER.md`
-- 分层架构与依赖方向：`docs/ARCHITECTURE.md`
-- 进度与占位辨析：`docs/PROJECT_STATUS.md`
+> 本文档是数值系统唯一理解源，以下为本系统相关待办（全局路线见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) §4）。
+
+| 待办 | 说明 | 状态 |
+|---|---|---|
+| **部位敏感度定制落地** | 20 部位默认 `0.05` 占位 → 人物/词条定制敏感度 | ☐ |
+| **扩充词条定义表** | 在 `TraitConfig.DEFAULT_TRAITS`（当前 8 个）基础上增补 | ☐ |
+| **词条接入部位敏感度定制** | `bodyBonuses` 与部位敏感度联动 | ☐ |
+| **玩家专属数值** | 玩家与约会对象同构 → 玩家独立职业/词条/成长（跨系统，见 PROJECT_STATUS） | ☐ 依赖玩家系统 |
+
+## 14. 相关文档
+
+- 项目总览（入口/导航）：[`../README.md`](../README.md)
+- 文本系统（指令文本组合）：[`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)（§2.4.1 体位转换态落点规约在本档 §2.4.1，见上）
+- 文本库结构化 Schema（方案二，当前实现）：[`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
+- 文本库适配层（方案一，历史归档）：[`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)
+- 分层架构与依赖方向：[`ARCHITECTURE.md`](ARCHITECTURE.md)
+- 进度与占位辨析：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)
