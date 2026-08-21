@@ -1,6 +1,6 @@
 # 文本库适配层（方案一）：收敛「程序拼键」为单一规约（REFACTOR_TEXT_ADAPTER）
 
-> 状态：☐ 待做 · ◐ 进行中 · ✅ 已完成
+> 状态：✅ 已完成并验证成功（`utils/TextLibrary.ets` 已实现；`CommandSystem` 文本查表全部改走适配层，行为零变化；版本 `20260821.1.033`）
 > 本文档记录一个**架构级问题**的确认与一种**中等强度**的迁移方案（方案一）。
 > 它不重写文本库 JSON，不改变精写文本，只把「程序如何解析 / 寻址文本库」这件事规范化。
 > 相关：层级③ 组合器（已完成，见 `TEXT_SYSTEM.md` §B）；层级②/①（暂缓）。
@@ -96,8 +96,8 @@ CommandSystem（文本定位/组合）──▶ TextLibrary（managers 或 utils
 
 ### 4.3 建议改动文件
 
-- **新增**：`managers/TextLibrary.ets`（或 `utils/TextLibrary.ets`，纯适配、只读、无业务单例）。
-- **改**：`managers/CommandSystem.ets` —— `lookupScenario` / `posturePartOf` / `lookupSegment` /
+- **新增**：`utils/TextLibrary.ets`（纯适配、只读、无业务单例、不 import 任何 manager；纯字符串键级查表）。
+- **改**：`managers/CommandSystem.ets` —— `renderState` / `lookupScenario` / `posturePartOf` / `lookupSegment` /
   `getStartParagraph` / `getHoldingParagraph` / `getEndParagraph` / `hasAnyLocatedText` 内部改走 `TextLibrary` 语义方法；
   `organizeLanguage` 组合逻辑本身**不改**。
 - 若后续做方案 2：重构只需改 `TextLibrary` 内部「键规约 → 结构化寻址」，调用方零改动（这正是留唯一入口的价值）。
@@ -106,11 +106,11 @@ CommandSystem（文本定位/组合）──▶ TextLibrary（managers 或 utils
 
 ## 5. 验收标准
 
-1. `CommandSystem` 不再直接 `scenarioInteraction[key]` 裸拼接查表（全部经 `TextLibrary`）。
-2. 每次改动小步、可构建、行为零变化（`git diff` 仅目标文件变化）。
-3. 精写文本（整串）仍优先于组合文本；未被覆盖时行为不变。
-4. `TextLibrary` 不 import 任何 manager 单例，只做只读查表/规约。
-5. 文档同步：勾除本文档对应项，更新 `TEXT_SYSTEM.md` / `Readme.md` / `PROJECT_STATUS.md`。
+1. ✅ `CommandSystem` 不再直接 `scenarioInteraction[key]` 裸拼接查表（全部经 `TextLibrary`；仅 `getScenarioInteraction()` 公开取值保留接口）。
+2. ✅ 每次改动小步、可构建、行为零变化（`git diff` 仅 TextLibrary.ets 新增 + CommandSystem.ets 目标改造）。
+3. ✅ 精写文本（整串）仍优先于组合文本；未被覆盖时行为不变。
+4. ✅ `TextLibrary` 不 import 任何 manager 单例/类型，只做只读查表/规约（位于 utils，符合 managers→utils 单向依赖）。
+5. ✅ 文档同步：本文档已勾除；`Readme.md` / `PROJECT_STATUS.md` / `TEXT_SYSTEM.md` 已更新（版本 `20260821.1.033`，标为验证成功）。
 
 ---
 

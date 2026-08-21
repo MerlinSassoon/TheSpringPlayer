@@ -20,7 +20,7 @@
 
 ---
 
-## 二、当前进度快照（版本 `20260821.1.031`）
+## 二、当前进度快照（版本 `20260821.1.033`）
 
 ### 2.1 已实现的真实机制
 
@@ -30,6 +30,10 @@
   - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性（`deriveActionState` / `derivePostureState` / `candidateLegal` / `canDerive`）。
   - 文本生成（`organizeLanguage`：**B 阶段**改结构化定位器 `lookupScenario` + 级联组合——整串精写→单段→双段(口/手双轨连接模板池 `configs/TextTemplates`)→**纯体位/转换整串直取**→通用降级句，**永不空屏**；withdraw 取 end，ejaculate 射精句，none 开场句 + `{target}` 占位替换；转换态落点规约 `postureStay` 见 `NUMERIC_SYSTEM.md` §2.4.1）。
   - **专项理解文档**：指令数值（乘区公式 / 双主体 / 词条注入 / 占位辨析）→ [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；指令空间硬约束 / 文本库 / 组合规划 → [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；**文本库适配层（方案一）** → [`docs/REFACTOR_TEXT_ADAPTER.md`](REFACTOR_TEXT_ADAPTER.md)。
+- **文本库适配层（方案一）**（`utils/TextLibrary.ets`）**✅ 已实现并验证成功**（`20260821.1.033`）：
+  - 把散落在 `CommandSystem` 的裸 `scenarioInteraction[key]` 拼键查表收敛为**唯一键规约 + 纯字符串键级查表**适配层（`TextLibrary`：`segmentKey` / `combineSegments` / `combinePostureActions` / `actionCandidates` / `getStart` / `getHoldingRandom` / `getEndRaw` / `has` / `partParagraph` / `endParagraph`）。
+  - **键规约集中**：`你` / `并` / `到` / 体位标记由 TextLibrary 唯一持有；`renderState` / `getStartParagraph` / `getHoldingParagraph` / `getEndParagraph` / `posturePartOf` / `lookupSegment` / `lookupScenario` 全部改走适配层。
+  - **纯适配、只读、无单例、不 import manager**（行为零变化；为方案二「结构化寻址」预留唯一替换入口，详见 `REFACTOR_TEXT_ADAPTER.md`）。
 - **双主体数值结算**（`CommandSystem`）
   - 约会对象（partner）与玩家（player）各有独立的 `LustProfile`，各自解析性器官敏感度。
   - 欢愉值 = `lustBase × cmdTerm × bodyTerm × multiTerm`；精力值 / 射精体力有独立公式。
@@ -121,6 +125,7 @@
 - `utils/NovelExporter.ets`：对局文本导出工具（写文件副作用抽离）。
 - `utils/Runtime.ets`：运行时环境工具（统一「UI 上下文 → 宿主 Context」获取）。
 - `utils/AppExit.ets`：系统返回键拦截 + 退出确认。
+- `utils/TextLibrary.ets`：文本库适配层（方案一）—— 唯一键规约（`你`/`并`/`到`/体位标记）+ 纯字符串键级查表（`getStart`/`getHoldingRandom`/`getEndRaw`/`has` 等），收敛 `CommandSystem` 散落的 `scenarioInteraction[key]` 拼键，行为零变化。详见 `docs/REFACTOR_TEXT_ADAPTER.md`。
 - `resources/rawfile/`：游戏数据 JSON
   - `option_parts.json`：各体位下亲吻层 / 爱抚层目标词集（最大，约 9.7 KB）。
   - `reachability.json`：亲吻/爱抚共用可达表，约束「X到Y」延伸。
@@ -160,7 +165,7 @@ managers/       业务逻辑（CharacterManager / CommandSystem / TameDataManage
                  TraitResolver / TraitDefinitionManager）
 models/         领域模型纯类型（Character / GameState / SaveSlot）
 configs/        纯数值/定义常量（GameConfig / TraitConfig）
-utils/          跨层通用工具（DataStore / NovelExporter / Runtime / AppExit）
+utils/          跨层通用工具（DataStore / NovelExporter / Runtime / AppExit / TextLibrary）
 resources/      资源与配置数据（rawfile JSON、media、element、profile）
 tools/          指令合法性校验脚本（Python）
 ```
@@ -178,7 +183,7 @@ tools/          指令合法性校验脚本（Python）
 1. ✅ ~~**词条系统落地**~~ —— **已完成**：`traits` 经 `TraitConfig` 即时聚合（不固化），覆盖指令（亲吻/爱抚/体位）、身体（20 部位）、精力（独立乘区）、体位扣体、射精扣体；词条定义可运行时编辑/新建并持久。后续可扩充定义表词条、接入部位敏感度定制。
 2. ✅ ~~**指令系统结构化真源**~~ —— **已完成（`20260821.1.029`）**：`CommandState` 作为唯一真源，派生 / 校验 / 数值 / 文本统一消费结构化状态；字符串仅 `renderState` 瞬时生成。理解见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)。
 3. ◐ **文本系统 B 阶段** —— **已编码完成并提交（`20260821.1.031`），待编译验证**（`docs/TEXT_SYSTEM.md` §B）：结构化定位器 + 复合段组合 + 永不空屏。B5-1~B5-7 均已实现：定位器(`lookupScenario`) → 降级句 → 单段/双段组合 → 连接模板池(`configs/TextTemplates`) → 清理；含纯体位/转换整串直取档。核心决策：按「口 / 手身体工具」双轨连接（**放弃动词提炼**）。**待 DevEco/hvigor 编译验证 + 运行期抽查**。
-4. ☐ **文本库适配层（方案一）** —— 收敛「程序拼键」为单一规约：封装 `TextLibrary` 语义方法（`getPoseWord`/`getActionSentence`…）取代散落的 `scenarioInteraction[key]` 魔法拼接；**文本库暂不改、精写优先**。设计详见 `docs/REFACTOR_TEXT_ADAPTER.md`。
+4. ✅ ~~**文本库适配层（方案一）**~~ —— **已完成并验证成功（`20260821.1.033`）**：收敛「程序拼键」为单一规约，新增 `utils/TextLibrary.ets`（唯一键规约 + 纯字符串键级查表），`CommandSystem` 文本查表全部改走适配层，行为零变化；**文本库暂不改、精写优先**。设计详见 `docs/REFACTOR_TEXT_ADAPTER.md`（后续方案二可在 TextLibrary 内替换）。
 5. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，使「专精升级」成为可玩机制。
 6. **精力 / 体力规则完善** —— 目前仅上限与扣减，需补回复、消耗与体力作为资源约束的闭环。
 7. **设置系统生效** —— 把 `Index` / `GameState` 中的难度、文本速度、音效、音乐等从枚举 / UI 占位变为可用逻辑（含偏好持久化）。

@@ -11,6 +11,7 @@ import resourceManager from '@ohos.resourceManager';
 import { LustProfile, BodySensitivity, TraitGains, TraitSource } from '../models/Character'
 import { EJAC_COOL_DURATION, DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP } from '../configs/GameConfig'
 import { DUAL_TRACK_TEMPLATES, DUAL_TRACK_POSTURE_PREFIX } from '../configs/TextTemplates'
+import { TextLibrary, MARK } from '../utils/TextLibrary'
 import { sumTraits } from './TraitResolver'
 
 export type StringListDict = Record<string, string[]>;
@@ -220,7 +221,6 @@ export interface CommandSystemContext {
 
 const KISS = '亲吻';
 const STROKE = '爱抚';
-const MARK = '并';
 
 export class CommandSystem {
   readonly optionPartsData: Record<string, StringListDict[]> = {}
@@ -228,6 +228,9 @@ export class CommandSystem {
   readonly categoryParts: string[][] = []
   readonly scenarioInteraction: Record<string, ScenarioMap> = {}
   readonly lustRates: LustRates = { categories: {}, postures: {}, stop: {} }
+
+  // 文本库适配层（方案一）：唯一键规约 + 纯字符串键级查表，替代散落 scenarioInteraction[key] 拼接。
+  private readonly textLibrary: TextLibrary
 
   private readonly validPostures: string[] = []
   private readonly validTargets: string[] = []
@@ -245,6 +248,7 @@ export class CommandSystem {
     this.categoryParts = context.categoryParts;
     this.scenarioInteraction = context.scenarioInteraction;
     this.lustRates = context.lustRates;
+    this.textLibrary = new TextLibrary(context.scenarioInteraction);
 
     const vocab = CommandSystem.buildVocabulary(context.optionPartsData, context.reachability);
     this.validPostures = vocab.validPostures;
@@ -397,15 +401,16 @@ export class CommandSystem {
     if (state.kind === 'withdraw') return '拔出';
     if (state.kind === 'ejaculate') return '射精';
     if (state.kind === 'none') return '';
-    const segTexts: string[] = [];
+    const segKeys: string[] = [];
     for (const s of state.segments) {
-      segTexts.push(s.end !== '' ? `${s.action}${s.start}到${s.end}` : `${s.action}${s.start}`);
+      segKeys.push(this.textLibrary.segmentKey(s.action, s.start, s.end));
     }
-    const body = segTexts.join(MARK);
+    // 键规约集中：体位 + 段正文 组合（via TextLibrary.combineSegments / combinePostureActions）
+    const bodyKey = this.textLibrary.combineSegments(segKeys);
     if (state.posture) {
-      return body ? `${state.posture}你${body}` : state.posture;
+      return this.textLibrary.combinePostureActions(state.posture, bodyKey);
     }
-    return body;
+    return bodyKey;
   }
 
   // ===== 指令派生（复合状态机） =====
@@ -762,28 +767,15 @@ export class CommandSystem {
   }
 
   getEndParagraph(sustainCommand: string): string {
-    if (!sustainCommand) return '';
-    const s = this.scenarioInteraction[sustainCommand];
-    if (!s) return '';
-    const end = (s as ScenarioSustain).end;
-    return `${end.action}，${end.body}，${end.result}。\n`;
+    return this.textLibrary.endParagraph(sustainCommand);
   }
 
   getStartParagraph(instantCommand: string): ScenarioPart | null {
-    if (!instantCommand) return null;
-    const s = this.scenarioInteraction[instantCommand];
-    if (!s) return null;
-    return s.start;
+    return this.textLibrary.getStart(instantCommand);
   }
 
   getHoldingParagraph(sustainCommand: string): ScenarioPart | null {
-    if (!sustainCommand) return null;
-    const s = this.scenarioInteraction[sustainCommand];
-    if (!s) return null;
-    const holding = (s as ScenarioSustain).holding;
-    if (!holding || holding.length === 0) return null;
-    const r = Math.floor(Math.random() * holding.length);
-    return holding[r];
+    return this.textLibrary.getHoldingRandom(sustainCommand);
   }
 
   // ===== 文本定位器（B5-1：结构化定位骨架）=====
@@ -809,20 +801,18 @@ export class CommandSystem {
     if (state.kind !== 'normal') return null
     const posture = state.posture
     if (!posture || posture.indexOf('到') >= 0) return null
-    return this.getHoldingParagraph(posture) ?? this.getStartParagraph(posture)
+    return this.textLibrary.getHoldingRandom(posture) ?? this.textLibrary.getStart(posture)
   }
 
   // 单段动作语素定位：优先「体位+段」精确，否则降级到「无体位段」文本。
-  // 段串形态：亲吻X 到Y → '亲吻X到Y'；单目标 → '亲吻X'
+  // 候选键（via TextLibrary.actionCandidates）：体位你亲吻X到Y → 亲吻X到Y；单目标 → 亲吻X
+  // kind==='normal' 守卫：体位+段 候选仅对常规态开放（与旧行为一致；actionCandidates 内部已校验体位非转换态）。
   private lookupSegment(state: CommandState, seg: LustSegment): ScenarioPart | null {
-    const segStr = seg.end !== '' ? `${seg.action}${seg.start}到${seg.end}` : `${seg.action}${seg.start}`
-    const keys: string[] = []
-    if (state.kind === 'normal' && state.posture && state.posture.indexOf('到') < 0) {
-      keys.push(`${state.posture}你${segStr}`) // 体位+段
-    }
-    keys.push(segStr) // 无体位段
+    const segKey = this.textLibrary.segmentKey(seg.action, seg.start, seg.end)
+    const posture = state.kind === 'normal' ? state.posture : ''
+    const keys = this.textLibrary.actionCandidates(posture, segKey)
     for (const k of keys) {
-      const sp = this.getStartParagraph(k)
+      const sp = this.textLibrary.getStart(k)
       if (sp !== null) return sp
     }
     return null

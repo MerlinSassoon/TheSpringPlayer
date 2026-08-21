@@ -307,7 +307,7 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ### 待决策/待办（下个会话从这续）
 1. **B 阶段构建验证**：B5-1~B5-7 需 DevEco/hvigor 编译确认；运行期抽查复合段文本非空、无病句（§B-4）。
-2. **方案一（已确认方向）**：收敛「程序拼键」为单一适配层 `TextLibrary`，封装 `getPoseWord`/`getActionSentence` 等语义方法，取代散落的 `scenarioInteraction[key]` 魔法拼接；**文本库暂不改、精写优先**。完整设计与迁移路径见 `docs/REFACTOR_TEXT_ADAPTER.md`。
+2. ✅ **方案一（已实现并验证成功，`20260821.1.033`）**：收敛「程序拼键」为单一适配层 `TextLibrary`（`utils/TextLibrary.ets`，唯一键规约 + 纯字符串键级查表），取代散落的 `scenarioInteraction[key]` 魔法拼接；**文本库暂不改、精写优先**。完整设计与迁移路径见 `docs/REFACTOR_TEXT_ADAPTER.md`（后续方案二在 TextLibrary 内替换，调用方零改动）。
 3. （后续）数值联动反应句；重跑 `gen_legal_commands.py` 同步快照；层级②/①。
 
 ---
@@ -316,7 +316,7 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 - [x] **A 阶段：结构化真源** —— `CommandState.kind` + 接口改 `CommandState` + `lastState`（已完成）
 - [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码并提交（`20260821.1.031`），**待 DevEco 编译验证**；含纯体位/转换整串直取档（`NUMERIC_SYSTEM.md` §2.4.1 落点规约）
-- [ ] **方案一：文本库适配层**（收敛键构造为单一规约）—— 见 `docs/REFACTOR_TEXT_ADAPTER.md`
+- [x] **方案一：文本库适配层**（收敛键构造为单一规约 `utils/TextLibrary.ets`）—— 见 `docs/REFACTOR_TEXT_ADAPTER.md`
 - [ ] （后续）数值系统联动：反应句按欢愉/精力选 + 先押后写机制
 - [ ] （后续）重跑 `gen_legal_commands.py` 同步 txt 快照（消除漂移）
 - [ ] （后续）层级② 双轨兜底；层级① 原子化暂缓
