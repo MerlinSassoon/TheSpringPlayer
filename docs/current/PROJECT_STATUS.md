@@ -56,13 +56,13 @@
 - **编辑模式（共享）** ✅：新增 `managers/EditModeManager.ets` 共享单例承载「编辑状态」开关；玩家面板设置区的开关同时控制玩家/旅客面板的编辑项显示。「挂载词条」按目标（玩家/旅客，`TraitMount` 增 `mode` 参数）分对象，「编辑词条」为全局词条定义、仅玩家面板展示（权威入口，旅客面板不显示）。玩家/旅客面板主体区已包 `Scroll`，避免编辑项溢出屏幕底部。
 - **词条数值编辑（滑块 + 点击改值）** ✅：`TraitEditor` 单值维度（kiss/stroke/energy/stamina/sex）用圆形 Slider（-0.5~0.5）、体位/部位增伤用同样滑块（0~0.5，步长 0.01）；数值文本直读 `@State` 实时刷新并支持点击唤出修改框逐一改值（越界夹取最值）。
 - **体力耗尽退出局内**：`GameMain.checkStaminaExit`。
+- **情欲专精等级系统（v2，范围 A+B）** ✅（`20260822.1.040` 真机抽查通过）：`CommandSystem`/`TameDataManager` 的 `getCurrentCommand`/`canDerive` 增 `level` 入参（默认 1），`deriveCandidate`/`derivePostureState`/`deriveActionState` 按 `LUST_LEVEL_SYSTEM.md` §2.2 三档**降级派生**（延伸降级 / 体位转换降级 / 双段降级，保留体位+末段），不再因等级置灰；`GameMain.playerLevel()` 读玩家 `lustLevel` 透传（兜底 1）；`candidateLegal` 硬约束未改动。**范围 B（计数/升级）**：`CharacterInstance.dateCount?` + `GameConfig.LUST_MASTERY_UPGRADE_ROUNDS=[100,500]` + `CharacterManager.upgradeLustLevelOn/recordDateSession`（直接改实例、不经注册表），`DateSessionManager.create` 进入会话时写回源玩家并复制工作副本使局内降级档及时反映；`dateCount` 经 `copyCharacter`/`deepCopyCharacter` 进出存档。**DevEco 真机抽查已通过**（降级 / 升级 / 存读档均符合 §7）。
 - **存档系统** ✅（`20260816.1.027/028`）：Preferences 持久化 + 内存权威缓存；固定 3 角色槽 × 4 存档格；认领归属规则；领域视图下沉 `SaveManager`、UI 抽 `SavePlayerZone`（见 [`../archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md)）。
 
 ### 1.2 占位系统（未实现，只有骨架/占位）
 
 | 系统 | 位置 | 现状 |
 |---|---|---|
-| **人物成长（情欲专精）** | `upgradeLustLevel` | 方法存在但无触发点；**已出设计**（按 `lustLevel` 解锁指令，见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)，未实现） |
 | **玩家系统** | `PlayerPanel`、玩家结算 | 玩家与约会对象同构，无专属特性 |
 | **战斗 / 休闲** | `GameBattle` / `GameRelax` | 占位页 |
 | **时间系统** | `GameHub` 顶部卡片 | `Day`/时段仅可点，不推进 |
@@ -105,18 +105,19 @@
 | **数值系统** | 部位敏感度已提供手动定制 UI（`BodySensitivityEditor`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待人物/词条数据化推导后替换 | `NUMERIC_SYSTEM.md` |
 | **存档系统** | 接入 `SaveSlot.timeData`/`buffData` 把时间与运势纳入跨局持久 | `../archive/REFACTOR_SAVE_SLOT_SELECT.md` |
 
-> ✅ **DevEco/hvigor 编译验证与运行期抽查已通过**（`20260821.1.039`）：此前 `1.031` 文本 B 阶段、`1.036/037` 方案二迁移与本次部位敏感度定制均已完成真机构建验证，先前「仅静态核对 + 脚本核验、无真机构建」的风险项已清除。
+> ✅ **DevEco/hvigor 编译验证与运行期抽查已通过**（`20260822.1.040`；此前 `20260821.1.039`）：`1.031` 文本 B 阶段、`1.036/037` 方案二迁移与部位敏感度定制均完成真机构建验证，本轮情欲专精等级系统 v2（范围 A 派生降级 + 范围 B 计数/升级）亦完成真机抽查，先前「仅静态核对 + 脚本核验、无真机构建」的风险项已清除。
 
 ### 4.2 占位系统（变真实逻辑）
 
 | 系统 | 待办 | 位置 |
 |---|---|---|
-| **情欲专精成长** | 给 `upgradeLustLevel` 接真实触发点，让「专精升级」可玩。**设计已完成**（按 `lustLevel` 解锁指令 + 进局 100/500 升级占位），见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)，待实现 | `CharacterManager`/`CommandSystem` |
 | **精力/体力规则** | 补回复、消耗与体力作为资源约束的闭环 | `GameConfig`/`BattleEngine` |
 | **设置系统** | 难度、文本速度等从枚举占位变为可用（含偏好持久化） | `Index`/`GameState` |
 | **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |
 | **玩家系统** | 从「与约会对象同构」演进到独立玩家职业/词条/成长 | `PlayerPanel` |
 | **战斗 / 休闲** | 从占位页落地为独立玩法 | `GameBattle`/`GameRelax` |
+
+> ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 
 **演进原则**：
 - 每步小步、可构建、行为可控。

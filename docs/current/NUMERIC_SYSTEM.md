@@ -94,7 +94,7 @@
 ### 2.5 UI 预判：置灰机制（`CommandPanel` 实现层，✅ 已留档）
 
 > 本节固化「指令合法性校验 → UI 置灰」的**完整实现链路**。引擎侧校验真源见 §2.2~§2.4（`deriveCandidate`/`candidateLegal`）；本节聚焦 **UI 层 `CommandPanel` 如何消费引擎判定做置灰**，避免重复拆解。
-> 关联：**按情欲专精等级解锁指令**（新增一级档位预检 `masteryLegal`）的设计见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)，等级在 `candidateLegal` 之后追加校验、复用本置灰链路。
+> 关联：**按情欲专精等级解锁/降级指令**的设计见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)（v2）。等级走「派生时降级」，`canDerive` 不再含等级闸门，故等级不足**不**复用本置灰链路；本置灰仅剩冷却拦截 + 基础非法（词集/可达/部位唯一）。
 
 **职责分层（关键认知）**：
 - **展示全集、校验裁量**：`CommandPanel.getCurrentOptions()` 的候选选项**恒取 `optionPartsData['']`**（`option_parts.json` 的空键"全部位全表"，见该文件 `L276`）——UI 展示全部候选部位；

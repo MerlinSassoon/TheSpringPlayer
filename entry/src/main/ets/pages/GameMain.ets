@@ -101,7 +101,9 @@ struct GameMain {
     }
     // 通过 TameDataManager/CommandSystem 生成指令（结构化当前状态）
     const tdm = this.session.getTameDataManager()
-    tdm.getCurrentCommand(categoryIndex, categoryItem, optionParts)
+    // V2 情欲专精：以「指令发出者（玩家）」lustLevel 为降级档（默认 1 兜底）
+    const level = this.playerLevel()
+    tdm.getCurrentCommand(categoryIndex, categoryItem, optionParts, level)
     const state = tdm.currentCommand
 
     // 执行双主体结算（业务逻辑在 DateSessionManager 内）
@@ -118,12 +120,19 @@ struct GameMain {
 
   /**
    * 供 CommandPanel 查询某选项是否可派生（方案C：回调上抛，组件不直接依赖 Manager）
+   * V2 语义：仅基础可达/合法才 false（置灰）；等级受限经降级派生仍返回 true。
    */
   private handleCanDerive(categoryIndex: number, categoryItem: string, optionParts: string): boolean {
     if (!this.session) {
       return true
     }
-    return this.session.getTameDataManager().canDerive(categoryIndex, categoryItem, optionParts)
+    return this.session.getTameDataManager().canDerive(categoryIndex, categoryItem, optionParts, this.playerLevel())
+  }
+
+  // V2 情欲专精：读取「指令发出者（玩家）」lustLevel 作为降级档；session/player 缺失时按 1（最低档）兜底。
+  private playerLevel(): number {
+    const player = this.session ? this.session.getPlayer() : undefined
+    return (player && player.lustLevel) ? player.lustLevel : 1
   }
 
   /**

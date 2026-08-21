@@ -95,4 +95,5 @@ export interface CharacterInstance extends CharacterTemplate {
   lustProfile: LustProfile // 情欲上下文（含欢愉条实时值）
   vitals: VitalStats // 三状态条实时值（与 lustProfile.pleasureBar 同步）
   ejacCools: number // 射精后的冷却：剩余禁体位指令数（0~EJAC_COOL_DURATION）
+  dateCount?: number // 进局累计次数（情欲专精升级计数，缺省 0；见 LUST_LEVEL_SYSTEM.md §4.2）
 }

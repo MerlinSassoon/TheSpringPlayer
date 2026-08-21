@@ -398,7 +398,9 @@ export class CommandSystem {
   }
 
   // ===== 指令派生（复合状态机） =====
-  getCurrentCommand(categoryIndex: number, categoryItem: string, optionParts: string): void {
+  // V2 情欲专精降级：level 为「指令发出者（玩家）」的 lustLevel（见 LUST_LEVEL_SYSTEM.md §2.3）。
+  // 未取到等级时按默认 1（最低档）处理，最保守不会跑出超等级形态。
+  getCurrentCommand(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): void {
     if (optionParts === '拔出') {
       this.currentState = withdrawCommandState();
       this.afterCommit();
@@ -410,7 +412,7 @@ export class CommandSystem {
       return;
     }
 
-    const candidate = this.deriveCandidate(categoryIndex, categoryItem, optionParts);
+    const candidate = this.deriveCandidate(categoryIndex, categoryItem, optionParts, level);
     if (candidate === null) {
       console.warn(`[CommandSystem] 非法指令，已拒绝: ${this.categoryList[categoryIndex]} ${categoryItem} ${optionParts}`);
       return;
@@ -419,24 +421,27 @@ export class CommandSystem {
     this.afterCommit();
   }
 
-  // 供 UI 预判（置灰不可派生/非法选项）：选中该部位可否派生出合法指令
-  canDerive(categoryIndex: number, categoryItem: string, optionParts: string): boolean {
+  // 供 UI 预判（置灰不可派生/非法选项）：选中该部位可否派生出合法指令。
+  // V2 语义：仅反映「基础可达/合法」（体位词集+可达+部位唯一），不再含等级闸门；
+  // 等级受限目标经降级派生仍非 null → 可点，不置灰（见 LUST_LEVEL_SYSTEM.md §3）。
+  canDerive(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): boolean {
     if (optionParts === '拔出' || optionParts === '射精') {
       return true;
     }
-    return this.deriveCandidate(categoryIndex, categoryItem, optionParts) !== null;
+    return this.deriveCandidate(categoryIndex, categoryItem, optionParts, level) !== null;
   }
 
   // 统一纯函数：派生 + 校验。返回合法候选状态，非法返回 null。直接消费结构化 currentState，无字符串往返。
-  private deriveCandidate(categoryIndex: number, categoryItem: string, optionParts: string): CommandState | null {
+  // V2：在各级派生内按 level 降级产出，nextState 恒为玩家当前等级可执行形态；candidateLegal 硬约束不变，仅校验降级后的形态。
+  private deriveCandidate(categoryIndex: number, categoryItem: string, optionParts: string, level: number): CommandState | null {
     const category = this.categoryList[categoryIndex];
     const cur = this.currentState;
 
     let nextState: CommandState | null;
     if (category === '操干') {
-      nextState = this.derivePostureState(cur, optionParts, categoryItem);
+      nextState = this.derivePostureState(cur, optionParts, categoryItem, level);
     } else if (category === KISS || category === STROKE) {
-      nextState = this.deriveActionState(cur, category, optionParts);
+      nextState = this.deriveActionState(cur, category, optionParts, level);
     } else {
       console.warn('[CommandSystem] 未知指令类别:', category);
       return null;
@@ -451,16 +456,20 @@ export class CommandSystem {
     return nextState;
   }
 
-  private derivePostureState(state: CommandState, optionParts: string, categoryItem: string): CommandState {
+  private derivePostureState(state: CommandState, optionParts: string, categoryItem: string, level: number): CommandState {
     const newPosture = `${optionParts}（${categoryItem}）`;
     // 体位变更（新体位 ≠ 当前停留体位）：从「当前停留体位」单次转换到新体位。
     // 若当前已是转换态（含"到"），只取落点作为起点，保证最多一次「A到B」转换（不无限拼接成 A到B到C…）。
+    // V2 ② 体位转换降级（§2.2）：体位转换（A到B）需 Lv2；Lv1 时直接确立 B（去"到"，无转换事件）。
     if (state.posture && state.posture !== newPosture) {
       const from = this.postureStay(state.posture);
       if (from === newPosture) {
         return { kind: 'normal', posture: newPosture, segments: [] };
       }
-      return { kind: 'normal', posture: `${from}到${newPosture}`, segments: [] };
+      if (level >= 2) {
+        return { kind: 'normal', posture: `${from}到${newPosture}`, segments: [] };
+      }
+      return { kind: 'normal', posture: newPosture, segments: [] };
     }
     return { kind: 'normal', posture: newPosture, segments: [] };
   }
@@ -493,7 +502,7 @@ export class CommandSystem {
    *       已达2段 → 顶掉非末段段（index0），新动作置末段（部位不重复 vs 保留段）。
    * 约束：最多两段；一个部位只被动作一次；仅末段可延伸（前段无延伸）。
    */
-  private deriveActionState(state: CommandState, action: string, optionParts: string): CommandState | null {
+  private deriveActionState(state: CommandState, action: string, optionParts: string, level: number): CommandState | null {
     // 目标合法性
     if (!this.isTargetIn(state.posture, action, optionParts)) {
       console.warn(`[CommandSystem] ${action}目标不在词集内: ${optionParts}`);
@@ -512,6 +521,13 @@ export class CommandSystem {
       return next;
     }
 
+    // V2 ③ 双段防御降级（§2.2）：若当前已存在 2 段而玩家不足 Lv3（历史/加载/局内降级等），
+    // 一律降为「体位 + 新动作（末段）」单段，避免产出超等级双段形态。
+    if (count >= 2 && level < 3) {
+      next.segments = [{ action: action, start: optionParts, end: '' }];
+      return next;
+    }
+
     const last = next.segments[count - 1];
     // 同动作（重点动作）：从"停留点"(末段终点 end 优先，否则起点 start) 继续延伸
     if (last.action === action) {
@@ -520,6 +536,11 @@ export class CommandSystem {
         return null; // 原地，无法派生新指令
       }
       if (this.canReach(stay, optionParts)) {
+        // V2 ① 延伸降级（§2.2）：亲吻X到Y 需 Lv2。Lv1 时去延伸 → 重置为单段新目标（亲吻Y），丢弃前缀。
+        if (level < 2) {
+          next.segments = [{ action: action, start: optionParts, end: '' }];
+          return next;
+        }
         // 新段 = 亲吻[停留点]到[新目标]。如 亲吻额头到耳廓 + 亲吻额头 → 亲吻耳廓到额头
         next.segments[count - 1] = { action: action, start: stay, end: optionParts };
         return next;
@@ -529,7 +550,13 @@ export class CommandSystem {
       return next;
     }
 
-    // 异动作
+    // 异动作：双段（亲吻并爱抚）需 Lv3；V2 ③ 双段降级（§2.2）：Lv<3 只产单段「新动作（末段）」。
+    if (level < 3) {
+      next.segments = [{ action: action, start: optionParts, end: '' }];
+      return next;
+    }
+
+    // 异动作（Lv3）
     if (count < 2) {
       // 追加为新末段；被前置的原段必须收敛为单目标（去延伸，取其落点）
       if (this.segmentTargetOverlaps(next.segments, optionParts)) {

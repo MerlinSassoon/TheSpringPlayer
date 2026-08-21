@@ -116,6 +116,17 @@ export class DateSessionManager {
 
     // 玩家：取全局玩家数据（若无则创建默认玩家），复制局内副本
     const pSrc = stateManager.getPlayer()
+    // V2 情欲专精升级计数（范围 B，占位口径，见 LUST_LEVEL_SYSTEM.md §4）：
+    // 以「指令发出者（玩家）」为升级主体，进入一次约会会话计一次进局；达阈值直接改源玩家实例升级（不经注册表，
+    // 避免存档加载的玩家未注册到 CharacterManager 导致升级失败）。随后用（可能已升级的）源玩家复制工作副本，
+    // 使局内指令降级档反映最新 lustLevel。
+    let playerUpgraded = false
+    if (pSrc) {
+      playerUpgraded = cm.recordDateSession(pSrc)
+      if (playerUpgraded) {
+        console.log(`[DateSession] 情欲专精升级！玩家现为 Lv${pSrc.lustLevel}（lustBaseValue=${pSrc.lustBaseValue}）`)
+      }
+    }
     const player = pSrc ? cm.cloneCharacter(pSrc) : cm.createCharacter('scholar_001')
 
     return new DateSessionManager(partner, player, tameDataManager)

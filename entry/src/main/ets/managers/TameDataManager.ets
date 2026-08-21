@@ -60,12 +60,13 @@ export class TameDataManager {
   }
 
   // ===== 指令系统 =====
-  getCurrentCommand(categoryIndex: number, categoryItem: string, optionParts: string): void {
-    this.cs.getCurrentCommand(categoryIndex, categoryItem, optionParts);
+  // V2 情欲专精：level = 指令发出者（玩家）lustLevel（见 LUST_LEVEL_SYSTEM.md §2.3），默认 1（最低档降级）。
+  getCurrentCommand(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): void {
+    this.cs.getCurrentCommand(categoryIndex, categoryItem, optionParts, level);
   }
-  // 供 UI 预判当前部位按键可否派生出合法指令
-  canDerive(categoryIndex: number, categoryItem: string, optionParts: string): boolean {
-    return this.cs.canDerive(categoryIndex, categoryItem, optionParts);
+  // 供 UI 预判当前部位按键可否派生出合法指令（V2 仅反映基础可达/合法，等级受限经降级派生仍可点）
+  canDerive(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): boolean {
+    return this.cs.canDerive(categoryIndex, categoryItem, optionParts, level);
   }
   organizeLanguage(currentCategoryIndex: number, replaceText: string): string {
     return this.cs.organizeLanguage(currentCategoryIndex, replaceText);

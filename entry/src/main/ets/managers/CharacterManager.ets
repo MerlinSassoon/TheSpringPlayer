@@ -8,7 +8,7 @@ import {
 import {
   DEFAULT_LUST_LEVEL_CAP, LUST_BASE_BY_LEVEL, DEFAULT_LUST_LEVEL, DEFAULT_LUST_BASE_VALUE,
   DEFAULT_PLEASURE_BAR_CAP, DEFAULT_ENERGY_CAP, DEFAULT_STAMINA_CAP,
-  DEFAULT_BODY_SENSITIVITY
+  DEFAULT_BODY_SENSITIVITY, LUST_MASTERY_UPGRADE_ROUNDS
 } from '../configs/GameConfig'
 import { BODY_PART_NAMES } from '../configs/TraitConfig'
 
@@ -137,7 +137,8 @@ export class CharacterManager {
       currentPhase: 0,
       lustProfile,
       vitals,
-      ejacCools: 0
+      ejacCools: 0,
+      dateCount: 0
     }
 
     this.characters.set(instance.instanceId, instance)
@@ -186,7 +187,8 @@ export class CharacterManager {
         lustMultiplier: src.lustProfile.lustMultiplier
       },
       vitals: this.cloneVitals(src.vitals),
-      ejacCools: src.ejacCools
+      ejacCools: src.ejacCools,
+      dateCount: src.dateCount ?? 0
     }
     return clone
   }
@@ -226,13 +228,36 @@ export class CharacterManager {
   upgradeLustLevel(instanceId: string): void {
     const character = this.characters.get(instanceId)
     if (!character) return
-    if (character.lustLevel >= character.lustLevelCap) return
+    this.upgradeLustLevelOn(character)
+  }
+
+  // 直接在实例上做情欲专精升级（不依赖 this.characters 注册表）。
+  // 适配存档加载的玩家等「不在注册表」的角色。返回是否实际升级（达 cap 则 false）。
+  upgradeLustLevelOn(character: CharacterInstance): boolean {
+    if (!character) return false
+    if (character.lustLevel >= character.lustLevelCap) return false
 
     character.lustLevel += 1
     const newBase = this.lustBaseForLevel(character.lustLevel)
     character.lustBaseValue = newBase
     character.lustProfile.lustBaseValue = newBase
-    this.characters.set(instanceId, character)
+    return true
+  }
+
+  // 登记一次进局（情欲专精升级计数，占位口径，见 LUST_LEVEL_SYSTEM.md §4）：
+  // 玩家 dateCount +1，并按 LUST_MASTERY_UPGRADE_ROUNDS 阈值直接升级（不经注册表）。
+  // 返回本次是否发生升级。
+  recordDateSession(player: CharacterInstance): boolean {
+    if (!player) return false
+    player.dateCount = (player.dateCount ?? 0) + 1
+    let upgraded = false
+    for (let lv = 2; lv <= player.lustLevelCap; lv++) {
+      const threshold = LUST_MASTERY_UPGRADE_ROUNDS[lv - 2]
+      if (threshold !== undefined && (player.dateCount ?? 0) >= threshold && player.lustLevel < lv) {
+        upgraded = this.upgradeLustLevelOn(player) || upgraded
+      }
+    }
+    return upgraded
   }
 
   // ===== 查询 / 更新 =====
