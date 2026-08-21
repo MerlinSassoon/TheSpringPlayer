@@ -133,15 +133,16 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 - `posturePart`：体位持续句（`holding[]` 随机或 `start`）
 - `segParts`：各段动作语素（按段序；未命中为 `null`），单段定位「体位+段」→「无体位段」降级
 
-**`organizeLanguage` normal 分支（级联四档，逐级降级、绝不空屏）：**
-1. **整串精写命中** → `[体位持续句前言?] + precise`（保留原行为）
-2. **单段组合**（1 段）→ `[体位持续句前言?] + seg.action/body/result`
-3. **双段组合**（2 段，口/手双轨）→ `composeDualTrack`：
+**`organizeLanguage` normal 分支（级联五档，逐级降级、绝不空屏）：**
+1. **整串精写命中**（`lookup.precise`）→ `[体位持续句前言?] + precise`（保留原行为，仅动作段>0时尝试）
+2. **单段组合**（`segments.length === 1`）→ `[体位持续句前言?] + seg.action/body/result`
+3. **双段组合**（`segments.length === 2`，口/手双轨）→ `composeDualTrack`：
    - 亲吻段=口系整句行动语素；爱抚段=手系（`stripYou` 去句首"你"）
    - 连接模板来自常量池 `configs/TextTemplates.ets`（B5-6）：`你一边{kiss}，一边{stroke}` / `你{kiss}的同时，手上{stroke}` / `你身前{kiss}，身后手上{stroke}`（随机）
    - 体位下复合段由定位器无体位降级天然覆盖（B5-5）
    - 收束 = 后段（末段/最新动作）`result`
-4. **降级通用句** `fallbackParagraph()`（B5-2）：`你继续对{target}的{亲吻|爱抚}。`——绝不为空
+4. **纯体位 / 体位转换**（`segments.length === 0`，`.031` 补充）→ 直接取整串（`renderState`）对应文本库 `start` 三语素（转换事件正文 `A（标记）到B（标记）`）；未命中再降级
+5. **降级通用句** `fallbackParagraph()`（B5-2）：`你继续对{target}的{亲吻|爱抚}。`——绝不为空
 
 **`afterCommit` 告警（B5-7）**：仅当「定位后仍无任何语素」（precise/s 各段/体位句均无）才告警，避免可组合覆盖场景误报。
 
@@ -306,14 +307,16 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ### 待决策/待办（下个会话从这续）
 1. **B 阶段构建验证**：B5-1~B5-7 需 DevEco/hvigor 编译确认；运行期抽查复合段文本非空、无病句（§B-4）。
-2. （后续）数值联动反应句；重跑 `gen_legal_commands.py` 同步快照；层级②/①。
+2. **方案一（已确认方向）**：收敛「程序拼键」为单一适配层 `TextLibrary`，封装 `getPoseWord`/`getActionSentence` 等语义方法，取代散落的 `scenarioInteraction[key]` 魔法拼接；**文本库暂不改、精写优先**。完整设计与迁移路径见 `docs/REFACTOR_TEXT_ADAPTER.md`。
+3. （后续）数值联动反应句；重跑 `gen_legal_commands.py` 同步快照；层级②/①。
 
 ---
 
 ## 8. 待办清单
 
 - [x] **A 阶段：结构化真源** —— `CommandState.kind` + 接口改 `CommandState` + `lastState`（已完成）
-- [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码，**待 DevEco 编译验证**
+- [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码并提交（`20260821.1.031`），**待 DevEco 编译验证**；含纯体位/转换整串直取档（`NUMERIC_SYSTEM.md` §2.4.1 落点规约）
+- [ ] **方案一：文本库适配层**（收敛键构造为单一规约）—— 见 `docs/REFACTOR_TEXT_ADAPTER.md`
 - [ ] （后续）数值系统联动：反应句按欢愉/精力选 + 先押后写机制
 - [ ] （后续）重跑 `gen_legal_commands.py` 同步 txt 快照（消除漂移）
 - [ ] （后续）层级② 双轨兜底；层级① 原子化暂缓
@@ -322,8 +325,8 @@ ScenarioInstant { start }                    // 瞬时：仅 start
 
 ## 8.1 B 阶段实现快照（已编码，待编译验证）
 
-- **改动文件**：`managers/CommandSystem.ets`（新增 `lookupScenario` / `posturePartOf` / `lookupSegment` / `composeDualTrack` / `stripYou` / `fallbackParagraph` / `hasAnyLocatedText`；重写 `organizeLanguage` normal 分支；`afterCommit` 告警改定位后仍无才报）；新增 `configs/TextTemplates.ets`（模板常量池）。
-- **组合流程**：整串精写(precise) → 单段组合 → 双段组合(口/手双轨) → 通用降级句（绝不空屏）。
+- **改动文件**：`managers/CommandSystem.ets`（新增 `lookupScenario` / `posturePartOf` / `lookupSegment` / `composeDualTrack` / `stripYou` / `fallbackParagraph` / `hasAnyLocatedText`；重写 `organizeLanguage` normal 分支，含 **纯体位/体位转换 `segments.length === 0` 整串直取档**；新增 `postureStay` 落点规约；`afterCommit` 告警改定位后仍无才报）；新增 `configs/TextTemplates.ets`（模板常量池）。
+- **组合流程**：整串精写(precise) → 单段组合 → 双段组合(口/手双轨) → **纯体位/转换整串直取** → 通用降级句（绝不空屏）。体位落定规约（转换态用落点 B）见 `NUMERIC_SYSTEM.md` §2.4.1。
 - **待办**：DevEco/hvigor 编译验证；运行期抽查复合段文本非空、无病句。
 
 ---

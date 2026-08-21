@@ -291,6 +291,7 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 ## 13. 相关文档
 
 - 项目总览：`docs/Readme.md`
-- 文本系统（指令文本组合）：`docs/TEXT_SYSTEM.md`
+- 文本系统（指令文本组合）：`docs/TEXT_SYSTEM.md`（含 §2.4.1 体位转换态落点规约在本档 §2.4.1，见上）
+- 文本库适配层（方案一，收敛拼键为单一规约）：`docs/REFACTOR_TEXT_ADAPTER.md`
 - 分层架构与依赖方向：`docs/ARCHITECTURE.md`
 - 进度与占位辨析：`docs/PROJECT_STATUS.md`

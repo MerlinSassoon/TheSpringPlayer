@@ -108,3 +108,4 @@
 - 存档页解耦合方案：`docs/REFACTOR_SAVE_SLOT_SELECT.md`
 - 指令数值系统理解：`docs/NUMERIC_SYSTEM.md`
 - 文本系统理解与规划：`docs/TEXT_SYSTEM.md`
+- 文本库适配层（方案一，收敛拼键为单一规约）：`docs/REFACTOR_TEXT_ADAPTER.md`

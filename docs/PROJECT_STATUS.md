@@ -26,11 +26,12 @@
 
 ### 1.1 已实现的机制（真实逻辑，非占位）
 
-- **指令系统**：`CommandSystem.ets`（`20260821.1.029` 已重构为「结构化真源」）
+- **指令系统**：`CommandSystem.ets`（`20260821.1.029` 已重构为「结构化真源」；`20260821.1.031` 完成文本定位器与级联组合）
   - **结构化 `CommandState` 为唯一真源**：`currentState`（`kind: none|normal|withdraw|ejaculate` + `posture` + `segments[]`）承载派生/校验/数值状态，替代字符串 `instantCommand`；`sustainPosture` 替代 `sustainCommand`。字符串仅在文本查键/日志时经 `renderState()` 瞬时生成，无「序列化 ↔ 反序列化」往返。
   - 体位转换、亲吻/爱抚动作段组合（最多两段）、可达性校验、部位唯一性（`deriveActionState` / `derivePostureState` / `candidateLegal` / `canDerive`）。
-  - 文本生成（`organizeLanguage`：normal 取 start/holding，withdraw 取 end，ejaculate 射精句，none 开场句 + `{target}` 占位替换）。
-  - 专项理解文档：指令数值（乘区公式/双主体/词条注入/占位辨析）→ [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；文本库/指令空间硬约束/组合规划 → [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)。
+  - 转换态落点规约 `postureStay`（取转换串落点 B，sustain/词集/动作段均以 B 为准），见 `NUMERIC_SYSTEM.md` §2.4.1。
+  - 文本生成（`organizeLanguage`：**B 阶段**结构化定位器 `lookupScenario` + 级联五档——整串精写→单段→双段(口/手双轨模板池 `configs/TextTemplates`)→纯体位/转换整串直取→通用降级句，**永不空屏**；withdraw 取 end，ejaculate 射精句，none 开场句 + `{target}` 占位替换）。
+  - 专项理解文档：指令数值（乘区公式/双主体/词条注入/占位辨析）→ [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；文本库/指令空间硬约束/组合规划 → [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；**文本库适配层（方案一）** → [`docs/REFACTOR_TEXT_ADAPTER.md`](REFACTOR_TEXT_ADAPTER.md)。
 - **双主体数值结算**：`CommandSystem` 的 `calculateLustValueFor` / `calculateEnergyValueFor` / `ejacStaminaCostFor` / `staminaCostByPosture`（接口统一改 `CommandState` 入参）。
   - **约会对象（partner）** 与 **玩家（player）** 各用自己的 `LustProfile`、各自解析性器官敏感度。
 - **词条系统**：`TraitConfig.ets` + `LustProfile.traits` + `TraitDefinitionManager.ets`
@@ -119,12 +120,13 @@ resources/        资源与配置数据（rawfile JSON、media 立绘、element�
 
 1. ✅ ~~**词条系统落地**~~ —— 已完成：`traits` 经 `TraitConfig` 聚合进 `traitGains`，覆盖指令（亲吻/爱抚/体位）/身体（20 部位）/精力（独立乘区）/体位扣体/射精扣体。后续可扩充定义表词条、接入部位敏感度定制。
 2. ✅ ~~**指令系统结构化真源**~~ —— 已完成（`20260821.1.029`）：`CommandState` 为唯一真源，派生/校验/数值/文本统一消费结构化状态。理解见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)。
-3. ◐ **文本系统 B 阶段** —— **已编码完成，待编译验证**（[`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §B：B5-1~B5-7 已实现）。目标：让复合段（~7750 条合法指令，现 92% 无文本）产出组合文本 + 永不空屏；结构化定位器 + 单/双段组合（口/手双轨连接模板池）+ 通用降级句。**待 DevEco/hvigor 编译验证 + 运行期抽查**。
-4. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
-5. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
-6. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。
-7. **时间系统推进** —— `Day`/时段真正随玩法变化，作为后续系统（如运势）的时间基座。
-8. **玩家系统** —— 从「与约会对象同构」演进到独立玩家特性。
+3. ◐ **文本系统 B 阶段** —— **已编码完成并提交（`20260821.1.031`），待编译验证**（[`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §B：B5-1~B5-7 已实现）。目标：让复合段（~7750 条合法指令，现 92% 无文本）产出组合文本 + 永不空屏；结构化定位器 + 单/双段组合（口/手双轨连接模板池）+ 纯体位/转换整串直取档 + 通用降级句。**待 DevEco/hvigor 编译验证 + 运行期抽查**。
+4. ☐ **文本库适配层（方案一）** —— 收敛「程序拼键」为单一规约：封装 `TextLibrary` 语义方法取代散落的 `scenarioInteraction[key]` 魔法拼接；**文本库暂不改、精写优先**。完整设计见 [`docs/REFACTOR_TEXT_ADAPTER.md`](REFACTOR_TEXT_ADAPTER.md)。
+5. **情欲专精成长触发** —— 给 `upgradeLustLevel` 接上真实触发点，让「专精升级」成为可玩机制。
+6. **精力/体力规则完善** —— 目前只有上限和扣减，补充回复、消耗与体力作为资源约束的闭环。
+7. **设置系统生效** —— 把 `Index`/`GameState` 里的难度、文本速度从枚举占位变为可用。
+8. **时间系统推进** —— `Day`/时段真正随玩法变化，作为后续系统（如运势）的时间基座。
+9. **玩家系统** —— 从「与约会对象同构」演进到独立玩家特性。
 
 **演进原则**：
 - 每步小步、可构建、行为可控。
