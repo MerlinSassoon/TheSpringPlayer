@@ -19,7 +19,7 @@ export const LUST_BASE_BY_LEVEL: Record<number, number> = {
   2: 15,
   3: 20
 }
-export const DEFAULT_LUST_LEVEL = 3
+export const DEFAULT_LUST_LEVEL = 1
 // 情欲专精基础值默认（无 profile 兜底）
 export const DEFAULT_LUST_BASE_VALUE = 10
 // 情欲专精升级进局阈值（占位口径）：升 Lv2 需进局 100 次，升 Lv3 需进局 500 次（见 LUST_LEVEL_SYSTEM.md §4.1）
