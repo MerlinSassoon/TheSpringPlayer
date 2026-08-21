@@ -163,6 +163,8 @@ tools/          指令合法性校验脚本（Python）
 ```
 
 > 详细分层职责与依赖方向铁律见 [`docs/ARCHITECTURE.md`](ARCHITECTURE.md)。
+> 文本库/指令组合/约束文件/生成工具的理解与文本优化规划见 [`docs/TEXT_SYSTEM.md`](TEXT_SYSTEM.md)。
+> 指令数值系统（乘区公式/双主体结算/词条注入/占位辨析）的完整理解见 [`docs/NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)。
 
 ---
 

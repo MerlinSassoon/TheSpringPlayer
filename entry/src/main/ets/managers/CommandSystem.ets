@@ -1,7 +1,9 @@
 // managers/CommandSystem.ets
 // 指令系统 + 数值系统 合并模块。
-// 确定指令即确定数值：一条指令串可解析出 [基础动作/体位、同调动作、部位]，进而算出欢愉值。
-// 指令串是唯一真源(instantCommand/sustainCommand)，派生/数值/文本用时经 parseState 解析。
+// 确定指令即确定数值：一条指令（结构化 CommandState/currentState 为真源）解析出
+// [基础动作/体位、同调动作、部位]，进而算出欢愉值。
+// currentState/sustainPosture 是结构化真源；字符串仅在被需要（文本查键/日志）时经 renderState 瞬时生成。
+// parser/数值/文本均直接消费结构化状态，无「序列化→反序列化」往返。
 // 为未来 人物系统/词条系统 预留可插拔 PersonaProvider 接口。
 
 import util from '@ohos.util';
@@ -59,11 +61,26 @@ export interface LustSegment {
   end: string    // 终点部位（'' 表示单目标无延伸）
 }
 
-// 复合状态：体位 + 动作段列表（亲吻/爱抚各最多一个）
+// 指令形态判别
+export type CommandKind =
+  | 'none'       // 空状态（未押单）
+  | 'normal'     // 常规：体位 + 动作段
+  | 'withdraw'   // 拔出
+  | 'ejaculate'  // 射精
+
+// 复合状态：指令形态 + 体位 + 动作段列表（亲吻/爱抚各最多一个）
+// 真源由「结构化字段」承载，不再依赖字符串序列化；
+// 字符串仅在需要文本查键/日志时才经 renderState() 瞬时生成。
 export interface CommandState {
-  posture: string // 体位名（含标记）或 ''（无体位）
+  kind: CommandKind // 指令形态判别
+  posture: string // 体位名（含标记）或 ''（无体位）；体位转换形如 'A到B'
   segments: LustSegment[] // 0-2 段（亲吻/爱抚各最多一个）
 }
+
+// 静态工厂：构造空 / 拔出 / 射精 等特殊态
+export const emptyCommandState = (): CommandState => ({ kind: 'none', posture: '', segments: [] })
+export const withdrawCommandState = (): CommandState => ({ kind: 'withdraw', posture: '', segments: [] })
+export const ejaculateCommandState = (): CommandState => ({ kind: 'ejaculate', posture: '', segments: [] })
 
 // 动作类别（亲吻/爱抚）基础倍率与同调倍率
 export interface CategoryRate {
@@ -207,8 +224,9 @@ export class CommandSystem {
   private readonly validTargets: string[] = []
   private readonly reachability: ReachabilityTable = {}
 
-  instantCommand: string = ''
-  sustainCommand: string = ''
+  // 结构化真源：当前押单 / 持续体位（替代字符串真源）
+  currentState: CommandState = emptyCommandState()
+  sustainPosture: string = ''
 
   private persona: PersonaProvider;
 
@@ -317,9 +335,19 @@ export class CommandSystem {
   }
 
   // ===== 复合状态：解析 / 派生 / 渲染 =====
+  // 兼容进口：从字符串指令还原为结构化状态（主要供旧文本库查键路径保留；新流直接持 CommandState）
   parseState(cmd: string): CommandState {
-    const state: CommandState = { posture: '', segments: [] };
-    if (!cmd || cmd === '拔出' || cmd === '射精') {
+    const state: CommandState = { kind: 'normal', posture: '', segments: [] };
+    if (!cmd) {
+      state.kind = 'none';
+      return state;
+    }
+    if (cmd === '拔出') {
+      state.kind = 'withdraw';
+      return state;
+    }
+    if (cmd === '射精') {
+      state.kind = 'ejaculate';
       return state;
     }
     // 体位转换: 体位A（标记）到体位B（标记） → 用 B
@@ -356,6 +384,9 @@ export class CommandSystem {
   }
 
   renderState(state: CommandState): string {
+    if (state.kind === 'withdraw') return '拔出';
+    if (state.kind === 'ejaculate') return '射精';
+    if (state.kind === 'none') return '';
     const segTexts: string[] = [];
     for (const s of state.segments) {
       segTexts.push(s.end !== '' ? `${s.action}${s.start}到${s.end}` : `${s.action}${s.start}`);
@@ -370,12 +401,12 @@ export class CommandSystem {
   // ===== 指令派生（复合状态机） =====
   getCurrentCommand(categoryIndex: number, categoryItem: string, optionParts: string): void {
     if (optionParts === '拔出') {
-      this.instantCommand = '拔出';
+      this.currentState = withdrawCommandState();
       this.afterCommit();
       return;
     }
     if (optionParts === '射精') {
-      this.instantCommand = '射精';
+      this.currentState = ejaculateCommandState();
       this.afterCommit();
       return;
     }
@@ -385,7 +416,7 @@ export class CommandSystem {
       console.warn(`[CommandSystem] 非法指令，已拒绝: ${this.categoryList[categoryIndex]} ${categoryItem} ${optionParts}`);
       return;
     }
-    this.instantCommand = candidate;
+    this.currentState = candidate;
     this.afterCommit();
   }
 
@@ -397,10 +428,10 @@ export class CommandSystem {
     return this.deriveCandidate(categoryIndex, categoryItem, optionParts) !== null;
   }
 
-  // 统一纯函数：派生 + 校验。返回合法候选指令串，非法返回 null。
-  private deriveCandidate(categoryIndex: number, categoryItem: string, optionParts: string): string | null {
+  // 统一纯函数：派生 + 校验。返回合法候选状态，非法返回 null。直接消费结构化 currentState，无字符串往返。
+  private deriveCandidate(categoryIndex: number, categoryItem: string, optionParts: string): CommandState | null {
     const category = this.categoryList[categoryIndex];
-    const cur = this.parseState(this.instantCommand);
+    const cur = this.currentState;
 
     let nextState: CommandState | null;
     if (category === '操干') {
@@ -415,19 +446,18 @@ export class CommandSystem {
       return null;
     }
 
-    const candidate = this.renderState(nextState);
-    if (!this.candidateLegal(candidate)) {
+    if (!this.candidateLegal(nextState)) {
       return null;
     }
-    return candidate;
+    return nextState;
   }
 
   private derivePostureState(state: CommandState, optionParts: string, categoryItem: string): CommandState {
     const newPosture = `${optionParts}（${categoryItem}）`;
+    const next: CommandState = { kind: 'normal', posture: newPosture, segments: [] };
     // 移位：体位变更重置动作段
-    const next: CommandState = { posture: newPosture, segments: [] };
     if (state.posture && state.posture !== newPosture) {
-      return { posture: `${state.posture}到${newPosture}`, segments: [] };
+      return { kind: 'normal', posture: `${state.posture}到${newPosture}`, segments: [] };
     }
     return next;
   }
@@ -450,7 +480,7 @@ export class CommandSystem {
       return null;
     }
 
-    const next: CommandState = { posture: state.posture, segments: [] };
+    const next: CommandState = { kind: 'normal', posture: state.posture, segments: [] };
     for (const s of state.segments) {
       next.segments.push({ action: s.action, start: s.start, end: s.end });
     }
@@ -523,9 +553,9 @@ export class CommandSystem {
     return false;
   }
 
-  // 纯校验：候选指令串在硬约束下是否合法（体位/词集/延伸/部位唯一）。纯查询无副作用。
-  private candidateLegal(candidate: string): boolean {
-    const state = this.parseState(candidate);
+  // 纯校验：候选指令状态在硬约束下是否合法（体位/词集/延伸/部位唯一）。直接消费结构化 state，纯查询无副作用。
+  private candidateLegal(state: CommandState): boolean {
+    if (state.kind !== 'normal') return true
     // 体位合法（转换态直接取B，纯体位需在词表）
     if (state.posture.indexOf('到') < 0 && state.posture !== '' && this.validPostures.indexOf(state.posture) < 0) {
       return false;
@@ -555,18 +585,18 @@ export class CommandSystem {
   }
 
   private syncSustainCommand(): void {
-    const state = this.parseState(this.instantCommand);
-    this.sustainCommand = state.posture;
+    // 持续体位 = 当前（normal）指令的体位本体；特殊态无体位
+    this.sustainPosture = (this.currentState.kind === 'normal') ? this.currentState.posture : '';
   }
 
   private afterCommit(): void {
     this.syncSustainCommand();
+    const cmdStr = this.renderState(this.currentState);
     // 合法指令但场景文本库暂无对应文本时提示（不否决）
-    if (this.instantCommand && this.instantCommand !== '拔出' && this.instantCommand !== '射精'
-      && !this.scenarioInteraction[this.instantCommand]) {
-      console.warn(`[CommandSystem] 指令合法但文本库未覆盖: ${this.instantCommand}`);
+    if (this.currentState.kind === 'normal' && !this.scenarioInteraction[cmdStr]) {
+      console.warn(`[CommandSystem] 指令合法但文本库未覆盖: ${cmdStr}`);
     }
-    console.log(`[CommandSystem] 已更新 // instant: ${this.instantCommand}  sustain: ${this.sustainCommand}`);
+    console.log(`[CommandSystem] 已更新 // instant: ${cmdStr}  sustain: ${this.sustainPosture}`);
   }
 
   parseInstantCommand(instantCommand: string): CommandParseResult | null {
@@ -591,24 +621,22 @@ export class CommandSystem {
   // ===== 文本生成 =====
   organizeLanguage(_currentCategoryIndex: number, replaceText: string): string {
     let paragraph = ''
-    if (this.instantCommand === '拔出') {
-      paragraph = this.getEndParagraph(this.sustainCommand);
+    if (this.currentState.kind === 'withdraw') {
+      paragraph = this.getEndParagraph(this.sustainPosture);
       this.resetCommandState();
-    } else if (this.instantCommand === '射精') {
+    } else if (this.currentState.kind === 'ejaculate') {
       this.resetCommandState();
       paragraph = '两人一起射精';
+    } else if (this.currentState.kind === 'none') {
+      paragraph = `准备开始调教{target}...`;
     } else {
-      if (!this.instantCommand) {
-        paragraph = `准备开始调教{target}...`;
-      } else {
-        const start = this.getStartParagraph(this.instantCommand);
-        const holding = this.getHoldingParagraph(this.sustainCommand);
-        if (start) {
-          if (!holding) {
-            paragraph = `${start.action}，${start.body}，${start.result}。\n`
-          } else {
-            paragraph = `${holding.action}，${start.action}，${start.body}，${start.result}。\n`
-          }
+      const start = this.getStartParagraph(this.renderState(this.currentState));
+      const holding = this.getHoldingParagraph(this.sustainPosture);
+      if (start) {
+        if (!holding) {
+          paragraph = `${start.action}，${start.body}，${start.result}。\n`
+        } else {
+          paragraph = `${holding.action}，${start.action}，${start.body}，${start.result}。\n`
         }
       }
     }
@@ -617,8 +645,8 @@ export class CommandSystem {
 
   // 公开的指令状态重置（供每局开始调用，避免指令状态跨页面残留）
   resetCommandState(): void {
-    this.sustainCommand = '';
-    this.instantCommand = '';
+    this.sustainPosture = '';
+    this.currentState = emptyCommandState();
   }
 
   getEndParagraph(sustainCommand: string): string {
@@ -651,24 +679,29 @@ export class CommandSystem {
   }
 
   // ===== 数值计算 =====
-  parseLustInfo(cmd: string): LustCommandInfo {
+  // 结构化解析：输入 CommandState → LustCommandInfo（数值公式的结构化输入）
+  parseLustInfo(state: CommandState): LustCommandInfo {
     const emptyInfo: LustCommandInfo = { baseKind: '', baseRate: 0, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
-    if (!cmd) return emptyInfo
+    if (state.kind === 'none') return emptyInfo
 
-    const stopBase = this.lustRates.stop[cmd] ?? -1
-    if (stopBase >= 0) {
-      return { baseKind: cmd, baseRate: stopBase, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
+    // 停止类（拔出/射精）：取 stop 表倍率
+    if (state.kind === 'withdraw') {
+      return { baseKind: '拔出', baseRate: this.lustRates.stop['拔出'] ?? 0, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     }
-    const trans = /^(.+?)（(.+?)）到(.+?)（(.+?)）$/.exec(cmd)
+    if (state.kind === 'ejaculate') {
+      return { baseKind: '射精', baseRate: this.lustRates.stop['射精'] ?? 0, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
+    }
+
+    // 体位转换态：posture='A到B'，取 B 的体位倍率
+    const trans = /^(.+?)（(.+?)）到(.+?)（(.+?)）$/.exec(state.posture)
     if (trans && trans.length >= 5) {
       const toP = `${trans[3]}（${trans[4]}）`
       return { baseKind: toP, baseRate: this.postureBaseRate(toP), syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     }
-    if (this.lustRates.postures[cmd] !== undefined) {
-      return { baseKind: cmd, baseRate: this.postureBaseRate(cmd), syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
+    // 纯体位（无动作段）
+    if (state.posture !== '' && this.lustRates.postures[state.posture] !== undefined) {
+      return { baseKind: state.posture, baseRate: this.postureBaseRate(state.posture), syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     }
-
-    const state = this.parseState(cmd)
     if (state.segments.length === 0) return emptyInfo
 
     // 基础动作/体位
@@ -770,8 +803,9 @@ export class CommandSystem {
 
   // 双主体欢愉值：公式同 calc，但敏感度部位按 target 解析，且各自用各自 persona。
   // 词条指令增伤按指令类型取：体位指令取体位增伤、亲吻取亲吻增伤、爱抚取爱抚增伤。
-  calculateLustValueFor(target: CalcTarget, cmd: string, persona: PersonaProvider): number {
-    const info = this.parseLustInfo(cmd)
+  calculateLustValueFor(target: CalcTarget, state: CommandState, persona: PersonaProvider): number {
+    const cmd = this.renderState(state)
+    const info = this.parseLustInfo(state)
     const tag = target === 'player' ? '玩家' : '约会对象'
     if (!info.baseKind) {
       console.log(`[数值/欢愉][${tag}] 指令无效或空，返回0 cmd=${cmd}`)
@@ -857,8 +891,9 @@ export class CommandSystem {
 
   // 双主体精力值：敏感度 = target 的性器官；亲吻/爱抚对玩家没有性器官 → 敏感度自然为 0（仍走完整公式，便于日志可追溯）。
   // 词条精力增伤作为「独立乘区」乘入：(1 + energyBonus)。
-  calculateEnergyValueFor(target: CalcTarget, cmd: string, persona: PersonaProvider): number {
-    const info = this.parseLustInfo(cmd)
+  calculateEnergyValueFor(target: CalcTarget, state: CommandState, persona: PersonaProvider): number {
+    const cmd = this.renderState(state)
+    const info = this.parseLustInfo(state)
     const tag = target === 'player' ? '玩家' : '约会对象'
     if (!info.baseKind) {
       return 0
@@ -877,8 +912,9 @@ export class CommandSystem {
   }
 
   // 双主体射精扣体力：性器官敏感度 × (1 + 欢愉倍率 + 射精词条)
-  ejacStaminaCostFor(target: CalcTarget, cmd: string, persona: PersonaProvider): number {
-    const info = this.parseLustInfo(cmd)
+  ejacStaminaCostFor(target: CalcTarget, state: CommandState, persona: PersonaProvider): number {
+    const cmd = this.renderState(state)
+    const info = this.parseLustInfo(state)
     const tag = target === 'player' ? '玩家' : '约会对象'
     if (!info.baseKind) return 0
     const sexBonus = persona.getSexBonus()
@@ -904,9 +940,8 @@ export class CommandSystem {
 
   // ===== 体力值计算 =====
   // 是否性交体位指令（used for 体位扣体 / 冷却禁体位）
-  isPostureCommand(cmd: string): boolean {
-    if (!cmd) return false
-    const state = this.parseState(cmd)
+  isPostureCommand(state: CommandState): boolean {
+    if (state.kind !== 'normal') return false
     const posture = state.posture
     if (!posture) return false
     // 是否为真实体位（不是“A到B”的转换态）
@@ -915,18 +950,18 @@ export class CommandSystem {
   }
 
   // 体位基础倍率（供体力/射精计算）
-  postureRateOf(cmd: string): number {
-    if (!cmd) return 0
-    const state = this.parseState(cmd)
+  postureRateOf(state: CommandState): number {
+    if (state.kind !== 'normal') return 0
     const posture = state.posture
     if (!posture) return 0
     return this.postureBaseRate(posture)
   }
 
   // 有体位指令扣除体力：体位基础倍率 × (1 + 欢愉倍率 + 体位词条增益)
-  staminaCostByPosture(cmd: string, persona: PersonaProvider): number {
-    if (!this.isPostureCommand(cmd)) return 0
-    const rate = this.postureRateOf(cmd)
+  staminaCostByPosture(state: CommandState, persona: PersonaProvider): number {
+    if (!this.isPostureCommand(state)) return 0
+    const cmd = this.renderState(state)
+    const rate = this.postureRateOf(state)
     const staminaBonus = persona.getStaminaBonus()
     const cost = rate * (1 + persona.getLustMultiplier() + staminaBonus)
     const stSrc = persona.getTraitSource().stamina

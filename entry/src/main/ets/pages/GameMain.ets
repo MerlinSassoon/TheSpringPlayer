@@ -99,13 +99,13 @@ struct GameMain {
     if (!this.session) {
       return
     }
-    // 通过 TameDataManager/CommandSystem 生成指令
+    // 通过 TameDataManager/CommandSystem 生成指令（结构化当前状态）
     const tdm = this.session.getTameDataManager()
     tdm.getCurrentCommand(categoryIndex, categoryItem, optionParts)
-    const cmd = tdm.instantCommand
+    const state = tdm.currentCommand
 
     // 执行双主体结算（业务逻辑在 DateSessionManager 内）
-    const snapshot = this.session.executeCommand(cmd)
+    const snapshot = this.session.executeCommand(state)
 
     // 用快照刷新 UI
     this.applySnapshot(snapshot)

@@ -4,7 +4,7 @@
 // 数据加载已分离到 GameDataLoader（只负责 rawfile → CommandSystemContext）。
 // 对上层保持既有接口不变。
 import {
-  CommandSystem, CommandSystemContext, CommandParseResult, CalcTarget,
+  CommandSystem, CommandSystemContext, CommandParseResult, CommandState, CalcTarget,
   ScenarioMap, StringListDict, PersonaProvider, LustProfileProvider
 } from './CommandSystem';
 import { loadCommandSystemContext } from './GameDataLoader'
@@ -41,11 +41,11 @@ export class TameDataManager {
   }
 
   // ===== 指令状态 =====
-  get instantCommand(): string {
-    return this.cs.instantCommand;
+  get currentCommand(): CommandState {
+    return this.cs.currentState;
   }
-  get sustainCommand(): string {
-    return this.cs.sustainCommand;
+  get sustainPosture(): string {
+    return this.cs.sustainPosture;
   }
 
   // ===== UI 数据 =====
@@ -82,25 +82,25 @@ export class TameDataManager {
   }
 
   // ===== 体位体力（体位通用，不区分 target；传入各自身份的 LustProfile） =====
-  isPostureCommand(cmd: string): boolean {
-    return this.cs.isPostureCommand(cmd);
+  isPostureCommand(state: CommandState): boolean {
+    return this.cs.isPostureCommand(state);
   }
-  intakePostureRate(cmd: string): number {
-    return this.cs.postureRateOf(cmd);
+  intakePostureRate(state: CommandState): number {
+    return this.cs.postureRateOf(state);
   }
-  calculateStaminaCostByPosture(cmd: string, lustProfile: LustProfile): number {
+  calculateStaminaCostByPosture(state: CommandState, lustProfile: LustProfile): number {
     const provider = new LustProfileProvider(lustProfile);
-    return this.cs.staminaCostByPosture(cmd, provider);
+    return this.cs.staminaCostByPosture(state, provider);
   }
 
   // ===== 双主体（partner/player）计算，各自传入对应 LustProfile =====
-  calculateLustValueFor(target: CalcTarget, cmd: string, lustProfile: LustProfile): number {
-    return this.cs.calculateLustValueFor(target, cmd, new LustProfileProvider(lustProfile));
+  calculateLustValueFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile): number {
+    return this.cs.calculateLustValueFor(target, state, new LustProfileProvider(lustProfile));
   }
-  calculateEnergyValueFor(target: CalcTarget, cmd: string, lustProfile: LustProfile): number {
-    return this.cs.calculateEnergyValueFor(target, cmd, new LustProfileProvider(lustProfile));
+  calculateEnergyValueFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile): number {
+    return this.cs.calculateEnergyValueFor(target, state, new LustProfileProvider(lustProfile));
   }
-  calculateEjacStaminaCostFor(target: CalcTarget, cmd: string, lustProfile: LustProfile): number {
-    return this.cs.ejacStaminaCostFor(target, cmd, new LustProfileProvider(lustProfile));
+  calculateEjacStaminaCostFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile): number {
+    return this.cs.ejacStaminaCostFor(target, state, new LustProfileProvider(lustProfile));
   }
 }

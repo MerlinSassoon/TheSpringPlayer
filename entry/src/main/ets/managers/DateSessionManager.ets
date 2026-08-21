@@ -15,6 +15,7 @@ import { TraitDefinitionManager } from './TraitDefinitionManager'
 import { GameStateManager } from './GameStateManager'
 import { CharacterInstance, LustProfile } from '../models/Character'
 import { EJAC_COOL_DURATION } from '../configs/GameConfig'
+import { CommandState, emptyCommandState } from './CommandSystem'
 
 /**
  * 双主体状态快照（供 UI 层一次性读取并刷新 @State）
@@ -56,7 +57,7 @@ export class DateSessionManager {
   private readonly tameDataManager: TameDataManager
   private partner: CharacterInstance
   private player: CharacterInstance
-  private lastCommand: string = ''
+  private lastState: CommandState = emptyCommandState()
   private ejacTriggered: boolean = false
 
   private constructor(
@@ -141,26 +142,26 @@ export class DateSessionManager {
    *   体力/冷却 → 约会对象欢愉/精力 → 玩家欢愉/精力
    * @returns 结算后的状态快照（供 UI 刷新）
    */
-  executeCommand(cmd: string): DateSessionSnapshot {
-    this.lastCommand = cmd
+  executeCommand(state: CommandState): DateSessionSnapshot {
+    this.lastState = state
     this.ejacTriggered = false
 
-    this.handleStatsSettle(cmd)
+    this.handleStatsSettle(state)
 
     // 约会对象数值
     const effProfile = this.effProfile()
-    const lustGain = this.tameDataManager.calculateLustValueFor('partner', cmd, effProfile)
+    const lustGain = this.tameDataManager.calculateLustValueFor('partner', state, effProfile)
     this.handlePartnerLustGain(lustGain)
 
-    const energyGain = this.tameDataManager.calculateEnergyValueFor('partner', cmd, effProfile)
+    const energyGain = this.tameDataManager.calculateEnergyValueFor('partner', state, effProfile)
     this.handlePartnerEnergyGain(energyGain)
 
     // 玩家数值
     const pEff = this.playerEffProfile()
-    const pLust = this.tameDataManager.calculateLustValueFor('player', cmd, pEff)
+    const pLust = this.tameDataManager.calculateLustValueFor('player', state, pEff)
     this.handlePlayerLustGain(pLust)
 
-    const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', cmd, pEff)
+    const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', state, pEff)
     this.handlePlayerEnergyGain(pEnergy)
 
     return this.getSnapshot()
@@ -169,8 +170,8 @@ export class DateSessionManager {
   // ===== 双主体结算内部实现 =====
 
   // 每次指令统一结算：体位扣体力、冷却递减、体力耗尽退出
-  private handleStatsSettle(cmd: string): void {
-    const isPosture = this.tameDataManager.isPostureCommand(cmd)
+  private handleStatsSettle(state: CommandState): void {
+    const isPosture = this.tameDataManager.isPostureCommand(state)
     // 记录指令开始时的冷却（决定本次体位是否被允许）
     const wasPostureAllowed = this.partner.ejacCools <= 0
     // 冷却递减（每确认一条指令减 1）
@@ -178,10 +179,10 @@ export class DateSessionManager {
 
     // 体位指令扣体力（非冷却期才扣除；冷却期体位已被 UI 置灰，这里是防御）
     if (isPosture && wasPostureAllowed) {
-      const cost = this.tameDataManager.calculateStaminaCostByPosture(cmd, this.effProfile())
+      const cost = this.tameDataManager.calculateStaminaCostByPosture(state, this.effProfile())
       this.deductPartnerStamina(cost, '体位')
       // 玩家体力同扣（用玩家数据）
-      const pCost = this.tameDataManager.calculateStaminaCostByPosture(cmd, this.playerEffProfile())
+      const pCost = this.tameDataManager.calculateStaminaCostByPosture(state, this.playerEffProfile())
       this.deductPlayerStamina(pCost, '体位')
     }
   }
@@ -230,10 +231,10 @@ export class DateSessionManager {
 
   // 射精事件：额外扣体力 + 进入体位冷却
   private handleEjac(): void {
-    const cost = this.tameDataManager.calculateEjacStaminaCostFor('partner', this.lastCommand || '', this.effProfile())
+    const cost = this.tameDataManager.calculateEjacStaminaCostFor('partner', this.lastState, this.effProfile())
     this.deductPartnerStamina(cost, '射精')
     // 玩家体力同扣
-    const pCost = this.tameDataManager.calculateEjacStaminaCostFor('player', this.lastCommand || '', this.playerEffProfile())
+    const pCost = this.tameDataManager.calculateEjacStaminaCostFor('player', this.lastState, this.playerEffProfile())
     this.deductPlayerStamina(pCost, '射精')
     this.partner.ejacCools = EJAC_COOL_DURATION
     this.ejacTriggered = true
