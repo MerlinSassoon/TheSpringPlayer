@@ -55,6 +55,7 @@ export struct SaveNote {
     } else {
       Text(formatNote(this.content))
         .height(28)
+        .lineHeight(28)
         .fontSize(13)
         .fontColor(this.writable ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
         .layoutWeight(1)

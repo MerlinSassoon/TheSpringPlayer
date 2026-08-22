@@ -20,6 +20,18 @@ export function pageTitleModifier(): TextModifier {
     .fontWeight(FontWeight.Bold)
 }
 
+// 页面顶部返回 按键
+export function returnButtonModifier(): ButtonModifier {
+  return new ButtonModifier()
+    .fontSize($r('app.float.page_heading_five_size'))
+    .fontColor($r('app.color.Card_text_color_main'))
+    .stateEffect(false)
+    .backgroundColor(Color.Transparent)
+    .padding(0)
+    .position({ x: '100%', y: 0 })
+    .translate({ x: '-160%', y: '40%' })
+}
+
 // 底部创建按钮（主操作）：80% 宽 + 橙色强调
 export function createButtonModifier(): ButtonModifier {
   return new ButtonModifier()
@@ -34,11 +46,11 @@ export function createButtonModifier(): ButtonModifier {
 // 小按钮：橙色强调
 export function littleButtonModifier(): ButtonModifier {
   return new ButtonModifier()
-    .width(60)
-    .height(35)
-    .fontSize(12)
+    .fontSize($r('app.float.page_heading_six_size'))
+    .height(28)
     .fontColor($r('app.color.Card_text_color_main'))
     .backgroundColor($r('app.color.Card_text_color_orange'))
+    .borderRadius(14)
 }
 
 // 分区标题 Text：橙色加粗

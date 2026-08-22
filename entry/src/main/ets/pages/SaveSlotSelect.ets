@@ -15,6 +15,14 @@ import { SavePlayerZone } from '../components/SavePlayerZone'
 import { GameStateManager } from '../managers/GameStateManager'
 import { AppExit } from '../utils/AppExit'
 import { Runtime } from '../utils/Runtime'
+import {
+  pageTitleModifier,
+  returnButtonModifier,
+  createButtonModifier,
+  sectionLabelModifier,
+  toggleButtonModifier,
+  normalButtonModifier,
+} from '../styles/CharacterCreateStyles'
 
 @Entry
 @Component
@@ -305,29 +313,25 @@ struct SaveSlotSelect {
           this.switchMode('save')
         })
     }
-    .width('80%')
-    .borderColor($r('app.color.Card_border_color'))
+    .width('100%')
     .margin({ top: 20, bottom: 20 })
+    .padding({ left: 15, right: 15})
   }
 
   build() {
     Column() {
-      Row() {
-        Text(this.mode === 'load' ? '载入存档' : '覆盖存档')
-          .fontSize(24)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .fontWeight(FontWeight.Bold)
-        Blank()
-        Button('返回')
-          .fontSize(14)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .backgroundColor(Color.Transparent)
-          .onClick(() => {
-            this.getUIContext().getRouter().back()
-          })
-      }
-      .width('100%')
-      .padding({ left: 16, right: 8, top: 12, bottom: 6 })
+      Text(this.mode === 'load' ? '载入存档' : '覆盖存档')
+        .attributeModifier(pageTitleModifier())
+        .width('100%')
+        .borderColor($r('app.color.Card_border_color'))
+        .borderWidth({ bottom: 2 })
+        .padding({ left: 15, top: 20, bottom: 10 })
+
+      Button('返回')
+        .attributeModifier(returnButtonModifier())
+        .onClick(() => {
+          this.getUIContext().getRouter().back()
+        })
 
       if (!this.loaded) {
         Column() {
@@ -340,7 +344,7 @@ struct SaveSlotSelect {
         .justifyContent(FlexAlign.Center)
       } else {
         Scroll() {
-          Column({ space: 0 }) {
+          Column({ space: 15 }) {
             ForEach(this.playerViews, (v: PlayerSaveView) => {
               SavePlayerZone({
                 mode: this.mode,
@@ -373,6 +377,7 @@ struct SaveSlotSelect {
                 }
               })
             }, (v: PlayerSaveView) => `${v.slotKey}-${this.reloadTick}`)
+
             if (this.mode === 'load' && this.slots.length === 0) {
               Column({ space: 8 }) {
                 Text('暂无存档')
@@ -396,9 +401,10 @@ struct SaveSlotSelect {
             }
           }
           .width('100%')
-          .padding({ left: 12, right: 12, bottom: 16 })
+          .padding({ left: 15, right: 15 })
         }
         .layoutWeight(1)
+        .margin({ top: 15})
         .scrollBar(BarState.Off)
         .align(Alignment.TopStart)
       }
@@ -408,6 +414,7 @@ struct SaveSlotSelect {
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Start)
     .backgroundColor($r('app.color.Background_color'))
   }
 }

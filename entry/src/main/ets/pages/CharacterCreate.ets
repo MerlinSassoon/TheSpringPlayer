@@ -11,6 +11,7 @@ import { getAllTraits } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
 import {
   pageTitleModifier,
+  returnButtonModifier,
   createButtonModifier,
   sectionLabelModifier,
   toggleButtonModifier,
@@ -102,6 +103,12 @@ struct CharacterCreate {
         .attributeModifier(pageTitleModifier())
         .padding({ top: 20, bottom: 10 })
 
+      Button('返回')
+        .attributeModifier(returnButtonModifier())
+        .onClick(() => {
+          this.getUIContext().getRouter().back()
+        })
+
       // 角色预览
       this.buildCharacterPreview()
 
@@ -185,27 +192,23 @@ struct CharacterCreate {
   @Builder
   buildPersonalitySelector() {
     Column() {
-      Row(){
-        Text('性格')
-          .attributeModifier(sectionLabelModifier())
+      Text('性格')
+        .attributeModifier(sectionLabelModifier())
+        .margin({ bottom: 10 })
 
-        Row(){
-          // 折叠/展开下拉按钮（仅内容超两行时显示）
-          if (this.needCollapse(this.personalityOptions)) {
-            Button(this.personalityExpanded ? '收起 ▲' : '展开 ▼')
-              .attributeModifier(toggleButtonModifier())
-              .padding(0)
-              .onClick(() => {
-                this.personalityExpanded = !this.personalityExpanded
-              })
-          }
+      Row(){
+        // 折叠/展开下拉按钮（仅内容超两行时显示）
+        if (this.needCollapse(this.personalityOptions)) {
+          Button(this.personalityExpanded ? '收起 ▲' : '展开 ▼')
+            .attributeModifier(toggleButtonModifier())
+            .padding(0)
+            .onClick(() => {
+              this.personalityExpanded = !this.personalityExpanded
+            })
         }
-        .position({x: '100%', y: 0 })
-        .translate({x: '-100%', y: "-24%"})
       }
-      .width('100%')
-      .margin({ bottom: 10 })
-      .justifyContent(FlexAlign.Center)
+      .position({x: '100%', y: 0 })
+      .translate({x: '-100%', y: "-24%"})
 
       Grid() {
         ForEach(this.visibleOptions(this.personalityOptions, this.personalityExpanded), (personality: string) => {
@@ -231,27 +234,23 @@ struct CharacterCreate {
   @Builder
   buildProfessionSelector() {
     Column() {
-      Row(){
-        Text('职业')
-          .attributeModifier(sectionLabelModifier())
+      Text('职业')
+        .attributeModifier(sectionLabelModifier())
+        .margin({ bottom: 10 })
 
-        Row(){
-          // 折叠/展开下拉按钮（仅内容超两行时显示）
-          if (this.needCollapse(this.professionOptions)) {
-            Button(this.professionExpanded ? '收起 ▲' : '展开 ▼')
-              .attributeModifier(toggleButtonModifier())
-              .padding(0)
-              .onClick(() => {
-                this.professionExpanded = !this.professionExpanded
-              })
-          }
+      Row(){
+        // 折叠/展开下拉按钮（仅内容超两行时显示）
+        if (this.needCollapse(this.professionOptions)) {
+          Button(this.professionExpanded ? '收起 ▲' : '展开 ▼')
+            .attributeModifier(toggleButtonModifier())
+            .padding(0)
+            .onClick(() => {
+              this.professionExpanded = !this.professionExpanded
+            })
         }
-        .position({x: '100%', y: 0 })
-        .translate({x: '-100%', y: '-24%'})
       }
-      .width('100%')
-      .margin({ bottom: 10 })
-      .justifyContent(FlexAlign.Center)
+      .position({x: '100%', y: 0 })
+      .translate({x: '-100%', y: '-24%'})
 
       Grid() {
         ForEach(this.visibleOptions(this.professionOptions, this.professionExpanded), (profession: string) => {
@@ -277,27 +276,23 @@ struct CharacterCreate {
   @Builder
   buildTraitSelector() {
     Column() {
-      Row(){
-        Text('词条')
-          .attributeModifier(sectionLabelModifier())
+      Text('词条')
+        .attributeModifier(sectionLabelModifier())
+        .margin({ bottom: 10 })
 
-        Row(){
-          // 词条折叠/展开下拉按钮（词条超过两行时显示）
-          if (this.needCollapse(this.traitOptions)) {
-            Button(this.traitExpanded ? '收起 ▲' : '展开 ▼')
-              .attributeModifier(toggleButtonModifier())
-              .padding(0)
-              .onClick(() => {
-                this.traitExpanded = !this.traitExpanded
-              })
-          }
+      Row(){
+        // 词条折叠/展开下拉按钮（词条超过两行时显示）
+        if (this.needCollapse(this.traitOptions)) {
+          Button(this.traitExpanded ? '收起 ▲' : '展开 ▼')
+            .attributeModifier(toggleButtonModifier())
+            .padding(0)
+            .onClick(() => {
+              this.traitExpanded = !this.traitExpanded
+            })
         }
-        .position({ x: '100%', y: 0 })
-        .translate({ x: '-100%', y: '-24%' })
       }
-      .width('100%')
-      .margin({ bottom: 10 })
-      .justifyContent(FlexAlign.Center)
+      .position({ x: '100%', y: 0 })
+      .translate({ x: '-100%', y: '-24%' })
 
       Grid() {
         ForEach(this.visibleOptions(this.traitOptions, this.traitExpanded), (trait: string) => {

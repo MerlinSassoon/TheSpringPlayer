@@ -9,6 +9,15 @@
 import { PlayerSaveView } from '../managers/SaveManager'
 import { SaveSlot } from '../models/SaveSlot'
 import { SaveNote } from './SaveNote'
+import {
+  pageTitleModifier,
+  returnButtonModifier,
+  createButtonModifier,
+  sectionLabelModifier,
+  toggleButtonModifier,
+  littleButtonModifier,
+  normalButtonModifier,
+} from '../styles/CharacterCreateStyles'
 
 // @Prop 引用型默认值（父级绑定前使用；绑定后以父级传入的深拷贝为准）
 const DEFAULT_VIEW: PlayerSaveView = {
@@ -134,13 +143,11 @@ export struct SavePlayerZone {
         if (this.mode === 'save') {
           // 覆盖按钮：可写才可点；归属当前角色时用橙色强调
           Button('覆盖')
-            .fontSize(12)
-            .height(28)
+            .attributeModifier(littleButtonModifier())
             .fontColor(this.writable ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
             .backgroundColor(this.writable ? $r('app.color.Card_text_color_orange') : $r('app.color.Card_embedded_color'))
             .enabled(this.writable)
             .opacity(this.writable ? 1.0 : 0.4)
-            .borderRadius(14)
             .onClick(() => {
               this.onStoreCell(null, idx)
             })
@@ -174,6 +181,7 @@ export struct SavePlayerZone {
           }
         }
         .width('100%')
+        .alignItems(VerticalAlign.Bottom)
 
         // 第二行：备注（统一格式）+ 操作按钮
         Row({ space: 10 }) {
@@ -198,43 +206,35 @@ export struct SavePlayerZone {
           if (this.mode === 'save') {
             // 覆盖按钮始终显示；非本人 ID 或无身份时置灰（不消失）
             Button('覆盖')
-              .fontSize(12)
-              .height(28)
+              .attributeModifier(littleButtonModifier())
               .fontColor(this.writable ? $r('app.color.Card_text_color_main') : $r('app.color.Card_text_color_secondary'))
               .backgroundColor(this.writable ? $r('app.color.Card_text_color_orange') : $r('app.color.Card_embedded_color'))
               .enabled(this.writable)
               .opacity(this.writable ? 1.0 : 0.4)
-              .borderRadius(14)
               .onClick(() => {
                 this.onStoreCell(cell, idx)
               })
           }
           if (this.mode === 'load') {
             Button('载入')
-              .fontSize(12)
-              .height(28)
-              .fontColor($r('app.color.Card_text_color_main'))
-              .backgroundColor($r('app.color.Card_text_color_orange'))
-              .borderRadius(14)
+              .attributeModifier(littleButtonModifier())
               .onClick(() => {
                 this.onLoadCell(cell)
               })
           }
 
           Button('删除')
-            .fontSize(12)
-            .height(28)
+            .attributeModifier(littleButtonModifier())
             .fontColor($r('app.color.Card_text_color_secondary'))
             .backgroundColor(Color.Transparent)
             .border({ width: 1, color: $r('app.color.Card_border_color') })
-            .borderRadius(14)
             .onClick(() => {
               this.onDeleteCell(cell)
             })
         }
         .width('100%')
         .margin({ top: 6 })
-        .alignItems(VerticalAlign.Center)
+        .alignItems(VerticalAlign.Bottom)
       }
       .width('100%')
       .padding(12)
@@ -242,7 +242,6 @@ export struct SavePlayerZone {
       .borderColor($r('app.color.Card_border_color'))
       .borderWidth(1)
       .borderRadius(8)
-      .alignItems(HorizontalAlign.Start)
       .margin({ bottom: 8 })
     }
   }
@@ -250,24 +249,19 @@ export struct SavePlayerZone {
   // ===== 玩家槽：标题 + 展开/收起 + 数据格 =====
   build() {
     Column() {
-      Row() {
-        Text(this.headerOf())
-          .fontSize(18)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.headerColor())
-          .margin({ top: 8, bottom: 4, left: 5 })
-          .layoutWeight(1)
-        Button(this.isExpanded ? '收起 ▲' : '展开 ▼')
-          .fontSize(12)
-          .fontColor($r('app.color.Card_text_color_secondary'))
-          .backgroundColor(Color.Transparent)
-          .padding({ bottom: 0, right: 5 })
-          .stateEffect(false)
-          .onClick(() => {
-            this.onToggleExpand()
-          })
-      }
-      .width('100%')
+      Text(this.headerOf())
+        .attributeModifier(sectionLabelModifier())
+        .fontColor(this.headerColor())
+        .margin({ bottom: 4, left: 4 })
+
+      Button(this.isExpanded ? '收起 ▲' : '展开 ▼')
+        .attributeModifier(toggleButtonModifier())
+        .padding(0)
+        .position({ x: '100%', y: 0})
+        .translate({ x: '-100%', y: '-20%'})
+        .onClick(() => {
+          this.onToggleExpand()
+        })
 
       if (this.isExpanded) {
         ForEach([0, 1, 2, 3], (i: number) => {
