@@ -113,7 +113,7 @@ struct CharacterCreate {
       this.buildCharacterPreview()
 
       Scroll() {
-        Column() {
+        Column({ space: 12}) {
           // 姓名
           this.buildPersonNameInput()
 
@@ -127,11 +127,12 @@ struct CharacterCreate {
           this.buildTraitSelector()
         }
         .width('100%')
-        .padding(15)
+        .padding({ left: 15, right: 15 })
       }
       .layoutWeight(1)
       .align(Alignment.TopStart)
       .scrollBar(BarState.Off)
+      .margin({ bottom: 20})
 
       // 创建按钮
       Button(this.createMode === 'player' ? "捏塑完成" : "确认捕获")
@@ -162,7 +163,7 @@ struct CharacterCreate {
     .borderColor($r('app.color.Card_border_color'))
     .borderWidth({ bottom: 2 })
     .padding(10)
-    .margin({ bottom: 5 })
+    .margin({ bottom: 15 })
   }
 
   @Builder
@@ -186,7 +187,6 @@ struct CharacterCreate {
         })
     }
     .width('100%')
-    .margin({ bottom: 15 })
   }
 
   @Builder
@@ -201,7 +201,6 @@ struct CharacterCreate {
         if (this.needCollapse(this.personalityOptions)) {
           Button(this.personalityExpanded ? '收起 ▲' : '展开 ▼')
             .attributeModifier(toggleButtonModifier())
-            .padding(0)
             .onClick(() => {
               this.personalityExpanded = !this.personalityExpanded
             })
@@ -228,7 +227,6 @@ struct CharacterCreate {
       .rowsGap(5)
       .width('100%')
     }
-    .margin({ bottom: 15 })
   }
 
   @Builder
@@ -243,7 +241,6 @@ struct CharacterCreate {
         if (this.needCollapse(this.professionOptions)) {
           Button(this.professionExpanded ? '收起 ▲' : '展开 ▼')
             .attributeModifier(toggleButtonModifier())
-            .padding(0)
             .onClick(() => {
               this.professionExpanded = !this.professionExpanded
             })
@@ -270,7 +267,6 @@ struct CharacterCreate {
       .rowsGap(5)
       .width('100%')
     }
-    .margin({ bottom: 15 })
   }
 
   @Builder
@@ -285,7 +281,6 @@ struct CharacterCreate {
         if (this.needCollapse(this.traitOptions)) {
           Button(this.traitExpanded ? '收起 ▲' : '展开 ▼')
             .attributeModifier(toggleButtonModifier())
-            .padding(0)
             .onClick(() => {
               this.traitExpanded = !this.traitExpanded
             })

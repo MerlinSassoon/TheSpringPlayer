@@ -17,6 +17,15 @@ import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
 import { getAllTraits } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
 import { Runtime } from '../utils/Runtime'
+import {
+  pageTitleModifier,
+  returnButtonModifier,
+  createButtonModifier,
+  sectionLabelModifier,
+  toggleButtonModifier,
+  normalButtonModifier,
+  littleButtonModifier,
+} from '../styles/CharacterCreateStyles'
 
 @Entry
 @Component
@@ -83,8 +92,8 @@ struct TraitMount {
   }
 
   // 进入「新建词条」界面（编辑界面 create 模式）
-  private goCreateTrait(): void {
-    this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: 'create' } })
+  private goCreateTrait(new_mode: string): void {
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: new_mode } })
       .catch((err: Error) => {
         console.error('[TraitMount] 跳转新建词条失败:', err.message)
       })
@@ -126,14 +135,8 @@ struct TraitMount {
       ForEach(this.visibleOptions(), (trait: string) => {
         GridItem() {
           Button(trait)
-            .width('100%')
-            .height(40)
-            .fontSize(13)
+            .attributeModifier(normalButtonModifier())
             .backgroundColor(this.selectedTraits.indexOf(trait) > -1 ? $r('app.color.Card_text_color_orange') : $r('app.color.Card_base_color'))
-            .fontColor(this.selectedTraits.indexOf(trait) > -1 ? Color.White : $r('app.color.Card_text_color_main'))
-            .borderColor($r('app.color.Card_border_color'))
-            .borderWidth(this.selectedTraits.indexOf(trait) > -1 ? 2 : 0.8)
-            .borderRadius(8)
             .onClick(() => {
               this.toggleTrait(trait)
             })
@@ -141,10 +144,8 @@ struct TraitMount {
       })
     }
     .columnsTemplate('1fr 1fr 1fr')
-    .columnsGap(6)
-    .rowsGap(6)
-    .width('100%')
-    .padding({ left: 16, right: 16 })
+    .columnsGap(5)
+    .rowsGap(5)
   }
 
   @Builder
@@ -181,22 +182,18 @@ struct TraitMount {
   build() {
     Column() {
       // 顶部标题
-      Row() {
-        Text(this.target === 'traveler' ? '挂载词条 · 旅客' : '挂载词条')
-          .fontSize(24)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .fontWeight(FontWeight.Bold)
-        Blank()
-        Button('返回')
-          .fontSize(14)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .backgroundColor(Color.Transparent)
-          .onClick(() => {
-            this.getUIContext().getRouter().back()
-          })
-      }
-      .width('100%')
-      .padding({ left: 16, right: 8, top: 12, bottom: 6 })
+      Text(this.target === 'traveler' ? '挂载词条 · 旅客' : '挂载词条')
+        .attributeModifier(pageTitleModifier())
+        .width('100%')
+        .borderColor($r('app.color.Card_border_color'))
+        .borderWidth({ bottom: 2 })
+        .padding({ left: 15, top: 20, bottom: 10 })
+
+      Button('返回')
+        .attributeModifier(returnButtonModifier())
+        .onClick(() => {
+          this.getUIContext().getRouter().back()
+        })
 
       if (!this.character) {
         Column({ space: 8 }) {
@@ -223,88 +220,72 @@ struct TraitMount {
         .justifyContent(FlexAlign.Center)
       } else {
         Column() {
-          // 已挂载数量
+          // 可选词条（工作注册表）
+          Text(`已挂载(${this.selectedTraits.length} / ${MAX_TRAIT_COUNT})`)
+            .attributeModifier(sectionLabelModifier())
+            .fontColor($r('app.color.Card_text_color_main'))
+            .margin({ bottom: 8})
+
           Row() {
-            Text(`${this.selectedTraits.length} / ${MAX_TRAIT_COUNT}`)
-              .fontSize(14)
-              .fontColor($r('app.color.Card_text_color_orange'))
-              .fontWeight(FontWeight.Bold)
-            Blank()
-            Button('添加新词条')
-              .fontSize(13)
-              .height(32)
-              .fontColor(Color.White)
-              .backgroundColor($r('app.color.Card_text_color_orange'))
-              .borderRadius(16)
+            if (this.needCollapse()) {
+              Button(this.traitExpanded ? '收起 ▲' : '展开 ▼')
+                .attributeModifier(toggleButtonModifier())
+                .onClick(() => {
+                  this.traitExpanded = !this.traitExpanded
+                })
+            }
+          }
+          .position({x: '100%', y: 0 })
+          .translate({x: '-100%', y: '-24%'})
+
+          Scroll() {
+            this.buildTraitGrid()
+          }
+          .scrollBar(BarState.Off)
+          .align(Alignment.TopStart)
+          .margin({ bottom: 20})
+
+          Row({space: 8}){
+            Button('新建')
+              .attributeModifier(littleButtonModifier())
               .onClick(() => {
-                this.goCreateTrait()
+                this.goCreateTrait('create')
+              })
+
+            Button('编辑')
+              .attributeModifier(littleButtonModifier())
+              .onClick(() => {
+                this.goCreateTrait('edit')
               })
           }
           .width('100%')
-          .padding({ left: 16, right: 16 })
-
-          Scroll() {
-            Column({ space: 10 }) {
-              // 可选词条（工作注册表）
-              Row() {
-                Text('可挂载词条')
-                  .fontSize(16)
-                  .fontColor($r('app.color.Card_text_color_main'))
-                Blank()
-                if (this.needCollapse()) {
-                  Button(this.traitExpanded ? '收起 ▲' : '展开 ▼')
-                    .fontSize(12)
-                    .fontColor($r('app.color.Card_text_color_secondary'))
-                    .backgroundColor(Color.Transparent)
-                    .stateEffect(false)
-                    .onClick(() => {
-                      this.traitExpanded = !this.traitExpanded
-                    })
-                }
-              }
-              .width('100%')
-              .padding({ left: 16, right: 16 })
-
-              this.buildTraitGrid()
-
-              Text('已挂载词条')
-                .fontSize(16)
-                .fontColor($r('app.color.Card_text_color_main'))
-                .padding({ left: 16, right: 16 })
-
-              this.buildSelectedList()
-
-              Divider()
-                .strokeWidth(1)
-                .color($r('app.color.Card_border_color'))
-                .width('90%')
-            }
-            .alignItems(HorizontalAlign.Start)
-          }
           .layoutWeight(1)
-          .scrollBar(BarState.Off)
-          .align(Alignment.TopStart)
+          .justifyContent(FlexAlign.End)
+          .alignItems(VerticalAlign.Top)
+
         }
         .width('100%')
         .layoutWeight(1)
+        .padding(15)
+        .alignItems(HorizontalAlign.Start)
       }
 
       if (this.character) {
-        Button('保存挂载')
-          .width('80%')
-          .height(50)
-          .fontSize(18)
-          .fontColor(Color.White)
-          .backgroundColor($r('app.color.Card_text_color_orange'))
-          .borderRadius(25)
-          .margin({ bottom: 20 })
-          .onClick(() => {
-            this.doSave().then(() => {})
-          })
+        Row(){
+          Button('保存挂载')
+            .attributeModifier(createButtonModifier())
+            .onClick(() => {
+              this.doSave().then(() => {})
+            })
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.Center)
+        .margin({ bottom: 20 })
       }
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.Background_color'))
+    .alignItems(HorizontalAlign.Start)
   }
 }

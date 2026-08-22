@@ -68,6 +68,7 @@ export function toggleButtonModifier(): ButtonModifier {
     .fontColor($r('app.color.Card_text_color_secondary'))
     .stateEffect(false)
     .backgroundColor(Color.Transparent)
+    .padding(0)
 }
 
 // 圆角矩形方框样式

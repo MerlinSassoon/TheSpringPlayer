@@ -314,7 +314,7 @@ struct SaveSlotSelect {
         })
     }
     .width('100%')
-    .margin({ top: 20, bottom: 20 })
+    .margin({ bottom: 20 })
     .padding({ left: 15, right: 15})
   }
 
@@ -326,6 +326,7 @@ struct SaveSlotSelect {
         .borderColor($r('app.color.Card_border_color'))
         .borderWidth({ bottom: 2 })
         .padding({ left: 15, top: 20, bottom: 10 })
+        .margin({ bottom: 15})
 
       Button('返回')
         .attributeModifier(returnButtonModifier())
@@ -344,7 +345,7 @@ struct SaveSlotSelect {
         .justifyContent(FlexAlign.Center)
       } else {
         Scroll() {
-          Column({ space: 15 }) {
+          Column({ space: 12 }) {
             ForEach(this.playerViews, (v: PlayerSaveView) => {
               SavePlayerZone({
                 mode: this.mode,
@@ -404,7 +405,7 @@ struct SaveSlotSelect {
           .padding({ left: 15, right: 15 })
         }
         .layoutWeight(1)
-        .margin({ top: 15})
+        .margin({ bottom: 20})
         .scrollBar(BarState.Off)
         .align(Alignment.TopStart)
       }

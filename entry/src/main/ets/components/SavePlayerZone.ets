@@ -256,7 +256,6 @@ export struct SavePlayerZone {
 
       Button(this.isExpanded ? '收起 ▲' : '展开 ▼')
         .attributeModifier(toggleButtonModifier())
-        .padding(0)
         .position({ x: '100%', y: 0})
         .translate({ x: '-100%', y: '-20%'})
         .onClick(() => {
