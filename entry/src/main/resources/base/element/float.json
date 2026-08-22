@@ -3,6 +3,12 @@
     {
       "name": "page_text_font_size",
       "value": "50fp"
-    }
+    },
+    { "name": "page_heading_one_size", "value": "24fp" },
+    { "name": "page_heading_two_size", "value": "22fp" },
+    { "name": "page_heading_three_size", "value": "18fp" },
+    { "name": "page_heading_four_size", "value": "16fp" },
+    { "name": "page_heading_five_size", "value": "14fp" },
+    { "name": "page_heading_six_size", "value": "12fp" }
   ]
 }

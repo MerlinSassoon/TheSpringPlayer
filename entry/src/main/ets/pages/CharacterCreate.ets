@@ -9,6 +9,13 @@ import { Runtime } from '../utils/Runtime'
 import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
 import { getAllTraits } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
+import {
+  pageTitleModifier,
+  createButtonModifier,
+  sectionLabelModifier,
+  toggleButtonModifier,
+  normalButtonModifier,
+} from '../styles/CharacterCreateStyles'
 
 @Entry
 @Component
@@ -92,9 +99,7 @@ struct CharacterCreate {
     Column() {
       // 标题
       Text(this.createMode == 'player' ? '捏塑你的形象' : '捕获异度旅客')
-        .fontSize(24)
-        .fontColor($r('app.color.Card_text_color_main'))
-        .fontWeight(FontWeight.Bold)
+        .attributeModifier(pageTitleModifier())
         .padding({ top: 20, bottom: 10 })
 
       // 角色预览
@@ -123,11 +128,7 @@ struct CharacterCreate {
 
       // 创建按钮
       Button(this.createMode === 'player' ? "捏塑完成" : "确认捕获")
-        .width('80%')
-        .height(50)
-        .fontSize(18)
-        .fontColor($r('app.color.Card_text_color_main'))
-        .backgroundColor($r('app.color.Card_text_color_orange'))
+        .attributeModifier(createButtonModifier())
         .margin({ bottom: 20 })
         .onClick(() => {
           this.createCharacter()
@@ -161,9 +162,7 @@ struct CharacterCreate {
   buildPersonNameInput() {
     Column() {
       Text('姓名')
-        .fontSize(16)
-        .fontColor($r('app.color.Card_text_color_orange'))
-        .fontWeight(FontWeight.Bold)
+        .attributeModifier(sectionLabelModifier())
         .margin({ bottom: 10 })
 
       TextInput({ placeholder: '例如：竹青，月影...', text: this.personName })
@@ -188,43 +187,32 @@ struct CharacterCreate {
     Column() {
       Row(){
         Text('性格')
-          .fontSize(16)
-          .fontColor($r('app.color.Card_text_color_orange'))
-          .fontWeight(FontWeight.Bold)
-          .margin({ bottom: 10 })
+          .attributeModifier(sectionLabelModifier())
 
         Row(){
           // 折叠/展开下拉按钮（仅内容超两行时显示）
           if (this.needCollapse(this.personalityOptions)) {
             Button(this.personalityExpanded ? '收起 ▲' : '展开 ▼')
-              .fontSize(12)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-              .stateEffect(false)
-              .backgroundColor(Color.Transparent)
-              .padding({ bottom: 15, right: 15 })
+              .attributeModifier(toggleButtonModifier())
+              .padding(0)
               .onClick(() => {
                 this.personalityExpanded = !this.personalityExpanded
               })
           }
         }
         .position({x: '100%', y: 0 })
-        .translate({x: '-100%', y: 0})
+        .translate({x: '-100%', y: "-24%"})
       }
       .width('100%')
+      .margin({ bottom: 10 })
       .justifyContent(FlexAlign.Center)
 
       Grid() {
         ForEach(this.visibleOptions(this.personalityOptions, this.personalityExpanded), (personality: string) => {
           GridItem() {
             Button(personality)
-              .width('100%')
-              .height(30)
-              .fontSize(13)
-              .backgroundColor($r('app.color.Card_base_color'))
-              .borderColor($r('app.color.Card_border_color'))
-              .borderWidth(this.selectedPersonality === personality ? 2 : 0.8)
-              .fontColor($r('app.color.Card_text_color_main'))
-              .borderRadius(6)
+              .attributeModifier(normalButtonModifier())
+              .borderWidth(this.selectedPersonality === personality ? 2 : 1)
               .onClick(() => {
                 this.selectedPersonality = personality
                 this.updatePreview()
@@ -236,8 +224,8 @@ struct CharacterCreate {
       .columnsGap(5)
       .rowsGap(5)
       .width('100%')
-      .margin({ bottom: 15 })
     }
+    .margin({ bottom: 15 })
   }
 
   @Builder
@@ -245,43 +233,32 @@ struct CharacterCreate {
     Column() {
       Row(){
         Text('职业')
-          .fontSize(16)
-          .fontColor($r('app.color.Card_text_color_orange'))
-          .fontWeight(FontWeight.Bold)
-          .margin({ bottom: 10 })
+          .attributeModifier(sectionLabelModifier())
 
         Row(){
           // 折叠/展开下拉按钮（仅内容超两行时显示）
           if (this.needCollapse(this.professionOptions)) {
             Button(this.professionExpanded ? '收起 ▲' : '展开 ▼')
-              .fontSize(12)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-              .stateEffect(false)
-              .backgroundColor(Color.Transparent)
-              .padding({ bottom: 15, right: 15 })
+              .attributeModifier(toggleButtonModifier())
+              .padding(0)
               .onClick(() => {
                 this.professionExpanded = !this.professionExpanded
               })
           }
         }
         .position({x: '100%', y: 0 })
-        .translate({x: '-100%', y: 0})
+        .translate({x: '-100%', y: '-24%'})
       }
       .width('100%')
+      .margin({ bottom: 10 })
       .justifyContent(FlexAlign.Center)
 
       Grid() {
         ForEach(this.visibleOptions(this.professionOptions, this.professionExpanded), (profession: string) => {
           GridItem() {
             Button(profession)
-              .width('100%')
-              .height(30)
-              .fontSize(13)
-              .backgroundColor($r('app.color.Card_base_color'))
-              .borderColor($r('app.color.Card_border_color'))
-              .borderWidth(this.selectedProfession === profession ? 2 : 0.8)
-              .fontColor($r('app.color.Card_text_color_main'))
-              .borderRadius(6)
+              .attributeModifier(normalButtonModifier())
+              .borderWidth(this.selectedProfession === profession ? 2 : 1)
               .onClick(() => {
                 this.selectedProfession = profession
                 this.updatePreview()
@@ -293,8 +270,8 @@ struct CharacterCreate {
       .columnsGap(5)
       .rowsGap(5)
       .width('100%')
-      .margin({ bottom: 15 })
     }
+    .margin({ bottom: 15 })
   }
 
   @Builder
@@ -302,43 +279,32 @@ struct CharacterCreate {
     Column() {
       Row(){
         Text('词条')
-          .fontSize(16)
-          .fontColor($r('app.color.Card_text_color_orange'))
-          .fontWeight(FontWeight.Bold)
-          .margin({ bottom: 10 })
+          .attributeModifier(sectionLabelModifier())
 
         Row(){
           // 词条折叠/展开下拉按钮（词条超过两行时显示）
           if (this.needCollapse(this.traitOptions)) {
             Button(this.traitExpanded ? '收起 ▲' : '展开 ▼')
-              .fontSize(12)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-              .stateEffect(false)
-              .backgroundColor(Color.Transparent)
-              .padding({ bottom: 15, right: 15})
+              .attributeModifier(toggleButtonModifier())
+              .padding(0)
               .onClick(() => {
                 this.traitExpanded = !this.traitExpanded
               })
           }
         }
         .position({ x: '100%', y: 0 })
-        .translate({ x: '-100%', y: 0 })
+        .translate({ x: '-100%', y: '-24%' })
       }
       .width('100%')
+      .margin({ bottom: 10 })
       .justifyContent(FlexAlign.Center)
 
       Grid() {
         ForEach(this.visibleOptions(this.traitOptions, this.traitExpanded), (trait: string) => {
           GridItem() {
             Button(trait)
-              .width('100%')
-              .height(35)
-              .fontSize(13)
-              .backgroundColor($r('app.color.Card_base_color'))
-              .borderColor($r('app.color.Card_border_color'))
-              .borderWidth(this.selectedTraits.includes(trait) ? 2 : 0.8)
-              .fontColor($r('app.color.Card_text_color_main'))
-              .borderRadius(6)
+              .attributeModifier(normalButtonModifier())
+              .borderWidth(this.selectedTraits.includes(trait) ? 2 : 1)
               .onClick(() => {
                 this.toggleTrait(trait)
                 this.updatePreview()
@@ -350,68 +316,7 @@ struct CharacterCreate {
       .columnsGap(5)
       .rowsGap(5)
       .width('100%')
-
-      // 自定义词条输入
-      Row({ space : 15}) {
-        TextInput({ placeholder: '添加自定义词条...' })
-          .layoutWeight(1)
-          .height(35)
-          .backgroundColor($r('app.color.Card_secondary_color'))
-          .fontColor($r('app.color.Card_text_color_main'))
-          .placeholderColor($r('app.color.Card_shadow_color'))
-          .borderColor($r('app.color.Card_border_color'))
-          .borderWidth(1)
-          .onChange((value: string) => {
-            this.customTraits = value
-          })
-
-        Button('添加')
-          .width(60)
-          .height(35)
-          .fontSize(12)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .backgroundColor($r('app.color.Card_text_color_orange'))
-          .onClick(() => {
-            if (this.customTraits && this.customTraits.trim()) {
-              this.tryAddCustomTrait(this.customTraits.trim())
-            }
-          })
-      }
-      .width('100%')
-      .margin({ top: 10, bottom: 15 })
-
-      // 新建词条（定义数值与维度）→ 编辑词条界面 create 模式
-      Button('添加新词条（定义数值与维度）')
-        .width('100%')
-        .height(38)
-        .fontSize(13)
-        .fontColor($r('app.color.Card_text_color_main'))
-        .backgroundColor($r('app.color.Card_base_color'))
-        .borderColor($r('app.color.Card_border_color'))
-        .borderWidth(1)
-        .borderRadius(8)
-        .onClick(() => {
-          this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: 'create' } })
-            .catch((err: Error) => {
-              console.error('[CharacterCreate] 跳转新建词条失败:', err.message)
-            })
-        })
     }
-  }
-
-  // 添加自定义词条：达上限时提示并拒绝
-  private tryAddCustomTrait(trait: string): void {
-    if (this.selectedTraits.length >= MAX_TRAIT_COUNT) {
-      this.getUIContext().getPromptAction().showToast({ message: `词条已满（最多 ${MAX_TRAIT_COUNT} 个），请先移除再添加`, duration: 2000 })
-      return
-    }
-    if (this.selectedTraits.indexOf(trait) > -1) {
-      this.getUIContext().getPromptAction().showToast({ message: '该词条已存在', duration: 1500 })
-      return
-    }
-    this.selectedTraits.push(trait)
-    this.customTraits = ''
-    this.updatePreview()
   }
 
   toggleTrait(trait: string): void {
