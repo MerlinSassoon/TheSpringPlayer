@@ -290,6 +290,8 @@ multiTerm = 1 + lustMultiplier                              # 倍率乘区（性
 
 > 词条上限 `MAX_TRAIT_COUNT=6`，创建页勾选拦截。
 
+> **词条库（数据清单）**：已将 eraQueenA+ 采风素质/称号内化为符合本项目语言习惯的词条（含数值，负向以负值表达），见 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)。**当前仅作数据清单，未接入 `DEFAULT_TRAITS`**，接入时按该库扩充。
+
 ---
 
 ## 8. 业务编排：`DateSessionManager.executeCommand`
@@ -362,8 +364,9 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 | 待办 | 说明 | 状态 |
 |---|---|---|
 | **部位敏感度定制落地** | 20 部位默认 `0.05` 占位 → 人物/词条定制敏感度。**已提供手动编辑 UI**（`BodySensitivityEditor`，玩家/旅客「私密属性」入口，base/sync 分编，写回 `lustProfile.bodySensitivity`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待数据化推导替换 | ◐ 手动已落地 / 自动未完成 |
-| **扩充词条定义表** | 在 `TraitConfig.DEFAULT_TRAITS`（当前 8 个）基础上增补 | ☐ |
-| **词条接入部位敏感度定制** | `bodyBonuses` 与部位敏感度联动 | ☐ |
+| **扩充词条定义表** | 在 `TraitConfig.DEFAULT_TRAITS`（当前 8 个）基础上增补。**✅ 词条库已建立**：eraQueenA+ 采风素质/称号已内化至 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)（含数值，负向为负值）；采风原文与迁移映射见 [`../references/eraQueenA+_词条_采风记录.md`](../references/eraQueenA%2B_词条_采风记录.md)。**待办**：把词条库接入 `TraitConfig.DEFAULT_TRAITS`（当前仅数据清单，未接入） | ◐ 库已建 / 未接入 |
+| **删除词条功能 + 页面（待办）** | 新增「删除词条」能力与页面，留待后续完成。现状：`TraitDefinitionManager` 已具 `removeTrait(id)`（删覆盖/纯新增）与 `resetToDefaults()`（还原默认），但 **UI 侧尚无删除入口/页面**（`TraitEditor` 仅 `edit`/`create` 两种模式，picker 列表无删除按钮）。落地要点：① 在 `TraitEditor` 的 picker 词条列表（`buildPicker`）为每个词条提供删除入口，或单独建页；② 区分「默认词条」（属静态基线，建议先 `removeTrait` 删除覆盖后还原默认，或明确禁止删除）vs「纯新增/已编辑覆盖」（直接删除/还原默认）；③ 删除后同步清理已被挂载到角色 `traits` 的该词条（沿用 `cleanInvalidTraits`/`cleanCharacterTraits` 清理链路），避免非法残留 | ☐ |
+| **词条接入部位敏感度定制** | `bodyBonuses` 与部位敏感度联动。**迁移参考**：eraQueenA+ 的 C/V/A/B 敏感/钝感词条（快乐部位 ×2.0 / ×0.5 乘区）见 [`../references/eraQueenA+_词条_采风记录.md`](../references/eraQueenA%2B_词条_采风记录.md) §2.7/§3.3 | ☐ |
 | **玩家专属数值** | 玩家与约会对象同构 → 玩家独立职业/词条/成长（跨系统，见 PROJECT_STATUS） | ☐ 依赖玩家系统 |
 
 ## 14. 相关文档

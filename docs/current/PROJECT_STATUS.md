@@ -70,6 +70,7 @@
 | **设置系统** | `Index`、`GameState` 枚举 | 有 UI/枚举但未接入逻辑 |
 | **精力/体力规则** | `GameConfig` | 仅上限与扣减，无回复/消耗闭环 |
 | **难度/文本速度** | `GameState` | 枚举占位 |
+| **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿已形成（`TRAVELER_AUTOMATION.md`，含局外开场 / 回合循环 / 配合拒绝 / 旅客指令生成 / 拒绝统计），待实现 | 见 `TRAVELER_AUTOMATION.md` |
 
 ---
 
@@ -101,7 +102,7 @@
 |---|---|---|
 | **文本系统** | 数值联动反应句（按欢愉/精力选句 + 先押后写）；层级② 双轨兜底；层级① 语素原子化（暂缓） | `TEXT_SYSTEM.md` |
 | **文本库（方案二）** | 调用方替换已完成；后续补 `option_parts` 有而文本库缺的部位文本（`后穴/臀部`） | `REFACTOR_TEXT_SCHEMA.md` |
-| **词条系统** | 扩充定义表词条；词条联动部位敏感度定制（当前为手动编辑，尚未由词条自动推导） | `NUMERIC_SYSTEM.md` |
+| **词条系统** | **✅ 词条库（数据清单）已建立**（[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)：eraQueenA+ 采风素质/称号内化，含数值、负向为负值；**未接入 `DEFAULT_TRAITS`**）；待办：把词条库接入 `TraitConfig.DEFAULT_TRAITS`、扩充定义表词条；词条联动部位敏感度定制（当前为手动编辑，尚未由词条自动推导）；**删除词条功能 + 页面**（`TraitDefinitionManager.removeTrait/resetToDefaults` 已具备，缺 UI 删除入口/页面，含默认词条语义与已挂载词条清理，留待后续完成） | `NUMERIC_SYSTEM.md` |
 | **数值系统** | 部位敏感度已提供手动定制 UI（`BodySensitivityEditor`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待人物/词条数据化推导后替换 | `NUMERIC_SYSTEM.md` |
 | **存档系统** | 接入 `SaveSlot.timeData`/`buffData` 把时间与运势纳入跨局持久 | `../archive/REFACTOR_SAVE_SLOT_SELECT.md` |
 
@@ -116,6 +117,7 @@
 | **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |
 | **玩家系统** | 从「与约会对象同构」演进到独立玩家职业/词条/成长 | `PlayerPanel` |
 | **战斗 / 休闲** | 从占位页落地为独立玩法 | `GameBattle`/`GameRelax` |
+| **旅客自动化系统** | 从「玩家单方驱动」演进为旅客自主行为闭环（局外开场 / 回合循环 / 配合拒绝 / 旅客指令生成 / 拒绝统计与提前结束）；设计稿见 `TRAVELER_AUTOMATION.md` | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
 
 > ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 

@@ -10,3 +10,6 @@
 /.clang-tidy
 **/.test
 /.appanalyzer
+
+# 参考文件目录：eraQueenA+ 人外拓展版（不推送git）
+/docs/references/eraQueenA+ 人外拓展版2021.11/
