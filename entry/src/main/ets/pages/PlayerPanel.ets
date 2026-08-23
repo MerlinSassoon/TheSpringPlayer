@@ -8,6 +8,15 @@ import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterInstance } from '../models/Character'
 import { AppExit } from '../utils/AppExit'
 import { EditModeManager } from '../managers/EditModeManager'
+import {
+  pageTitleModifier,
+  returnButtonModifier,
+  createButtonModifier,
+  sectionLabelModifier,
+  toggleButtonModifier,
+  normalButtonModifier,
+  littleButtonModifier,
+} from '../styles/CharacterCreateStyles'
 
 @Entry
 @Component
@@ -79,27 +88,23 @@ struct PlayerPanel {
   build() {
     Column() {
       // 顶部标题栏
-      Row() {
-        Text(this.mode === 'player' ? '个人资料' : '旅客资料')
-          .fontSize(24)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .fontWeight(FontWeight.Bold)
-        Blank()
-        Button('返回')
-          .fontSize(14)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .backgroundColor(Color.Transparent)
-          .onClick(() => {
-            this.getUIContext().getRouter().back()
-          })
-      }
-      .width('100%')
-      .padding({ left: 16, right: 8, top: 12, bottom: 6 })
+      Text(this.mode === 'player' ? '个人资料' : '旅客资料')
+        .attributeModifier(pageTitleModifier())
+        .width('100%')
+        .borderColor($r('app.color.Card_border_color'))
+        .borderWidth({ bottom: 2 })
+        .padding({ left: 15, top: 20, bottom: 10 })
+
+      Button('返回')
+        .attributeModifier(returnButtonModifier())
+        .onClick(() => {
+          this.getUIContext().getRouter().back()
+        })
 
       // 主体内容区（可滚动；占满可用高度，设置/底部贴底）
       Scroll() {
         if (this.character) {
-          Column({ space: 0 }) {
+          Column() {
             this.buildCharacterInfo()
             // 属性：性格/职业/词条
             this.buildAttributes()
@@ -122,25 +127,49 @@ struct PlayerPanel {
       }
       .width('100%')
       .layoutWeight(1)
-      .scrollBar(BarState.Auto)
+      .scrollBar(BarState.Off)
       .align(Alignment.Top)
 
       // 设置（仅玩家面板显示；置于底部）
       if (this.mode === 'player') {
+        if (this.editMode) {
+          // 编辑词条 → 编辑全局词条定义（仅玩家面板，权威入口）
+          Row() {
+            Text('词条编辑')
+              .fontSize(16)
+              .fontColor($r('app.color.Card_text_color_main'))
+            Blank()
+            Text('›')
+              .fontSize(14)
+              .fontColor($r('app.color.Card_text_color_secondary'))
+          }
+          .width('100%')
+          .height(44)
+          .padding({ left: 16, right: 16 })
+          .backgroundColor($r('app.color.Card_base_color'))
+          .borderColor($r('app.color.Card_border_color'))
+          .borderWidth({ top: 1 })
+          .onClick(() => {
+            this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: 'edit' } })
+              .catch((err: Error) => {
+                console.error('[PlayerPanel] 跳转编辑词条失败:', err.message)
+              })
+          })
+        }
         this.buildSaveEntrance()
         this.buildSettingsArea()
       }
     }
     .width('100%')
     .height('100%')
-    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Start)
     .backgroundColor($r('app.color.Background_color'))
   }
 
   // 顶部个人卡片：姓名 / 头像占位
   @Builder
   buildCharacterInfo() {
-    Row({ space: 12 }) {
+    Row({ space: 18 }) {
       // 头像占位
       Column()
         .width(56)
@@ -153,7 +182,7 @@ struct PlayerPanel {
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.Card_text_color_main'))
         Text(this.getLustLevelText())
-          .fontSize(12)
+          .fontSize(16)
           .fontColor($r('app.color.Card_text_color_secondary'))
       }
       .alignItems(HorizontalAlign.Start)
@@ -163,14 +192,14 @@ struct PlayerPanel {
     .padding(16)
     .backgroundColor($r('app.color.Card_base_color'))
     .borderColor($r('app.color.Card_border_color'))
-    .borderWidth({ top: 1, bottom: 1 })
-    .margin({top: 8, bottom: 12 })
+    .borderWidth({ bottom: 2 })
+    .margin({ bottom: 15 })
   }
 
   // 属性块：性格 / 职业 / 词条
   @Builder
   buildAttributes() {
-    Column({ space: 10 }) {
+    Column({ space: 12 }) {
       Row() {
         Text('性格')
           .fontSize(16)
@@ -197,27 +226,18 @@ struct PlayerPanel {
 
       // 词条另起一行：标签行（右侧透明展开按钮）+ 可折叠网格
       Column({ space: 8 }) {
-        Row() {
-          Text('词条')
-            .fontSize(16)
-            .fontColor($r('app.color.Card_text_color_main'))
-          Blank()
-          // 折叠/展开下拉按钮（内容超两行才显示）
-          if (this.needTraitsCollapse()) {
-            Button(this.traitsExpanded ? '收起 ▲' : '展开 ▼')
-              .fontSize(12)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-              .backgroundColor(Color.Transparent)
-              .stateEffect(false)
-              .padding({ top: 0, bottom: 0 })
-              .onClick(() => {
-                this.traitsExpanded = !this.traitsExpanded
-              })
-          }
+        Text('词条')
+          .fontSize(16)
+          .fontColor($r('app.color.Card_text_color_main'))
+
+        // 折叠/展开下拉按钮（内容超两行才显示）
+        if (this.needTraitsCollapse()) {
+          Button(this.traitsExpanded ? '收起 ▲' : '展开 ▼')
+            .attributeModifier(toggleButtonModifier())
+            .onClick(() => {
+              this.traitsExpanded = !this.traitsExpanded
+            })
         }
-        .width('100%')
-        .padding({ left: 16, right: 16 })
-        .margin({ top: 8 })
 
         if (this.character && this.character.traits.length > 0) {
           this.buildTraitsGrid()
@@ -228,31 +248,29 @@ struct PlayerPanel {
               .fontColor($r('app.color.Card_text_color_secondary'))
           }
           .width('100%')
-          .padding({ left: 16, right: 16 })
         }
       }
       .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding({ left: 16, right: 16 })
 
       // 编辑模式下的编辑操作区（仅编辑状态展示）：
       // 私密属性（玩家/旅客均显示）+ 挂载词条（玩家/旅客均显示）+ 编辑词条（仅玩家显示）
       if (this.editMode) {
-        Column({ space: 0 }) {
+        Column() {
           // 私密属性 → 部位敏感度定制（目标 = 当前角色）
           Row() {
             Text('私密属性')
               .fontSize(16)
               .fontColor($r('app.color.Card_text_color_main'))
             Blank()
-            Text('进行编辑')
-              .fontSize(14)
-              .fontColor($r('app.color.Card_text_color_secondary'))
             Text('›')
               .fontSize(14)
               .fontColor($r('app.color.Card_text_color_secondary'))
           }
           .width('100%')
-          .padding({ left: 16, right: 16 })
           .height(44)
+          .padding({ left: 16, right: 16 })
           .backgroundColor($r('app.color.Card_base_color'))
           .borderColor($r('app.color.Card_border_color'))
           .borderWidth({ top: 1 })
@@ -266,7 +284,7 @@ struct PlayerPanel {
 
           // 挂载词条 → 挂载已定义词条到当前角色（玩家/旅客）
           Row() {
-            Text('挂载词条')
+            Text('词条挂载')
               .fontSize(16)
               .fontColor($r('app.color.Card_text_color_main'))
             Blank()
@@ -275,8 +293,8 @@ struct PlayerPanel {
               .fontColor($r('app.color.Card_text_color_secondary'))
           }
           .width('100%')
-          .padding({ left: 16, right: 16 })
           .height(44)
+          .padding({ left: 16, right: 16 })
           .backgroundColor($r('app.color.Card_base_color'))
           .borderColor($r('app.color.Card_border_color'))
           .borderWidth({ top: 1 })
@@ -288,72 +306,30 @@ struct PlayerPanel {
               })
           })
 
-          // 编辑词条 → 编辑全局词条定义（仅玩家面板，权威入口）
-          if (this.mode === 'player') {
-            Row() {
-              Text('编辑词条')
-                .fontSize(16)
-                .fontColor($r('app.color.Card_text_color_main'))
-              Blank()
-              Text('›')
-                .fontSize(14)
-                .fontColor($r('app.color.Card_text_color_secondary'))
-            }
-            .width('100%')
-            .padding({ left: 16, right: 16 })
-            .height(44)
-            .backgroundColor($r('app.color.Card_base_color'))
-            .borderColor($r('app.color.Card_border_color'))
-            .borderWidth({ top: 1 })
-            .onClick(() => {
-              this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: 'edit' } })
-                .catch((err: Error) => {
-                  console.error('[PlayerPanel] 跳转编辑词条失败:', err.message)
-                })
-            })
-          }
         }
         .width('100%')
         .backgroundColor($r('app.color.Card_base_color'))
-        .margin({ top: 10 })
       }
     }
     .width('100%')
-    .alignItems(HorizontalAlign.Start)
   }
 
   // 词条网格：圆角矩形包裹，默认两行，超两行显示展开按钮
   @Builder
   buildTraitsGrid() {
-    Column({ space: 8 }) {
-      Column() {
-        Grid() {
-          ForEach(this.visibleTraits(), (trait: string) => {
-            GridItem() {
-              Column() {
-                Text(trait)
-                  .fontSize(13)
-                  .fontColor($r('app.color.Card_text_color_main'))
-                  .fontWeight('medium')
-                  .textAlign(TextAlign.Center)
-              }
-              .width('100%')
-              .height(35)
-              .justifyContent(FlexAlign.Center)
-              .backgroundColor($r('app.color.Card_base_color'))
-              .borderColor($r('app.color.Card_border_color'))
-              .borderWidth(1.2)
-              .borderRadius(6)
-            }
-          })
-        }
-        .columnsTemplate('1fr 1fr 1fr')
-        .columnsGap(5)
-        .rowsGap(5)
-        .width('100%')
+    Column() {
+      Grid() {
+        ForEach(this.visibleTraits(), (trait: string) => {
+          GridItem() {
+            Button(trait)
+            .attributeModifier(normalButtonModifier())
+          }
+        })
       }
+      .columnsTemplate('1fr 1fr 1fr')
+      .columnsGap(5)
+      .rowsGap(5)
       .width('100%')
-      .padding({ left: 16, right: 16 })
     }
     .width('100%')
   }
