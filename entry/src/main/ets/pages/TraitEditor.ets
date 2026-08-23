@@ -290,6 +290,53 @@ struct TraitEditor {
     this.traitDefManager = await TraitDefinitionManager.getInstance(ctx)
   }
 
+  // ===== 删除词条 =====
+  // 删除「本条词条」。新建状态无可删词条（按钮置灰），仅编辑已有词条时可触发。
+  // 删除后任何状态（内置/自定义）均从工作注册表彻底隐藏；删除前弹窗确认。
+  private async doDelete(): Promise<void> {
+    if (!this.traitId) {
+      this.getUIContext().getPromptAction().showToast({ message: '无可删除的词条', duration: 2000 })
+      return
+    }
+    try {
+      if (!this.traitDefManager) {
+        await this.initManager()
+      }
+      if (!this.traitDefManager) {
+        this.getUIContext().getPromptAction().showToast({ message: '词条服务未初始化', duration: 2000 })
+        return
+      }
+      await this.traitDefManager.removeTrait(this.traitId)
+      this.getUIContext().getPromptAction().showToast({ message: `词条「${this.name}」已删除`, duration: 1500 })
+      this.getUIContext().getRouter().back()
+    } catch (e) {
+      console.error('[TraitEditor] 删除词条失败:', e)
+      this.getUIContext().getPromptAction().showToast({ message: '删除词条失败', duration: 2000 })
+    }
+  }
+
+  // 弹窗确认后执行删除
+  private confirmDelete(): void {
+    const name = this.name.trim() || '该词条'
+    this.getUIContext().showAlertDialog({
+      title: '删除词条',
+      message: `确定删除词条「${name}」吗？删除后将从列表彻底移除，无法恢复。`,
+      autoCancel: true,
+      alignment: DialogAlignment.Center,
+      primaryButton: {
+        value: '取消',
+        action: () => {}
+      },
+      secondaryButton: {
+        value: '删除',
+        action: () => {
+          this.doDelete().then(() => {
+          })
+        }
+      }
+    })
+  }
+
   // ===== 构建 =====
   // 写回某个 @State 字符串字段的通用处理（Slider onChange 把 number 转字符串）
   private writeScalarField(target: string, v: string): void {
@@ -629,6 +676,7 @@ struct TraitEditor {
       .width('100%')
       .padding({ left: 15, right: 15 })
     }
+    .layoutWeight(1)
     .scrollBar(BarState.Off)
     .align(Alignment.TopStart)
     .margin({ bottom: 20})
@@ -764,6 +812,33 @@ struct TraitEditor {
               this.doSave().then(() => {
               })
             })
+          // 删除词条：新建状态无可删词条，置灰禁用；仅编辑已有词条时可点
+          Button('删除词条')
+            .layoutWeight(1)
+            .padding({ left: 30, right: 30 })
+            .fontColor(this.mode === 'create' ? Color.White : $r('app.color.Card_text_color_main'))
+            .backgroundColor(this.mode === 'create' ? $r('app.color.Card_shadow_color') : $r('app.color.Card_text_color_orange'))
+            .enabled(this.mode !== 'create')
+            .onClick(() => {
+              this.confirmDelete()
+            })
+        }
+        .width('100%')
+        .margin({ bottom: 20 })
+        .padding({ left: 15, right: 15 })
+      } else {
+        this.buildPicker()
+
+        Row({ space: 20 }) {
+          Button('新建词条')
+            .layoutWeight(1)
+            .padding({ left: 30, right: 30 })
+            .fontColor($r('app.color.Card_text_color_main'))
+            .backgroundColor($r('app.color.Card_text_color_orange'))
+            .onClick(() => {
+              this.goCreateTrait('create')
+            })
+
           Button('清理非法词条')
             .layoutWeight(1)
             .padding({ left: 30, right: 30 })
@@ -777,34 +852,6 @@ struct TraitEditor {
         .width('100%')
         .margin({ bottom: 20 })
         .padding({ left: 15, right: 15 })
-      } else {
-        this.buildPicker()
-
-        Row({space: 8}){
-          Button('新建')
-            .attributeModifier(littleButtonModifier())
-            .onClick(() => {
-              this.goCreateTrait('create')
-            })
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .justifyContent(FlexAlign.End)
-        .alignItems(VerticalAlign.Top)
-        .padding({ left: 15, right: 15 })
-        .margin({ bottom: 20})
-
-        Row() {
-          Button('清理非法词条')
-            .attributeModifier(createButtonModifier())
-            .margin({ bottom: 20 })
-            .onClick(() => {
-              this.cleanInvalidTraits().then(() => {
-              })
-            })
-        }
-        .width('100%')
-        .justifyContent(FlexAlign.Center)
       }
     }
     .width('100%')

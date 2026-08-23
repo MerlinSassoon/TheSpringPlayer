@@ -285,12 +285,12 @@ multiTerm = 1 + lustMultiplier                              # 倍率乘区（性
 | `staminaBonus` | 体位扣体力 `(1 + lustMultiplier + staminaBonus)` |
 | `sexBonus` | 射精扣体力 `(1 + lustMultiplier + sexBonus)` |
 
-### 6.4 内置 8 种词条（`TraitConfig.DEFAULT_TRAITS`）
-吻技高超(+0.08吻)、抚触精通(+0.08爱抚)、体位大师(骑乘/火车便当+0.10)、被动达人(被动全位+0.12)、敏感体质(乳粒/后穴/鸡巴/嘴唇+0.06)、情欲贯通(精力+0.10)、体力充沛(体位扣体-0.06)、激烈冲刺(射精+0.05)。
+### 6.4 内置词条（`TraitConfig.DEFAULT_TRAITS`）
+**内置基础 8 种**：吻技高超(+0.08吻)、抚触精通(+0.08爱抚)、体位大师(骑乘/火车便当+0.10)、被动达人(被动全位+0.12)、敏感体质(乳粒/后穴/鸡巴/嘴唇+0.06)、情欲贯通(精力+0.10)、体力充沛(体位扣体-0.06)、激烈冲刺(射精+0.05)。
 
-> 词条上限 `MAX_TRAIT_COUNT=6`，创建页勾选拦截。
+**词条库（TRAIT_LIBRARY.md 全量，已接入）**：已将 eraQueenA+ 采风素质/称号按 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md) **全部扩入 `DEFAULT_TRAITS`**（含负向，以负值表达；「all 20 部位/all 10 体位」均已按 `BODY_PART_NAMES`/`POSTURE_NAMES` 展开；§3.2 纯趣味/梗称号为无数值标签）。词条可在「挂载词条」界面选择、在「编辑词条」界面编辑。
 
-> **词条库（数据清单）**：已将 eraQueenA+ 采风素质/称号内化为符合本项目语言习惯的词条（含数值，负向以负值表达），见 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)。**当前仅作数据清单，未接入 `DEFAULT_TRAITS`**，接入时按该库扩充。
+> 词条上限 `MAX_TRAIT_COUNT=6`，创建/挂载页勾选拦截。
 
 ---
 

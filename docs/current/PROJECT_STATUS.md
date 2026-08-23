@@ -102,7 +102,7 @@
 |---|---|---|
 | **文本系统** | 数值联动反应句（按欢愉/精力选句 + 先押后写）；层级② 双轨兜底；层级① 语素原子化（暂缓） | `TEXT_SYSTEM.md` |
 | **文本库（方案二）** | 调用方替换已完成；后续补 `option_parts` 有而文本库缺的部位文本（`后穴/臀部`） | `REFACTOR_TEXT_SCHEMA.md` |
-| **词条系统** | **✅ 词条库（数据清单）已建立**（[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)：eraQueenA+ 采风素质/称号内化，含数值、负向为负值；**未接入 `DEFAULT_TRAITS`**）；待办：把词条库接入 `TraitConfig.DEFAULT_TRAITS`、扩充定义表词条；词条联动部位敏感度定制（当前为手动编辑，尚未由词条自动推导）；**删除词条功能 + 页面**（`TraitDefinitionManager.removeTrait/resetToDefaults` 已具备，缺 UI 删除入口/页面，含默认词条语义与已挂载词条清理，留待后续完成） | `NUMERIC_SYSTEM.md` |
+| **词条系统** | **✅ 词条库（数据清单）已建立**（[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)：eraQueenA+ 采风素质/称号内化，含数值、负向为负值）**并已接入 `TraitConfig.DEFAULT_TRAITS`**（全量扩入，含负向与 §3.2 无数值标签，「all 20 部位/all 10 体位」已展开）；**✅ 删除词条功能**（`TraitEditor` 表单底部「删除词条」按钮：弹窗确认后删除本条词条，NEW 状态下置灰禁用；`TraitDefinitionManager` 新增 `deletedIds` 持久化，内置/自定义词条删除后均从工作注册表彻底隐藏，`resetToDefaults` 同时清除删除标记；选择列表态保留「清理非法词条」）；待办：词条联动部位敏感度定制（当前为手动编辑，尚未由词条自动推导） | `NUMERIC_SYSTEM.md` |
 | **数值系统** | 部位敏感度已提供手动定制 UI（`BodySensitivityEditor`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待人物/词条数据化推导后替换 | `NUMERIC_SYSTEM.md` |
 | **存档系统** | 接入 `SaveSlot.timeData`/`buffData` 把时间与运势纳入跨局持久 | `../archive/REFACTOR_SAVE_SLOT_SELECT.md` |
 
