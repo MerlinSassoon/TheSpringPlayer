@@ -8,6 +8,10 @@ import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterInstance } from '../models/Character'
 import { AppExit } from '../utils/AppExit'
 import { EditModeManager } from '../managers/EditModeManager'
+import { SaveManager } from '../managers/SaveManager'
+import { Runtime } from '../utils/Runtime'
+import { cleanCharacterTraits } from '../managers/TraitResolver'
+import { getTraitByName } from '../configs/TraitConfig'
 import {
   pageTitleModifier,
   returnButtonModifier,
@@ -23,6 +27,7 @@ import {
 struct PlayerPanel {
   private gameStateManager: GameStateManager = GameStateManager.getInstance()
   private editModeManager: EditModeManager = EditModeManager.getInstance()
+  private saveManager: SaveManager | null = null
 
   // 模式：玩家面板 or 旅客面板
   @State mode: string = 'player'
@@ -83,6 +88,83 @@ struct PlayerPanel {
 
   private getLustLevelText(): string {
     return this.character ? `情欲专精 LV${this.character.lustLevel}` : ''
+  }
+
+  private async initSave(): Promise<void> {
+    if (!this.saveManager) {
+      const ctx = Runtime.contextOf(this.getUIContext())
+      this.saveManager = await SaveManager.getInstance(ctx)
+    }
+  }
+
+  // ===== 清理非法词条（全局）=====
+  // 扫描内存 GameState(player + 约会对象列表) 与所有持久化存档，移除不在当前词条
+  // 注册表中的非法词条名（旧词条更新后被抛弃 -> 清理掉），并保持 lustProfile.traits 同步。
+  private async cleanInvalidTraits(): Promise<void> {
+    let total = 0
+    const seen = new Set<string>()
+
+    // 清理内存 GameState
+    const player = this.gameStateManager.getPlayer()
+    if (player && !seen.has(player.instanceId)) {
+      seen.add(player.instanceId)
+      total += cleanCharacterTraits(player)
+    }
+    const dateList = this.gameStateManager.getDateList()
+    for (const c of dateList) {
+      if (!seen.has(c.instanceId)) {
+        seen.add(c.instanceId)
+        total += cleanCharacterTraits(c)
+      }
+    }
+
+    // 清理持久化存档
+    let slotsCleaned = 0
+    try {
+      await this.initSave()
+      if (this.saveManager) {
+        const slots = await this.saveManager.getSlots()
+        for (const s of slots) {
+          let dirty = false
+          if (s.player) {
+            const before = cleanCharacterTraits(s.player)
+            if (before > 0) {
+              dirty = true
+              total += before
+            }
+          }
+          for (const c of s.dateList) {
+            const before = cleanCharacterTraits(c)
+            if (before > 0) {
+              dirty = true
+              total += before
+            }
+          }
+          if (dirty) {
+            await this.saveManager.saveSlot(s)
+            slotsCleaned++
+          }
+        }
+      }
+    } catch (e) {
+      console.error('[PlayerPanel] 清理存档词条失败:', e)
+    }
+
+    const msg = total > 0
+      ? `已清理 ${total} 个非法词条（内存+${slotsCleaned} 个存档）`
+      : '未发现非法词条'
+    this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2500 })
+    console.log(`[PlayerPanel] 清理完成: ${msg}`)
+  }
+
+  // ===== 双击词条卡片：进入词条详情页（只读预览）=====
+  private openTraitView(trait: string): void {
+    const def = getTraitByName(trait)
+    const id = def ? def.id : trait
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitViewPage', params: { id } })
+      .catch((err: Error) => {
+        console.error('[PlayerPanel] 跳转词条详情失败:', err.message)
+      })
   }
 
   build() {
@@ -189,9 +271,10 @@ struct PlayerPanel {
       // 设置（仅玩家面板显示；置于底部）
       if (this.mode === 'player') {
         if (this.editMode) {
-          // 编辑词条 → 编辑全局词条定义（仅玩家面板，权威入口）
+          // 清理非法词条 → 扫描内存与存档，移除不在当前词条注册表中的非法词条
+          // （原「词条编辑」入口经重构迁移至此，编辑/新建词条改走词条详情页 TraitViewPage / TraitMount）
           Row() {
-            Text('词条编辑')
+            Text('清理非法词条')
               .fontSize(16)
               .fontColor($r('app.color.Card_text_color_main'))
             Blank()
@@ -206,10 +289,8 @@ struct PlayerPanel {
           .borderColor($r('app.color.Card_border_color'))
           .borderWidth({ top: 1 })
           .onClick(() => {
-            this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: 'edit' } })
-              .catch((err: Error) => {
-                console.error('[PlayerPanel] 跳转编辑词条失败:', err.message)
-              })
+            this.cleanInvalidTraits().then(() => {
+            })
           })
         }
         this.buildSaveEntrance()
@@ -313,7 +394,8 @@ struct PlayerPanel {
     .width('100%')
   }
 
-  // 词条网格：圆角矩形包裹，默认两行，超两行显示展开按钮
+  // 词条网格：圆角矩形包裹，默认两行，超两行显示展开按钮。
+  // 每个词条卡片仅响应「双击」→ 进入该词条详情页（只读预览），单击不触发任何操作。
   @Builder
   buildTraitsGrid() {
     Column() {
@@ -321,9 +403,15 @@ struct PlayerPanel {
         ForEach(this.visibleTraits(), (trait: string) => {
           GridItem() {
             Button(trait)
-            .attributeModifier(normalButtonModifier())
+              .attributeModifier(normalButtonModifier())
+              .gesture(
+                TapGesture({ count: 2 })
+                  .onAction(() => {
+                    this.openTraitView(trait)
+                  })
+              )
           }
-        })
+        }, (trait: string) => trait)
       }
       .columnsTemplate('1fr 1fr 1fr')
       .columnsGap(5)

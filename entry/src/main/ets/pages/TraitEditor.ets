@@ -1,7 +1,7 @@
 // pages/TraitEditor.ets
 // 编辑词条界面：编辑「已有的一个词条」的全部数值与维度，或新建一个词条。
 // 数据流：
-//   - mode = edit   ：进入时读对应词条(TraitDef)填充表单，保存后写覆盖层
+//   - mode = edit   ：进入时读对应词条(TraitDef)填充表单，保存后写覆盖层（需路由参数 id）
 //   - mode = create ：空表单，保存后作为新词条写入（成为可挂载项）
 //   - 持久化：经 TraitDefinitionManager.saveTrait() 写入 Preferences 覆盖层，
 //     覆盖「默认静态定义」，全部查询/聚合即时生效。
@@ -9,23 +9,21 @@
 //       postureBonuses（按 10 体位）、bodyBonuses（按 20 部位）
 // 数值编辑用原生 Slider（圆形滑块）+ 旁侧可点击数值（点击唤出修改框、回车确定、越界取最值）：
 //   单值维度 -0.5 ~ 0.5；体位/部位增伤 0 ~ 0.5；步长 0.01。
+//
+// ⚠️ 本页仅保留「正式编辑区」；原「全词条列表」选择器（buildPicker）已弃用移除：
+//    - 编辑某条已有词条 → 经词条详情页 TraitViewPage 的「编辑词条」入口（带 id）进入
+//    - 新建词条 → 经 TraitMount 底部「新建词条」入口（mode=create）进入
+//    - 清理非法词条入口 → 迁移至 PlayerPanel（玩家面板编辑状态下）
 import { AppExit } from '../utils/AppExit'
-import { TraitDef, POSTURE_NAMES, BODY_PART_NAMES, getTraitById, getTraitByName, getAllTraits,
-  BODY_PART_CATEGORIES,
-  POSTURE_CATEGORIES} from '../configs/TraitConfig'
-import { cleanCharacterTraits } from '../managers/TraitResolver'
+import { TraitDef, POSTURE_NAMES, BODY_PART_NAMES, getTraitById,
+  BODY_PART_CATEGORIES, POSTURE_CATEGORIES } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
-import { GameStateManager } from '../managers/GameStateManager'
-import { SaveManager } from '../managers/SaveManager'
 import { Runtime } from '../utils/Runtime'
 import {
   pageTitleModifier,
   returnButtonModifier,
-  createButtonModifier,
   sectionLabelModifier,
   toggleButtonModifier,
-  normalButtonModifier,
-  littleButtonModifier,
 } from '../styles/CharacterCreateStyles'
 
 // 滑块范围（词条维度取值区间）
@@ -41,8 +39,6 @@ const STEP = 0.01
 @Component
 struct TraitEditor {
   private traitDefManager: TraitDefinitionManager | null = null
-  private gameStateManager: GameStateManager = GameStateManager.getInstance()
-  private saveManager: SaveManager | null = null
   @State mode: string = 'edit'
   @State traitId: string = ''
   @State name: string = ''
@@ -66,16 +62,14 @@ struct TraitEditor {
     '手足': false,
     '阳物': false
   }
-  // 编辑模式下：未指定 id 时先展示词条列表供选择
-  @State showForm: boolean = false
-  @State traitList: string[] = []
-  @State pickerTitle: string = '选择要编辑的词条'
   // 数值「点击编辑」状态：单值 5 个 + 体位 + 部位各一组合
   @State scalarEditing: boolean[] = [false, false, false, false, false]
   @State postureEditing: boolean[] = []
   @State bodyEditing: boolean[] = []
   // 当前打开的数值输入框草稿（一次只编辑一个）
   @State draft: string = '0'
+  // 是否已展示表单（edit 缺 id 时置 false，仅提示不显示表单）
+  @State showForm: boolean = false
 
   async aboutToAppear(): Promise<void> {
     const ctx = Runtime.contextOf(this.getUIContext())
@@ -93,21 +87,21 @@ struct TraitEditor {
       // 直接进入空表单
       this.traitId = 'custom_' + Date.now()
       this.showForm = true
-      this.traitList = getAllTraits().map(t => t.name)
-    } else {
-      // edit：若有 id 直接加载，否则先显示词条列表供选择
-      const id = params && params['id'] ? params['id'] : ''
-      this.traitId = id
-      if (id) {
-        const def = getTraitById(id)
-        if (def) {
-          this.loadFromDef(def)
-          this.showForm = true
-          this.pickerTitle = def.name
-        }
-      }
-      this.traitList = getAllTraits().map(t => t.name)
+      return
     }
+    // edit：需路由参数 id 才能定位要编辑的词条
+    const id = params && params['id'] ? params['id'] : ''
+    this.traitId = id
+    if (id) {
+      const def = getTraitById(id)
+      if (def) {
+        this.loadFromDef(def)
+        this.showForm = true
+        return
+      }
+    }
+    // edit 缺 id 或找不到词条：提示后返回
+    this.getUIContext().getPromptAction().showToast({ message: '请选择要编辑的词条', duration: 2000 })
   }
 
   onBackPress(): boolean {
@@ -131,18 +125,6 @@ struct TraitEditor {
       const v = def.bodyBonuses ? def.bodyBonuses[BODY_PART_NAMES[i]] : undefined
       this.bodyValues[i] = this.fmt(v)
     }
-  }
-
-  // 从列表选择要编辑的词条
-  private selectTraitToEdit(name: string): void {
-    const def = getTraitByName(name)
-    if (!def) {
-      return
-    }
-    this.traitId = def.id
-    this.loadFromDef(def)
-    this.pickerTitle = def.name
-    this.showForm = true
   }
 
   // 数字格式化：undefined → '0'
@@ -171,73 +153,6 @@ struct TraitEditor {
       n = max
     }
     return n
-  }
-
-  // ===== 清理非法词条（全局）=====
-  // 扫描内存 GameState(player + 约会对象列表) 与所有持久化存档，移除不在当前词条
-  // 注册表中的非法词条名（旧词条更新后被抛弃 -> 清理掉），并保持 lustProfile.traits 同步。
-  private async cleanInvalidTraits(): Promise<void> {
-    let total = 0
-    const seen = new Set<string>()
-
-    // 清理内存 GameState
-    const player = this.gameStateManager.getPlayer()
-    if (player && !seen.has(player.instanceId)) {
-      seen.add(player.instanceId)
-      total += cleanCharacterTraits(player)
-    }
-    const dateList = this.gameStateManager.getDateList()
-    for (const c of dateList) {
-      if (!seen.has(c.instanceId)) {
-        seen.add(c.instanceId)
-        total += cleanCharacterTraits(c)
-      }
-    }
-
-    // 清理持久化存档
-    let slotsCleaned = 0
-    try {
-      await this.initSave()
-      if (this.saveManager) {
-        const slots = await this.saveManager.getSlots()
-        for (const s of slots) {
-          let dirty = false
-          if (s.player) {
-            const before = cleanCharacterTraits(s.player)
-            if (before > 0) {
-              dirty = true
-              total += before
-            }
-          }
-          for (const c of s.dateList) {
-            const before = cleanCharacterTraits(c)
-            if (before > 0) {
-              dirty = true
-              total += before
-            }
-          }
-          if (dirty) {
-            await this.saveManager.saveSlot(s)
-            slotsCleaned++
-          }
-        }
-      }
-    } catch (e) {
-      console.error('[TraitEditor] 清理存档词条失败:', e)
-    }
-
-    const msg = total > 0
-      ? `已清理 ${total} 个非法词条（内存+${slotsCleaned} 个存档）`
-      : '未发现非法词条'
-    this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2500 })
-    console.log(`[TraitEditor] 清理完成: ${msg}`)
-  }
-
-  private async initSave(): Promise<void> {
-    if (!this.saveManager) {
-      const ctx = Runtime.contextOf(this.getUIContext())
-      this.saveManager = await SaveManager.getInstance(ctx)
-    }
   }
 
   // ===== 保存 =====
@@ -413,14 +328,6 @@ struct TraitEditor {
   private commitBodyEdit(i: number): void {
     this.bodyValues[i] = this.clampNum(this.parseNum(this.draft), GRID_MIN, GRID_MAX).toFixed(2)
     this.bodyEditing = this.bodyEditing.map(() => false)
-  }
-
-  // 进入「新建词条」界面（编辑界面 create 模式）
-  private goCreateTrait(new_mode: string): void {
-    this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitEditor', params: { mode: new_mode } })
-      .catch((err: Error) => {
-        console.error('[TraitMount] 跳转新建词条失败:', err.message)
-      })
   }
 
   // 单值维度：Lable + 圆形滑条（-0.5~0.5）+ 数值
@@ -646,42 +553,6 @@ struct TraitEditor {
     .width('100%')
   }
 
-  // 编辑模式下的词条选择列表
-  @Builder
-  buildPicker() {
-    Scroll() {
-      Column({ space: 8 }) {
-        ForEach(this.traitList, (trait: string) => {
-          Row() {
-            Text(trait)
-              .fontSize(16)
-              .fontColor($r('app.color.Card_text_color_main'))
-            Blank()
-            Text('›')
-              .fontSize(16)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-          }
-          .width('100%')
-          .height(36)
-          .padding({ left: 16, right: 16 })
-          .backgroundColor($r('app.color.Card_base_color'))
-          .borderColor($r('app.color.Card_border_color'))
-          .borderWidth(1)
-          .borderRadius(8)
-          .onClick(() => {
-            this.selectTraitToEdit(trait)
-          })
-        })
-      }
-      .width('100%')
-      .padding({ left: 15, right: 15 })
-    }
-    .layoutWeight(1)
-    .scrollBar(BarState.Off)
-    .align(Alignment.TopStart)
-    .margin({ bottom: 20})
-  }
-
   build() {
     Column() {
       // 标题栏
@@ -722,9 +593,9 @@ struct TraitEditor {
 
             Text('动作增伤')
               .attributeModifier(sectionLabelModifier())
-              .margin({ top: 12})
+              .margin({ top: 12 })
 
-            Column(){
+            Column() {
               this.buildScalarInput('亲吻增伤', this.kissBonus, 'kiss')
               this.buildScalarInput('爱抚增伤', this.strokeBonus, 'stroke')
 
@@ -736,15 +607,15 @@ struct TraitEditor {
                 .textAlign(TextAlign.Center)
 
               ForEach(['主动', '被动'], (category_name: string, _: number) => {
-                Column(){
+                Column() {
                   Text(category_name)
                     .fontSize(14)
                     .fontColor($r('app.color.Card_text_color_main'))
 
                   Button(this.postureExpanded[category_name] ? '收起 ▲' : '展开 ▼')
                     .attributeModifier(toggleButtonModifier())
-                    .position({x: '100%', y: 0 })
-                    .translate({x: '-100%', y: '-32%'})
+                    .position({ x: '100%', y: 0 })
+                    .translate({ x: '-100%', y: '-32%' })
                     .onClick(() => {
                       this.postureExpanded[category_name] = !this.postureExpanded[category_name]
                     })
@@ -759,11 +630,11 @@ struct TraitEditor {
 
             Text('部位增伤')
               .attributeModifier(sectionLabelModifier())
-              .margin({ top: 12})
+              .margin({ top: 12 })
 
             ForEach(BODY_PART_CATEGORIES.map(category => category.name),
-              (category_name: string, _: number) =>{
-                Column(){
+              (category_name: string, _: number) => {
+                Column() {
                   Text(category_name)
                     .fontSize(16)
                     .fontColor($r('app.color.Card_text_color_main'))
@@ -773,8 +644,8 @@ struct TraitEditor {
 
                   Button(this.bodyExpanded[category_name] ? '收起 ▲' : '展开 ▼')
                     .attributeModifier(toggleButtonModifier())
-                    .position({x: '100%', y: 0 })
-                    .translate({x: '-100%', y: "-24%"})
+                    .position({ x: '100%', y: 0 })
+                    .translate({ x: '-100%', y: '-24%' })
                     .onClick(() => {
                       this.bodyExpanded[category_name] = !this.bodyExpanded[category_name]
                     })
@@ -788,19 +659,18 @@ struct TraitEditor {
 
             Text('其他增伤')
               .attributeModifier(sectionLabelModifier())
-              .margin({ top: 12})
+              .margin({ top: 12 })
 
             this.buildScalarInput('射精增益', this.energyBonus, 'energy')
             this.buildScalarInput('体力增益', this.staminaBonus, 'stamina')
             this.buildScalarInput('精力增益', this.sexBonus, 'sex')
-
           }
           .padding({ left: 15, right: 15 })
         }
         .layoutWeight(1)
         .scrollBar(BarState.Off)
         .align(Alignment.TopStart)
-        .margin({ bottom: 20})
+        .margin({ bottom: 20 })
 
         Row({ space: 20 }) {
           Button(this.mode === 'create' ? '创建词条' : '保存修改')
@@ -821,32 +691,6 @@ struct TraitEditor {
             .enabled(this.mode !== 'create')
             .onClick(() => {
               this.confirmDelete()
-            })
-        }
-        .width('100%')
-        .margin({ bottom: 20 })
-        .padding({ left: 15, right: 15 })
-      } else {
-        this.buildPicker()
-
-        Row({ space: 20 }) {
-          Button('新建词条')
-            .layoutWeight(1)
-            .padding({ left: 30, right: 30 })
-            .fontColor($r('app.color.Card_text_color_main'))
-            .backgroundColor($r('app.color.Card_text_color_orange'))
-            .onClick(() => {
-              this.goCreateTrait('create')
-            })
-
-          Button('清理非法词条')
-            .layoutWeight(1)
-            .padding({ left: 30, right: 30 })
-            .fontColor($r('app.color.Card_text_color_main'))
-            .backgroundColor($r('app.color.Card_text_color_orange'))
-            .onClick(() => {
-              this.cleanInvalidTraits().then(() => {
-              })
             })
         }
         .width('100%')

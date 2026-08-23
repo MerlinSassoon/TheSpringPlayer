@@ -10,11 +10,17 @@
 //   - 保存时写回目标角色 traits 与 lustProfile.traits（词条名称）；
 //     仅写内存，跨局保留由「手动到存档界面覆盖/新建」经 deepCopyCharacter 快照承载（不即时落档）；
 //     数值由结算时向词条系统即时解析（不固化）。
+//
+// 布局（v2 重构）：
+//   - 顶部「已挂载(N/MAX)」标签 + 「已加载词条」网格（当前角色已挂载词条）
+//   - 分隔文本「词条列表」
+//   - 全词条网格（所有可用词条）：单击 = 挂载/卸载；双击 = 进入该词条详情页 TraitViewPage
+//   - 底部：「新建词条」+「保存挂载」
 import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterInstance } from '../models/Character'
 import { AppExit } from '../utils/AppExit'
 import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
-import { getAllTraits } from '../configs/TraitConfig'
+import { getAllTraits, getTraitByName } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
 import { Runtime } from '../utils/Runtime'
 import {
@@ -24,7 +30,6 @@ import {
   sectionLabelModifier,
   toggleButtonModifier,
   normalButtonModifier,
-  littleButtonModifier,
 } from '../styles/CharacterCreateStyles'
 
 @Entry
@@ -72,7 +77,7 @@ struct TraitMount {
     return AppExit.onBackPress(this.getUIContext())
   }
 
-  // ===== 挂载/卸载 =====
+  // ===== 挂载/卸载（单击）=====
   private toggleTrait(trait: string): void {
     const player = this.resolveTarget()
     if (!player) {
@@ -89,6 +94,16 @@ struct TraitMount {
       }
       this.selectedTraits.push(trait)
     }
+  }
+
+  // ===== 双击：进入该词条详情页（只读预览）=====
+  private openTraitView(trait: string): void {
+    const def = getTraitByName(trait)
+    const id = def ? def.id : trait
+    this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitViewPage', params: { id } })
+      .catch((err: Error) => {
+        console.error('[TraitMount] 跳转词条详情失败:', err.message)
+      })
   }
 
   // 进入「新建词条」界面（编辑界面 create 模式）
@@ -129,6 +144,42 @@ struct TraitMount {
     return this.traitOptions.length > this.collapsedCount()
   }
 
+  // 已加载词条网格（当前角色已挂载词条；只读展示）。
+  // Grid 作为 Column 子节点会默认「撑满剩余高度」，把下方组件顶出屏幕，
+  // 因此按行数显式约束 Grid 高度（与按钮高度/行距对齐），避免自动撑开溢出。
+  private mountedGridHeight(): number {
+    const rows = Math.ceil(this.selectedTraits.length / this.gridCols)
+    // 按钮高 30 + 行距 5
+    return rows * 30 + (rows - 1) * 5
+  }
+
+  @Builder
+  buildMountedGrid() {
+    if (this.selectedTraits.length > 0) {
+      Grid() {
+        ForEach(this.selectedTraits, (trait: string) => {
+          GridItem() {
+            Button(trait)
+              .attributeModifier(normalButtonModifier())
+          }
+        }, (trait: string) => trait)
+      }
+      .columnsTemplate('1fr 1fr 1fr')
+      .columnsGap(5)
+      .rowsGap(5)
+      .width('100%')
+      .height(this.mountedGridHeight())
+    } else {
+      Column() {
+        Text('（未挂载词条）')
+          .fontSize(14)
+          .fontColor($r('app.color.Card_text_color_secondary'))
+      }
+      .width('100%')
+    }
+  }
+
+  // 全词条网格（可挂载/卸载 + 双击看详情）
   @Builder
   buildTraitGrid() {
     Grid() {
@@ -137,46 +188,36 @@ struct TraitMount {
           Button(trait)
             .attributeModifier(normalButtonModifier())
             .backgroundColor(this.selectedTraits.indexOf(trait) > -1 ? $r('app.color.Card_text_color_orange') : $r('app.color.Card_base_color'))
+            .gesture(
+              GestureGroup(GestureMode.Exclusive,
+                TapGesture({ count: 2 })
+                  .onAction(() => {
+                    // 双击逻辑
+                    this.openTraitView(trait)
+                  }),
+                TapGesture({ count: 1 })
+                  .onAction(() => {
+                    // 单击逻辑
+                    this.toggleTrait(trait)
+                  })
+              )
+            )
+            /*.gesture(
+              TapGesture({ count: 2 })
+                .onAction(() => {
+                  this.openTraitView(trait)
+                })
+            )
             .onClick(() => {
               this.toggleTrait(trait)
-            })
+            })*/
         }
-      })
+      }, (trait: string) => trait)
     }
     .columnsTemplate('1fr 1fr 1fr')
     .columnsGap(5)
     .rowsGap(5)
-  }
-
-  @Builder
-  buildSelectedList() {
-    if (this.selectedTraits.length > 0) {
-      ForEach(this.selectedTraits, (trait: string) => {
-        Row({ space: 8 }) {
-          Text(trait)
-            .fontSize(14)
-            .fontColor($r('app.color.Card_text_color_main'))
-          Blank()
-          Text('›')
-            .fontSize(14)
-            .fontColor($r('app.color.Card_text_color_secondary'))
-        }
-        .width('100%')
-        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-        .backgroundColor($r('app.color.Card_base_color'))
-        .borderColor($r('app.color.Card_border_color'))
-        .borderWidth(1)
-        .borderRadius(8)
-      }, (trait: string) => trait)
-    } else {
-      Row() {
-        Text('（未挂载词条）')
-          .fontSize(14)
-          .fontColor($r('app.color.Card_text_color_secondary'))
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16 })
-    }
+    .width('100%')
   }
 
   build() {
@@ -188,6 +229,7 @@ struct TraitMount {
         .borderColor($r('app.color.Card_border_color'))
         .borderWidth({ bottom: 2 })
         .padding({ left: 15, top: 20, bottom: 10 })
+        .margin({ bottom: 15 })
 
       Button('返回')
         .attributeModifier(returnButtonModifier())
@@ -217,52 +259,72 @@ struct TraitMount {
         }
         .width('100%')
         .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
       } else {
-        Column() {
-          // 可选词条（工作注册表）
+        Column({ space: 12}){
+          // 已加载词条（当前已挂载）
           Text(`已挂载(${this.selectedTraits.length} / ${MAX_TRAIT_COUNT})`)
             .attributeModifier(sectionLabelModifier())
             .fontColor($r('app.color.Card_text_color_main'))
-            .margin({ bottom: 8})
 
-          Row() {
+          this.buildMountedGrid()
+
+          Column({ space: 8 }){
+            // 分隔文本
+            Text('词条列表')
+              .attributeModifier(sectionLabelModifier())
+              .fontColor($r('app.color.Card_text_color_main'))
+
+            // 全词条网格（可挂载/卸载，双击看详情）
             if (this.needCollapse()) {
               Button(this.traitExpanded ? '收起 ▲' : '展开 ▼')
                 .attributeModifier(toggleButtonModifier())
+                .position({ x: '100%', y: 0 })
+                .translate({ x: '-100%', y: '-24%' })
                 .onClick(() => {
                   this.traitExpanded = !this.traitExpanded
                 })
             }
-          }
-          .position({x: '100%', y: 0 })
-          .translate({x: '-100%', y: '-24%'})
 
-          Scroll() {
-            this.buildTraitGrid()
+            Scroll() {
+              this.buildTraitGrid()
+            }
+            .width('100%')
+            .layoutWeight(1)
+            .scrollBar(BarState.Off)
+            .align(Alignment.Top)
           }
           .layoutWeight(1)
-          .scrollBar(BarState.Off)
-          .align(Alignment.TopStart)
-          .margin({ bottom: 20})
-
+          .width('100%')
         }
         .width('100%')
         .layoutWeight(1)
-        .padding(15)
-        .alignItems(HorizontalAlign.Start)
+        .padding({ left: 15, right: 15 })
+        .margin({ bottom: 20 })
       }
 
       if (this.character) {
-        Row(){
-          Button('保存挂载')
-            .attributeModifier(createButtonModifier())
+        Row({ space: 20 }) {
+          Button('新建词条')
+            .layoutWeight(1)
+            .padding({ left: 30, right: 30 })
+            .fontColor($r('app.color.Card_text_color_main'))
+            .backgroundColor($r('app.color.Card_text_color_orange'))
             .onClick(() => {
-              this.doSave().then(() => {})
+              this.goCreateTrait('create')
+            })
+
+          Button('保存挂载')
+            .layoutWeight(1)
+            .padding({ left: 30, right: 30 })
+            .fontColor($r('app.color.Card_text_color_main'))
+            .backgroundColor($r('app.color.Card_text_color_orange'))
+            .onClick(() => {
+              this.doSave().then(() => {
+              })
             })
         }
         .width('100%')
-        .justifyContent(FlexAlign.Center)
+        .padding({ left: 15, right: 15 })
         .margin({ bottom: 20 })
       }
     }

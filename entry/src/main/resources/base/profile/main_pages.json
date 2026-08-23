@@ -11,6 +11,7 @@
     "pages/TraitMount",
     "pages/TraitEditor",
     "pages/BodySensitivityEditor",
-    "pages/BodySensitivityDisplay"
+    "pages/BodySensitivityDisplay",
+    "pages/TraitViewPage"
   ]
 }
