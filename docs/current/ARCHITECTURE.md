@@ -106,6 +106,7 @@
 - 项目总览（入口/导航）：[`../README.md`](../README.md)
 - 存档页解耦合方案（历史方案）：[`../archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md)
 - 指令数值系统理解：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
+- 删除词条功能（设计/实现规范）：[`TRAIT_DELETE_FEATURE.md`](TRAIT_DELETE_FEATURE.md)
 - 文本系统理解与规划：[`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)
 - 文本库结构化 Schema（方案二，当前实现）：[`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
 - 文本库适配层（方案一，历史归档）：[`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)

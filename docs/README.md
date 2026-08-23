@@ -30,6 +30,7 @@
 | **词条库（数据清单）** | [`current/TRAIT_LIBRARY.md`](current/TRAIT_LIBRARY.md) | eraQueenA+ 采风素质/称号内化的词条清单与数值真源（含负向词条；暂未接入代码） |
 | **人物系统** | [`current/CHARACTER_SYSTEM.md`](current/CHARACTER_SYSTEM.md) | 角色数据模型/管理层/面板 UI 定制（词条、部位敏感度）、职业性格定位、人物占位 |
 | **情欲专精等级解锁指令（已实现）** | [`current/LUST_LEVEL_SYSTEM.md`](current/LUST_LEVEL_SYSTEM.md) | 按 `lustLevel` 降级派生指令、进局计数/升级（100/500）、v1 置灰方案废弃留档 |
+| **删除词条功能（已实现）** | [`current/TRAIT_DELETE_FEATURE.md`](current/TRAIT_DELETE_FEATURE.md) | 在 `TraitEditor` 表单删除本条词条：内置/自定义删除后彻底隐藏、新建态置灰、`deletedIds` 持久化 |
 | **旅客自动化系统（设计稿）** | [`current/TRAVELER_AUTOMATION.md`](current/TRAVELER_AUTOMATION.md) | 旅客自主行为闭环：局外开场、回合循环、配合/拒绝、旅客指令生成、拒绝统计（⸙ 设计稿 / 待立项） |
 | **文本系统** | [`current/TEXT_SYSTEM.md`](current/TEXT_SYSTEM.md) | 指令空间硬约束、文本库、组合规划、文本待办 |
 | **文本库结构化（方案二）** | [`current/REFACTOR_TEXT_SCHEMA.md`](current/REFACTOR_TEXT_SCHEMA.md) | 文本库 schema 2.0、三维索引寻址、覆盖率与待办 |
