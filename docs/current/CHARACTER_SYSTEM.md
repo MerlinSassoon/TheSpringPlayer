@@ -89,21 +89,21 @@ CharacterTemplate（模板身份）
 - **数据落点**：写回目标角色 `lustProfile.bodySensitivity[part] = { base, sync }`。
 - **持久化**：仅内存；跨局由「手动到存档界面覆盖/新建」经 `deepCopyCharacter` 快照承载。
 
-### 4.3 词条挂载（`pages/TraitMount.ets`）
+### 4.3 词条挂载（`pages/TraitMount.ets`，v2）
 
-- 位于词条下方「敏感度展示」之后的编辑区，**仅编辑态显示**；
-- 增 `mode` 路由参数：`player`→玩家、`traveler`→当前旅客（原仅支持玩家）；
-- 读/写：目标角色 `traits` 与 `lustProfile.traits`（词条名称），仅内存，跨局同上。
+- 位于词条下方「敏感度展示」之后的编辑区，**仅编辑态显示**（玩家/旅客均可挂载）；增 `mode` 路由参数：`player`→玩家、`traveler`→当前旅客；读/写目标角色 `traits`/`lustProfile.traits`（词条名称，仅内存）。
+- **v2 布局与单击/双击交互 = 词条系统，见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md) §4**（已加载网格 / 全词条网格单击挂载卸载、双击进详情 / 新建入口）。
 
-### 4.4 词条编辑（`pages/TraitEditor.ets`，全局定义）
+### 4.4 词条展示 / 编辑（`pages/TraitViewPage` / `pages/TraitEditor.ets`，v2）
 
-- **仅玩家面板显示**（编辑的是全局词条定义，具权威性，旅客页不显示——按产品取舍）；
-- 同样位于编辑区内、受编辑态控制；
-- 数值编辑升级为**圆形 Slider + 点击改值**：单值维度（kiss/stroke/energy/stamina/sex）滑条 -0.5~0.5、体位/部位维度 0~0.5 步长 0.01；数值文本直读 `@State` 实时刷新、支持点击唤出修改框逐一改值（越界取最值）。
+- 词条**只读详情页** `TraitViewPage`、**拆分后仅编辑区**的 `TraitEditor`、编辑/新建入口链、数值编辑（圆形 Slider + 点击改值）、「清理非法词条」入口——**全部属词条系统 UI，见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md) §4**。
+- 本人物系统仅承载其**挂载点**：`TraitMount`/`TraitViewPage`/`TraitEditor` 作为玩家/旅客面板的编辑定制子页，经 `mode` 路由读写目标角色；全局词条定义编辑具权威性、仅玩家面板展示。
 
 ### 4.5 面板布局（`pages/PlayerPanel.ets`）
 
 - 玩家/旅客面板**主体区包 `Scroll`**，避免编辑项增多后溢出底部；
+- **词条网格双击**：已挂载词条卡片仅响应双击 → 进 `TraitViewPage` 详情页（玩家/旅客一致），单击无操作；
+- 玩家面板编辑态原「词条编辑」入口 → **替换为「清理非法词条」**（清理内存+存档中不在注册表的非法词条名）；
 - 底部仍是「存档管理」（玩家）+「设置区」（玩家，含编辑状态开关）。
 
 ---
@@ -132,6 +132,8 @@ CharacterTemplate（模板身份）
 ```
 CharacterManager.createCustomCharacter → CharacterInstance(player 或 currentCharacter)
   └─ 编辑模式开启 → 敏感度展示(BodySensitivityDisplay 只读) ─ 修改敏感度(编辑态) → 敏感度编辑(BodySensitivityEditor 写 bodySensitivity) / 挂载词条(TraitMount 写 traits)
+       ├─ TraitViewPage(id) 词条详情只读 ─「编辑词条」→ TraitEditor?mode=edit&id / TraitMount「新建词条」→ TraitEditor?mode=create
+       └─ PlayerPanel 编辑态「清理非法词条」→ cleanInvalidTraits（见 TRAIT_SYSTEM §4）
   └─ 进局 DateSessionManager.create → cloneCharacter 局内工作副本（双主体）
        ├─ recordDateSession(玩家) 进局 +1 → 达阈值 upgradeLustLevelOn 升级 lustLevel（情欲专精，见 LUST_LEVEL_SYSTEM.md）
        └─ 指令结算 BattleEngine 读 LustProfile.bodySensitivity/traits（PersonaProvider 桥接）
@@ -152,4 +154,5 @@ CharacterManager.createCustomCharacter → CharacterInstance(player 或 currentC
 - 进度与占位辨析（唯一真源）：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 - 数值系统（指令/词条公式）：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
 - 情欲专精等级解锁/降级指令（v2 已实现，派生层衔接见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2.6）：[`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)
+- 词条系统（UI/功能/待办唯一源）：[`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md)；词条库数据真源：[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)；展示/编辑/挂载 v2 历史论证：[`../archive/TRAIT_VIEW_REFACTOR.md`](../archive/TRAIT_VIEW_REFACTOR.md)
 - 架构分层与依赖方向：[`ARCHITECTURE.md`](ARCHITECTURE.md)

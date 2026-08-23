@@ -286,13 +286,13 @@ multiTerm = 1 + lustMultiplier                              # 倍率乘区（性
 | `sexBonus` | 射精扣体力 `(1 + lustMultiplier + sexBonus)` |
 
 ### 6.4 内置词条（`TraitConfig.DEFAULT_TRAITS`）
-**内置基础 8 种**：吻技高超(+0.08吻)、抚触精通(+0.08爱抚)、体位大师(骑乘/火车便当+0.10)、被动达人(被动全位+0.12)、敏感体质(乳粒/后穴/鸡巴/嘴唇+0.06)、情欲贯通(精力+0.10)、体力充沛(体位扣体-0.06)、激烈冲刺(射精+0.05)。
 
-**词条库（TRAIT_LIBRARY.md 全量，已接入）**：已将 eraQueenA+ 采风素质/称号按 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md) **全部扩入 `DEFAULT_TRAITS`**（含负向，以负值表达；「all 20 部位/all 10 体位」均已按 `BODY_PART_NAMES`/`POSTURE_NAMES` 展开；§3.2 纯趣味/梗称号为无数值标签）。词条可在「挂载词条」界面选择、在「编辑词条」界面编辑。
+> **词条系统机体、数据清单与全部功能/UI/待办的唯一理解源 = [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md)**；词条库数据真源 = [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)。本节仅留「词条维度 → 本档公式乘区」的映射定位。
 
-> 词条上限 `MAX_TRAIT_COUNT=6`，创建/挂载页勾选拦截。
-
-> **删除**：词条（含内置默认词条）可在「编辑词条」（`TraitEditor`）表单底部「删除词条」彻底隐藏，管理端经 `TraitDefinitionManager.removeTrait` + 持久化 `deletedIds` 实现（见 [`TRAIT_DELETE_FEATURE.md`](TRAIT_DELETE_FEATURE.md)）。
+- **内置基础 8 种**：吻技高超(+0.08吻)、抚触精通(+0.08爱抚)、体位大师(骑乘/火车便当+0.10)、被动达人(被动全位+0.12)、敏感体质(乳粒/后穴/鸡巴/嘴唇+0.06)、情欲贯通(精力+0.10)、体力充沛(体位扣体-0.06)、激烈冲刺(射精+0.05)。
+- **词条库全量**：eraQueenA+ 采风素质/称号已按 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md) 全量扩入 `DEFAULT_TRAITS`（含负向、无数值标签、all 部位/体位展开）——见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md) §1。
+- 词条上限 `MAX_TRAIT_COUNT=6`，创建/挂载页勾选拦截。
+- **删除**：词条（含内置默认词条）经 `TraitDefinitionManager.removeTrait` + 持久化 `deletedIds` 彻底隐藏——见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md) §3。
 
 ---
 
@@ -366,18 +366,19 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 | 待办 | 说明 | 状态 |
 |---|---|---|
 | **部位敏感度定制落地** | 20 部位默认 `0.05` 占位 → 人物/词条定制敏感度。**已提供只读展示页**（`BodySensitivityDisplay`：基础倍率 `baseSens×(1+bodyBonus)` + 同调倍率 `syncSens`，常态入口）+ **手动编辑 UI**（`BodySensitivityEditor`，base/sync 分编，写回 `lustProfile.bodySensitivity`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待数据化推导替换 | ◐ 手动已落地 / 自动未完成 |
-| **扩充词条定义表** | 在 `TraitConfig.DEFAULT_TRAITS`（当前 8 个）基础上增补。**✅ 词条库已建立**：eraQueenA+ 采风素质/称号已内化至 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)（含数值，负向为负值）；采风原文与迁移映射见 [`../references/eraQueenA+_词条_采风记录.md`](../references/eraQueenA%2B_词条_采风记录.md)。**待办**：把词条库接入 `TraitConfig.DEFAULT_TRAITS`（当前仅数据清单，未接入） | ◐ 库已建 / 未接入 |
-| **删除词条功能 + 页面（✅ 已完成）** | 新增「删除词条」能力并绑定 `TraitEditor` 表单底部（设计/实现规范见 [`TRAIT_DELETE_FEATURE.md`](TRAIT_DELETE_FEATURE.md)）：表单态原「清理非法词条」按钮改为「删除词条」，弹窗确认后删除本条词条；**新建态置灰禁用**；`TraitDefinitionManager` 新增 `deletedIds` 持久化，内置/自定义词条删除后一律从工作注册表彻底隐藏，`resetToDefaults` 同时清删除标记；选择列表态保留「清理非法词条」（已挂载残留词条可沿用该链路清理） | ✅ |
-| **词条接入部位敏感度定制** | `bodyBonuses` 与部位敏感度联动。**迁移参考**：eraQueenA+ 的 C/V/A/B 敏感/钝感词条（快乐部位 ×2.0 / ×0.5 乘区）见 [`../references/eraQueenA+_词条_采风记录.md`](../references/eraQueenA%2B_词条_采风记录.md) §2.7/§3.3 | ☐ |
+| **词条系统（✅ 已完成核心）** | 数据聚合/注入见 §7，维度→乘区映射见 §6.3；**词条库（已接入 `DEFAULT_TRAITS`）见 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)**；**删除词条、展示/编辑/挂载 v2、清理非法词条等功能/UI/待办全部收敛于 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md)** | ✅ |
+| **词条接入部位敏感度自动推导** | `bodyBonuses` 与部位敏感度**自动联动**（当前仅展示侧联动，机制侧仍手动编辑）。**迁移参考**：eraQueenA+ 的 C/V/A/B 敏感/钝感词条（快乐部位 ×2.0 / ×0.5 乘区）见 [`../references/eraQueenA+_词条_采风记录.md`](../references/eraQueenA%2B_词条_采风记录.md) §2.7/§3.3 | ☐ 见 `TRAIT_SYSTEM` |
 | **玩家专属数值** | 玩家与约会对象同构 → 玩家独立职业/词条/成长（跨系统，见 PROJECT_STATUS） | ☐ 依赖玩家系统 |
 
 ## 14. 相关文档
 
 - 项目总览（入口/导航）：[`../README.md`](../README.md)
 - 情欲专精等级解锁/降级指令（v2 已实现）：[`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)（本档 §2.6 为其派生层实现）
-- 删除词条功能（设计/实现规范，✅ 已实现）：[`TRAIT_DELETE_FEATURE.md`](TRAIT_DELETE_FEATURE.md)
+- 词条系统（数值注入/功能/UI/待办唯一源）：[`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md)；词条库数据真源：[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)
+- 删除词条功能（历史实现流水账，已归档）：[`../archive/TRAIT_DELETE_FEATURE.md`](../archive/TRAIT_DELETE_FEATURE.md)
+- 词条展示/编辑/挂载 v2（历史设计论证，已归档）：[`../archive/TRAIT_VIEW_REFACTOR.md`](../archive/TRAIT_VIEW_REFACTOR.md)
 - 文本系统（指令文本组合）：[`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)（§2.4.1 体位转换态落点规约在本档 §2.4.1，见上）
-- 文本库结构化 Schema（方案二，当前实现）：[`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
+- 文本库结构化 Schema（方案二）：当前结论已并入 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §4；原始稿已归档 [`../archive/REFACTOR_TEXT_SCHEMA.md`](../archive/REFACTOR_TEXT_SCHEMA.md)
 - 文本库适配层（方案一，历史归档）：[`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)
 - 分层架构与依赖方向：[`ARCHITECTURE.md`](ARCHITECTURE.md)
 - 进度与占位辨析：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)

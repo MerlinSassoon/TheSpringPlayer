@@ -201,8 +201,8 @@
 
 ## 8. 维护约定
 
-- 本文档是**方案二（结构化文本库）唯一理解源**；[`TEXT_SYSTEM.md`](TEXT_SYSTEM.md) 仍是**文本系统整体唯一理解源**。
+- 本文档是**方案二（结构化文本库）唯一理解源**；[`TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) 仍是**文本系统整体唯一理解源**。
 - 结构化**不重写文本文案**：`action/body/result` 内容从旧库逐条搬迁，仅重排存储与寻址方式。
 - 废弃部位删除为一次性迁移动作；`meta.obsoletePartsRemoved` 留档，供审计。
 - 状态标记随实现推进勾除。
-- 相关文档：进度/占位见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)；数值系统见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；方案一历史见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)。
+- 相关文档：进度/占位见 [`PROJECT_STATUS.md`](../current/PROJECT_STATUS.md)；数值系统见 [`NUMERIC_SYSTEM.md`](../current/NUMERIC_SYSTEM.md)；方案一历史见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)。

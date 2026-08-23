@@ -77,9 +77,25 @@
 
 ---
 
-## 4. 文本库结构
+## 4. 文本库结构（结构化 Schema 方案二，✅ 已落地）
 
-> **当前文本库**已迁移为**结构化 schema 2.0.0**（三维寻址：`sustains`/`converts`/`action_texts`，774 载荷），**结构与寻址细节见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)（文本库真源）**。本节仅保留对文本**组合逻辑**仍有意义的三语素基础与「指令空间 vs 文本库覆盖」结论。
+> **当前文本库**为**结构化 schema 2.0.0**：按 `(posture, action, from, to)` 维度寻址的三段式（`sustains`/`converts`/`action_texts`，774 载荷），程序**按枚举维度取数、不再拼字符串猜键**。
+> 方案二完整设计/迁移论证原始稿已归档 `../archive/REFACTOR_TEXT_SCHEMA.md`；本节承载**当前生效结论**。
+
+### 4.0 文本库结构化（方案二核心结论）
+
+- **三段式 schema**（`scenarios_interaction.json`，schema 2.0.0）：
+  - `sustains`（10）：纯体位持续键（`start`/`holding[3]`/`end`）；
+  - `converts`（90）：体位转换键 `{ from, to, start }`（45 主动→X + 45 被动→X，无 `A到A`）；
+  - `action_texts`（674）：动作键，按 `(posture, action, from, to)` 四维精确寻址。
+- **寻址规则**：`TextLibrary` 改 `index(action_texts, posture, action, from, to)` 取数；`sustains`/`converts` 无 action/from/to 维度故独立成段，避免空洞条目。
+- **数据侧迁移决策**：
+  - **D1**：废弃部位 `发丝/大腿根` 删 110 键（以 `option_parts` 20 部位为真源），迁移基准 1005 → 895；
+  - **D2**：体位转换键结构化入 `converts`；
+  - **D3**：复刻运行时派生/校验规则剔除 121 死键（56 不可达 + 49 from 不在词集 + 16 to 不在词集），动作文本 895 → 674 存活；
+  - 迁移脚本 `tools/migrate_text_scenario.py`（可复现、审计零丢失、`.bak` 备份），核验 `tools/verify_text_library.py` PASS。
+- **调用方替换**（`.036`）：`TextLibrary` 内部改三维索引，**公开 string-key API 不变 → 调用方 `CommandSystem` 逻辑零改动**；`.037` 清理 `scenarioInteraction` 字段与 `getScenarioInteraction()` 门面等失效代码。
+- **覆盖率基线**：合法指令 9857 → 库覆盖 **8256（83.7%）**，未覆盖 1611（落通用降级句）；双段组合器是覆盖率主力（7300 from 双段）。`操干-体位转换` 真实合法=90（旧生成器误计 100 含 10 条非法 `A到A`，已归正，非数据漂移）。
 
 ### 4.1 三语素（方案 B 可行性的基础）
 
@@ -95,7 +111,7 @@
 
 ### 4.2 覆盖结论（历史对照）
 
-> 文本库在 schema 迁移前为「字符串键字典」（~1005 键），9857 合法指令仅直接命中 **~774（~8%）**，缺口 **~9083（~92%）** 集中在复合段——这套「按指令串打表」无法支撑全指令空间文本。经组合器 + 结构化迁移 + 降级句后，当前覆盖率已成为 **8256/9857（83.7%）**（见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md) §6）。
+> 文本库在 schema 迁移前为「字符串键字典」（~1005 键），9857 合法指令仅直接命中 **~774（~8%）**，缺口 **~9083（~92%）** 集中在复合段——这套「按指令串打表」无法支撑全指令空间文本。经组合器 + 结构化迁移 + 降级句后，当前覆盖率已成为 **8256/9857（83.7%）**（见上文 §4.0）。
 
 ---
 
@@ -288,7 +304,7 @@
 ### 待决策/待办（下个会话从这续）
 1. ✅ **B 阶段构建验证**：B5-1~B5-7 已通过 DevEco/hvigor 编译确认；运行期抽查复合段文本非空、无病句（§B-4）。
 2. ✅ **方案一（历史，`20260821.1.033`）**：收敛「程序拼键」为单一适配层 `TextLibrary`，完整设计见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)（已归档）。
-3. ✅ **方案二（`20260821.1.034/036/037`）**：文本库改结构化 schema + `TextLibrary` 三维维度索引寻址，调用方 `CommandSystem` 零改动；见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。
+3. ✅ **方案二（`20260821.1.034/036/037`）**：文本库改结构化 schema + `TextLibrary` 三维维度索引寻址，调用方 `CommandSystem` 零改动；当前结论见上文 §4.0，原始流水账见 [`../archive/REFACTOR_TEXT_SCHEMA.md`](../archive/REFACTOR_TEXT_SCHEMA.md)。
 4. （后续）数值联动反应句；层级②/①。
 
 ---
@@ -301,7 +317,7 @@
 - [x] **A 阶段：结构化真源** —— `CommandState.kind` + 接口改 `CommandState` + `lastState`（`20260821.1.029`）
 - [x] **B 阶段：结构化定位器 + 复合段组合 + 永不空屏** —— B5-1~B5-7 已完成编码（`20260821.1.031`，**编译验证通过**）
 - [x] **方案一：文本库适配层**（`utils/TextLibrary.ets`，`20260821.1.033`）—— 见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)（历史归档）
-- [x] **方案二：文本库结构化 Schema + 调用方替换**（`20260821.1.034/036/037`）—— 见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
+- [x] **方案二：文本库结构化 Schema + 调用方替换**（`20260821.1.034/036/037`）—— 见上文 §4.0（原始流水账已归档 [`../archive/REFACTOR_TEXT_SCHEMA.md`](../archive/REFACTOR_TEXT_SCHEMA.md)）
 - [x] **生成器体位转换修正** —— `gen_legal_commands.py` 新增 `Vocabulary.posture_transitions()`，`操干-体位转换` 由误计 100 归正为 90，总计数 9867 → **9857**
 
 **后续（未完成）：**
@@ -324,4 +340,4 @@
 - 本文档是**文本系统唯一理解源**，改文本逻辑时先读此文档。
 - 有新增决策（如连接语法表词、后段 result 规则）在此追加，避免重复理解。
 - 状态标记随实现推进勾除。
-- 相关文档：进度/占位见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)；文本库方案二见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)；数值系统见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；方案一历史见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)。
+- 相关文档：进度/占位见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)；文本库方案二见上文 §4.0（原始稿 [`../archive/REFACTOR_TEXT_SCHEMA.md`](../archive/REFACTOR_TEXT_SCHEMA.md)）；数值系统见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；词条数值注入见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md)；方案一历史见 [`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)。

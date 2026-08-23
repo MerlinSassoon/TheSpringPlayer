@@ -2,7 +2,7 @@
 
 > ⚠️ **历史归档文档**：本文记录方案一「字符串键适配层」的设计与实施，**已实现并验证成功（`20260821.1.033`）**。
 > **当前已被方案二取代**（`20260821.1.034` 数据层 + `20260821.1.036` 调用方替换）：`utils/TextLibrary.ets` 已由「字符串键查表」升级为「结构化 `TextSchema` + 三维索引寻址」，代码不再走方案一的字符串键规约。方案一作为**历史理解与方案二演进依据**保留，**不再作为当前实现参考**。
-> **当前文本库实现**见 [`../current/REFACTOR_TEXT_SCHEMA.md`](../current/REFACTOR_TEXT_SCHEMA.md)（方案二唯一理解源）。
+> **当前文本库实现**见 [`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) §4（结构化 schema 当前结论）；方案二原始稿见同目录 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。
 
 > 状态：✅ 历史（方案一已实现并验证成功，后被方案二取代）
 > 原始状态记录：`utils/TextLibrary.ets` 已实现；`CommandSystem` 文本查表全部改走适配层，行为零变化；版本 `20260821.1.033`。
@@ -65,7 +65,7 @@
 |---|---|---|---|
 | **方案 0** | 低 | 维持现状（字典为主、组合器兜底） | ❌ 不采纳：魔法拼接仍在、语义混乱未收 |
 | **方案 1** | 中 | **收敛键构造为单一适配层 `TextLibrary`**；库不改、精写优先；代码不再散落拼键 | ✅ **采用（本次确认）** |
-| **方案 2** | 高 | 库改结构化寻址（按 `{体位,动作,起点,终点,段型}` 维度组织），杜绝猜键 → 需重写 JSON + 迁移 1005 键 | ✅ **已采纳并完成**（`20260821.1.034/036`，见 [`../current/REFACTOR_TEXT_SCHEMA.md`](../current/REFACTOR_TEXT_SCHEMA.md)）|
+| **方案 2** | 高 | 库改结构化寻址（按 `{体位,动作,起点,终点,段型}` 维度组织），杜绝猜键 → 需重写 JSON + 迁移 1005 键 | ✅ **已采纳并完成**（`20260821.1.034/036`，当前结论见 [`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) §4，原始稿见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)）|
 | **方案 3** | 极高 | 语素原子化（动作方式×部位×反应），与约束同构（文档层级①） | ⏸ 成本极高，暂缓 |
 
 > **历史记录（方案 1 时点）聚焦方案 1**：因为 B 阶段已用「结构化定位 + 级联组合」把文本生成主力从「查表」转为「组合」，
@@ -114,19 +114,19 @@ CommandSystem（文本定位/组合）──▶ TextLibrary（managers 或 utils
 2. ✅ 每次改动小步、可构建、行为零变化（`git diff` 仅 TextLibrary.ets 新增 + CommandSystem.ets 目标改造）。
 3. ✅ 精写文本（整串）仍优先于组合文本；未被覆盖时行为不变。
 4. ✅ `TextLibrary` 不 import 任何 manager 单例/类型，只做只读查表/规约（位于 utils，符合 managers→utils 单向依赖）。
-5. ✅ 文档同步：方案一阶段已完成；现在 [`../README.md`](../README.md)（方案二见 [`../current/REFACTOR_TEXT_SCHEMA.md`](../current/REFACTOR_TEXT_SCHEMA.md)）、[`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) 均已更新到方案二状态，本文档归档为历史。
+5. ✅ 文档同步：方案一阶段已完成；现在 [`../README.md`](../README.md)（方案二当前结论见 [`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) §4）、[`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) 均已更新到方案二状态，本文档归档为历史。
 
 ---
 
 ## 6. 后续（不在方案 1 内；其中已完成项已落到方案二）
 
 - ✅ **重跑 `gen_legal_commands.py` 同步漂移** —— 已由 `.035` 完成：生成器新增 `Vocabulary.posture_transitions()`（含同位去重）归正，合法指令回到 **9857**（与提交快照一致）。
-- ✅ **方案 2（结构化寻址）** —— 已由 `.034`（数据层）+ `.036`（调用方替换）+ `.037`（清理）完成，见 [`../current/REFACTOR_TEXT_SCHEMA.md`](../current/REFACTOR_TEXT_SCHEMA.md)。`TextLibrary` 由字符串键查表改为 `TextSchema` 三维索引，公开 string-key API 保持兼容（方案一的调用方零改动目标达成）。
+- ✅ **方案 2（结构化寻址）** —— 已由 `.034`（数据层）+ `.036`（调用方替换）+ `.037`（清理）完成，当前结论见 [`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) §4，原始稿见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)。`TextLibrary` 由字符串键查表改为 `TextSchema` 三维索引，公开 string-key API 保持兼容（方案一的调用方零改动目标达成）。
 - （后续）数值联动反应句（按欢愉/精力选句 + 先押后写）。
 
 ---
 
 ## 7. 维护约定
 
-- 本文档是**方案一（历史）唯一理解源**，**不再更新**；当前文本库实现见 [`../current/REFACTOR_TEXT_SCHEMA.md`](../current/REFACTOR_TEXT_SCHEMA.md)（方案二唯一理解源）；[`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) 是**文本系统唯一理解源**。
+- 本文档是**方案一（历史）唯一理解源**，**不再更新**；当前文本库实现见 [`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) §4（结构化 schema 当前结论，原始稿见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)）；[`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md) 是**文本系统唯一理解源**。
 - 保留价值：记录「程序化解析硬编码键」这一架构级问题的确认、方案分档与演进依据。

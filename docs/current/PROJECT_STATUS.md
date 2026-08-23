@@ -29,7 +29,7 @@
 
 ### 1.1 已实现的机制（真实逻辑，非占位）
 
-> 含下方能力的**数值公式**详见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)，**文本生成逻辑**详见 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)，**文本库结构**详见 [`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)，**角色数据/面板定制**详见 [`CHARACTER_SYSTEM.md`](CHARACTER_SYSTEM.md)。
+> 含下方能力的**数值公式**详见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)，**词条系统（功能/UI/待办）**详见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md)（词条库数据见 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)），**文本生成逻辑**详见 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)（含文本库结构化 §4），**角色数据/面板定制**详见 [`CHARACTER_SYSTEM.md`](CHARACTER_SYSTEM.md)。
 
 - **指令系统**：`CommandSystem.ets`（`20260821.1.029` 结构化真源；`20260821.1.031` 文本定位与组合）
   - 结构化 `CommandState`（`kind: none|normal|withdraw|ejaculate` + `posture` + `segments[]`）为唯一真源，替代字符串 `instantCommand` / `sustainCommand`；字符串仅在文本查键/日志时经 `renderState()` 瞬时生成。
@@ -55,8 +55,9 @@
 - **部位敏感度展示 + 编辑** ✅：
   - **展示**：新建 `pages/BodySensitivityDisplay.ets`，玩家/旅客面板词条下方「敏感度展示」**常态入口**（不受编辑态控制），卡片复刻编辑器布局（面庞/身躯/手足/阳物四类折叠栏），每部位只读两列——**基础倍率 `baseSens×(1+bodyBonus)`**（`bodyBonus`=词条聚合 `sumTraits(...).bodyBonuses[part]`）+ **同调倍率 `syncSens`**；无滑条、数值无边框。底部「修改敏感度」按钮**仅编辑态可用，非编辑态置灰**，`pushUrl BodySensitivityEditor`；`onPageShow` 重读角色与词条增益，从编辑页返回即时刷新展示。
   - **编辑**：`pages/BodySensitivityEditor.ets` 对 20 部位逐一编辑 `base/sync`，写回目标角色 `lustProfile.bodySensitivity`（仅内存，跨局由手动存档经 `deepCopyCharacter` 快照承载）。数值编辑用**圆形 Slider + 旁侧可点击数值**：点击数值唤出修改框、回车确定、越界夹取最值（范围 0~1，步长 0.01）。
-- **编辑模式（共享）** ✅：新增 `managers/EditModeManager.ets` 共享单例承载「编辑状态」开关；玩家面板设置区的开关同时控制玩家/旅客面板的编辑项显示。「挂载词条」按目标（玩家/旅客，`TraitMount` 增 `mode` 参数）分对象，「编辑词条」为全局词条定义、仅玩家面板展示（权威入口，旅客面板不显示）。玩家/旅客面板主体区已包 `Scroll`，避免编辑项溢出屏幕底部。
+- **编辑模式（共享）** ✅：新增 `managers/EditModeManager.ets` 共享单例承载「编辑状态」开关；玩家面板设置区的开关同时控制玩家/旅客面板的编辑项显示。「挂载词条」按目标（玩家/旅客，`TraitMount` 增 `mode` 参数）分对象；词条编辑/新建入口链与「清理非法词条」见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md) §4。玩家/旅客面板主体区已包 `Scroll`，避免编辑项溢出屏幕底部。
 - **词条数值编辑（滑块 + 点击改值）** ✅：`TraitEditor` 单值维度（kiss/stroke/energy/stamina/sex）用圆形 Slider（-0.5~0.5）、体位/部位增伤用同样滑块（0~0.5，步长 0.01）；数值文本直读 `@State` 实时刷新并支持点击唤出修改框逐一改值（越界夹取最值）。
+- **词条展示 / 编辑 / 挂载重构（v2）** ✅：`TraitEditor` 拆分（仅保留正式编辑区）、新增 `pages/TraitViewPage` 词条只读详情页、`TraitMount` 挂载页 v2（已加载网格 + 全词条网格单击挂载/双击进详情）、`PlayerPanel` 双击看详情与「清理非法词条」入口——**交互流当前结论见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md) §4**（历史论证已归档 `../archive/TRAIT_VIEW_REFACTOR.md`）。
 - **体力耗尽退出局内**：`GameMain.checkStaminaExit`。
 - **情欲专精等级系统（v2，范围 A+B）** ✅（`20260822.1.040` 真机抽查通过）：`CommandSystem`/`TameDataManager` 的 `getCurrentCommand`/`canDerive` 增 `level` 入参（默认 1），`deriveCandidate`/`derivePostureState`/`deriveActionState` 按 `LUST_LEVEL_SYSTEM.md` §2.2 三档**降级派生**（延伸降级 / 体位转换降级 / 双段降级，保留体位+末段），不再因等级置灰；`GameMain.playerLevel()` 读玩家 `lustLevel` 透传（兜底 1）；`candidateLegal` 硬约束未改动。**范围 B（计数/升级）**：`CharacterInstance.dateCount?` + `GameConfig.LUST_MASTERY_UPGRADE_ROUNDS=[100,500]` + `CharacterManager.upgradeLustLevelOn/recordDateSession`（直接改实例、不经注册表），`DateSessionManager.create` 进入会话时写回源玩家并复制工作副本使局内降级档及时反映；`dateCount` 经 `copyCharacter`/`deepCopyCharacter` 进出存档。**DevEco 真机抽查已通过**（降级 / 升级 / 存读档均符合 §7）。
 - **存档系统** ✅（`20260816.1.027/028`）：Preferences 持久化 + 内存权威缓存；固定 3 角色槽 × 4 存档格；认领归属规则；领域视图下沉 `SaveManager`、UI 抽 `SavePlayerZone`（见 [`../archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md)）。
@@ -90,7 +91,7 @@
 4. **可观察性修复**：`itemsCache` 改 `@State`；高频标量顶层 `@State` 传入。
 5. **代码/构建小步收敛**：每次重构可构建、行为零变化。
 6. **架构解耦达标**：A~G 档完成（详见 `ARCHITECTURE.md`）。
-7. **文本库方案一→方案二迁移**：字符串键适配层 → 结构化 `TextSchema` 三维索引（详见 `REFACTOR_TEXT_SCHEMA.md`）。
+7. **文本库方案一→方案二迁移**：字符串键适配层 → 结构化 `TextSchema` 三维索引（详见 `TEXT_SYSTEM.md` §4，原始稿已归档 `REFACTOR_TEXT_SCHEMA.md`）。
 
 ---
 
@@ -103,8 +104,8 @@
 | 系统 | 待办 | 归属文档 |
 |---|---|---|
 | **文本系统** | 数值联动反应句（按欢愉/精力选句 + 先押后写）；层级② 双轨兜底；层级① 语素原子化（暂缓） | `TEXT_SYSTEM.md` |
-| **文本库（方案二）** | 调用方替换已完成；后续补 `option_parts` 有而文本库缺的部位文本（`后穴/臀部`） | `REFACTOR_TEXT_SCHEMA.md` |
-| **词条系统** | **✅ 词条库（数据清单）已建立**（[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)：eraQueenA+ 采风素质/称号内化，含数值、负向为负值）**并已接入 `TraitConfig.DEFAULT_TRAITS`**（全量扩入，含负向与 §3.2 无数值标签，「all 20 部位/all 10 体位」已展开）；**✅ 删除词条功能**（`TraitEditor` 表单底部「删除词条」按钮：弹窗确认后删除本条词条，NEW 状态下置灰禁用；`TraitDefinitionManager` 新增 `deletedIds` 持久化，内置/自定义词条删除后均从工作注册表彻底隐藏，`resetToDefaults` 同时清除删除标记；选择列表态保留「清理非法词条」；设计/实现规范见 [`TRAIT_DELETE_FEATURE.md`](TRAIT_DELETE_FEATURE.md)）；待办：词条联动部位敏感度定制（当前为手动编辑，尚未由词条自动推导） | `NUMERIC_SYSTEM.md` |
+| **文本库（方案二）** | 调用方替换已完成；后续补 `option_parts` 有而文本库缺的部位文本（`后穴/臀部`） | `TEXT_SYSTEM.md` §4 |
+| **词条系统** | **✅ 词条库已建立并接入**（[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)：eraQueenA+ 采风素质/称号内化，含数值、负向为负值，已全量扩入 `TraitConfig.DEFAULT_TRAITS`）；**✅ 删除词条功能**（`removeTrait` + `deletedIds` 持久化，内置/自定义词条删除后彻底隐藏）；**✅ 展示/编辑/挂载 v2 重构**（`TraitViewPage` + `TraitEditor` 拆分 + `TraitMount` 单击/双击 + `PlayerPanel` 清理入口）——**功能/UI/待办唯一源见 [`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md)**；待办：词条联动部位敏感度定制（当前为手动编辑，尚未由词条自动推导） | `TRAIT_SYSTEM.md` |
 | **数值系统** | 部位敏感度已提供**只读展示页**（`BodySensitivityDisplay`，基础倍率 base×(1+bodyBonus) + 同调倍率 sync）+ **手动编辑 UI**（`BodySensitivityEditor`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待人物/词条数据化推导后替换 | `NUMERIC_SYSTEM.md` |
 | **存档系统** | 接入 `SaveSlot.timeData`/`buffData` 把时间与运势纳入跨局持久 | `../archive/REFACTOR_SAVE_SLOT_SELECT.md` |
 

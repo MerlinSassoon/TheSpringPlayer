@@ -2,7 +2,7 @@
 
 > 状态：`✅ 已实现`（绑定 `TraitEditor` 表单底部「删除词条」按钮；内置/自定义词条删除后一律彻底隐藏）
 > 本文档是「删除词条」功能的**唯一理解源**。
-> 关联：词条定义管理见 [`managers/TraitDefinitionManager.ets`](../../entry/src/main/ets/managers/TraitDefinitionManager.ets)；词条编辑页见 [`pages/TraitEditor.ets`](../../entry/src/main/ets/pages/TraitEditor.ets)；词条数值/公式见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §6~§7；全局进度与占位登记见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
+> 关联：词条定义管理见 [`managers/TraitDefinitionManager.ets`](../../entry/src/main/ets/managers/TraitDefinitionManager.ets)；词条编辑页见 [`pages/TraitEditor.ets`](../../entry/src/main/ets/pages/TraitEditor.ets)；词条数值/公式见 [`NUMERIC_SYSTEM.md`](../current/NUMERIC_SYSTEM.md) §6~§7；全局进度与占位登记见 [`PROJECT_STATUS.md`](../current/PROJECT_STATUS.md)。
 
 ---
 
@@ -102,7 +102,7 @@ TraitEditor.confirmDelete → 弹窗确认(secondaryButton=删除)
 
 ## 6. 相关文档
 
-- 词条系统理解（公式/聚合/注入）：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
-- 进度与占位登记（唯一真源）：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)
+- 词条系统理解（公式/聚合/注入）：[`NUMERIC_SYSTEM.md`](../current/NUMERIC_SYSTEM.md)
+- 进度与占位登记（唯一真源）：[`PROJECT_STATUS.md`](../current/PROJECT_STATUS.md)
 - 项目总览（入口/导航）：[`../README.md`](../README.md)
-- 分层架构与依赖方向：[`ARCHITECTURE.md`](ARCHITECTURE.md)
+- 分层架构与依赖方向：[`ARCHITECTURE.md`](../current/ARCHITECTURE.md)

@@ -105,10 +105,12 @@
 - 进度与占位辨析（唯一真源）：[`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 - 项目总览（入口/导航）：[`../README.md`](../README.md)
 - 存档页解耦合方案（历史方案）：[`../archive/REFACTOR_SAVE_SLOT_SELECT.md`](../archive/REFACTOR_SAVE_SLOT_SELECT.md)
-- 指令数值系统理解：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
-- 删除词条功能（设计/实现规范）：[`TRAIT_DELETE_FEATURE.md`](TRAIT_DELETE_FEATURE.md)
+- 数值/指令系统理解：[`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)
+- 词条系统（数值注入/功能/UI/待办唯一源）：[`TRAIT_SYSTEM.md`](TRAIT_SYSTEM.md)；词条库数据真源：[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)
+- 删除词条功能（历史实现流水账，已归档）：[`../archive/TRAIT_DELETE_FEATURE.md`](../archive/TRAIT_DELETE_FEATURE.md)
+- 词条展示/编辑/挂载 v2 交互流（历史设计论证，已归档）：[`../archive/TRAIT_VIEW_REFACTOR.md`](../archive/TRAIT_VIEW_REFACTOR.md)
 - 文本系统理解与规划：[`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)
-- 文本库结构化 Schema（方案二，当前实现）：[`REFACTOR_TEXT_SCHEMA.md`](REFACTOR_TEXT_SCHEMA.md)
+- 文本库结构化 Schema（方案二）：当前结论已并入 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md) §4；原始稿已归档 [`../archive/REFACTOR_TEXT_SCHEMA.md`](../archive/REFACTOR_TEXT_SCHEMA.md)
 - 文本库适配层（方案一，历史归档）：[`../archive/REFACTOR_TEXT_ADAPTER.md`](../archive/REFACTOR_TEXT_ADAPTER.md)
 
 ---
