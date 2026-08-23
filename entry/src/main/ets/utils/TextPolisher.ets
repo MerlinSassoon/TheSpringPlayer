@@ -16,12 +16,15 @@ export interface PolishedResult {
   accepted: boolean                // 配合(true) / 拒绝(false)
   reason?: RefusalReason           // 拒绝原因（accepted=false 时）
   action?: string                  // 动作简述（如 亲吻嘴唇）
-  valueDelta?: {
-    pleasureGain: number
-    energyGain: number
-    staminaCost: number
-  }
+  valueDelta?: ValueDelta          // 数值变化
   partnerName?: string
+}
+
+// 结算数值变化（欢愉/精力/体力）
+export interface ValueDelta {
+  pleasureGain: number
+  energyGain: number
+  staminaCost: number
 }
 
 // AI 润色提供者接口（未来接入用；初版无实现，恒走模板兜底）

@@ -4,15 +4,15 @@
 // `TravelerCommandState`（结构与 CommandSystem.CommandState 逐字段一致）。
 // 预设动作经 GameRelax 弹窗选择后送给 DateSessionManager.openScene / 玩家 executeCommand 复账。
 // 预设合法性（candidateLegal）由 managers 层静态预校验并拦截非法预设。
-import { ScenePresetAction } from '../models/TravelerAutomation'
+import { ScenePresetAction, TravelerCommandState } from '../models/TravelerAutomation'
 
 // 亲吻 / 爱抚类预设：无体位，单动作段
-function actionState(action: string, start: string, end: string): ScenePresetAction['state'] {
+function actionState(action: string, start: string, end: string): TravelerCommandState {
   return { kind: 'normal', posture: '', segments: [{ action, start, end }] }
 }
 
 // 体位类预设：纯体位，无动作段
-function postureState(posture: string): ScenePresetAction['state'] {
+function postureState(posture: string): TravelerCommandState {
   return { kind: 'normal', posture, segments: [] }
 }
 

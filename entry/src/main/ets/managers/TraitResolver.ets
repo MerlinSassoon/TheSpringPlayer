@@ -13,6 +13,13 @@ export interface TraitAggregateResult {
   source: TraitSource
 }
 
+// 动作大类系数（kiss/stroke/sex），用于给动作大类加权
+export interface ActionCoefficients {
+  kiss?: number
+  stroke?: number
+  sex?: number
+}
+
 /**
  * 【旅客自动化】聚合词条增益 → 旅客偏好权重（TRAVELER_AUTOMATION_IMPL.md §7.2）。
  * 复用 TraitDef 既有维度，不新增字段：
@@ -23,20 +30,22 @@ export interface TraitAggregateResult {
  */
 export function sumTraitsToPreference(
   gains: TraitGains,
-  actionCoeff?: { kiss?: number; stroke?: number; sex?: number }
+  actionCoeff?: ActionCoefficients
 ): TravelerPreference {
   const postureWeights: Record<string, number> = {}
   const bodyWeights: Record<string, number> = {}
   if (gains) {
-    for (const k of Object.keys(gains.postureBonuses ?? {})) {
-      postureWeights[k] = gains.postureBonuses[k]
+    const postureMap: Record<string, number> = gains.postureBonuses ?? {}
+    for (const k of Object.keys(postureMap)) {
+      postureWeights[k] = postureMap[k]
     }
-    for (const k of Object.keys(gains.bodyBonuses ?? {})) {
-      bodyWeights[k] = gains.bodyBonuses[k]
+    const bodyMap: Record<string, number> = gains.bodyBonuses ?? {}
+    for (const k of Object.keys(bodyMap)) {
+      bodyWeights[k] = bodyMap[k]
     }
   }
   // 动作大类系数以「词条动作增伤」为权重（缺失为 0）
-  const a = actionCoeff ?? {}
+  const a: ActionCoefficients = actionCoeff ?? {}
   const base: TravelerPreference = {
     postureWeights,
     bodyWeights

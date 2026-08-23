@@ -15,8 +15,8 @@ import { TraitDefinitionManager } from './TraitDefinitionManager'
 import { GameStateManager } from './GameStateManager'
 import { CharacterInstance, LustProfile } from '../models/Character'
 import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, TRAVELER_EXPOSURE_STEP } from '../configs/GameConfig'
-import { CommandState, emptyCommandState, CommandCandidate } from './CommandSystem'
-import { sumTraits, sumTraitsToPreference } from './TraitResolver'
+import { CommandState, emptyCommandState, CommandCandidate, LustSegment } from './CommandSystem'
+import { sumTraits, sumTraitsToPreference, ActionCoefficients } from './TraitResolver'
 import { TravelerAutomationManager, TravelerResponseDecision } from './TravelerAutomationManager'
 import { polishResult, PolishedResult } from '../utils/TextPolisher'
 import {
@@ -55,6 +55,13 @@ export interface DateSessionSnapshot {
   sessionPhase: SessionPhase
   refusalConsecutive: number
   refusalTotal: number
+}
+
+// 玩家执行指令的结果（快照 + 是否被旅客配合 + 拒绝原因）
+export interface PlayerExecuteResult {
+  snapshot: DateSessionSnapshot
+  accepted: boolean
+  reason?: RefusalReason
 }
 
 /**
@@ -254,7 +261,7 @@ export class DateSessionManager {
       // 旅客反搭讪：暂存旅客动作，等待玩家弹窗响应（配合→acceptAsPlayer 进局）
       const tState: CommandState | null = invite.travelerState
         ? { kind: invite.travelerState.kind, posture: invite.travelerState.posture,
-            segments: invite.travelerState.segments.map(s => ({ action: s.action, start: s.start, end: s.end })) }
+            segments: invite.travelerState.segments.map((s): LustSegment => ({ action: s.action, start: s.start, end: s.end })) }
         : null
       this.travelerState = tState
       const label = tState ? this.stateLabel(tState) : ''
@@ -356,7 +363,7 @@ export class DateSessionManager {
 
   // 局内玩家发起的指令：统一入口（复账 + 记录 + turn→traveler）
   // 由 GameMain.handleCommandExecute 调用；返回是否被旅客配合（false=旅客拒绝该指令）。
-  playerExecuteCommand(state: CommandState): { snapshot: DateSessionSnapshot; accepted: boolean; reason?: RefusalReason } {
+  playerExecuteCommand(state: CommandState): PlayerExecuteResult {
     const decision = this.resolveTravelerResponse(state)
     this.history.push(this.cloneState(state))
     if (decision.accepted) {
@@ -406,11 +413,12 @@ export class DateSessionManager {
   // 由约会对象 traits + 性格/职业 聚合出旅客偏好（§7.2 词条层 + [M3] 性格/职业占位层）
   private buildPreference(): TravelerPreference {
     const gains = sumTraits(this.partner && this.partner.traits ? this.partner.traits : [])
-    const pref = sumTraitsToPreference(gains, {
+    const actionCoeff: ActionCoefficients = {
       kiss: gains.kissBonus,
       stroke: gains.strokeBonus,
       sex: gains.sexBonus
-    })
+    }
+    const pref = sumTraitsToPreference(gains, actionCoeff)
     // 性格/职业层（priority: 词条 > 性格 > 职业）；仅叠加动作系数，不覆写词条已给的部位/体位
     const pp = TravelerAutomationManager.personalityWeights(
       this.partner && this.partner.personality ? this.partner.personality : '',
@@ -449,7 +457,7 @@ export class DateSessionManager {
     return {
       kind: state.kind,
       posture: state.posture,
-      segments: state.segments.map(s => ({ action: s.action, start: s.start, end: s.end }))
+      segments: state.segments.map((s): LustSegment => ({ action: s.action, start: s.start, end: s.end }))
     }
   }
 

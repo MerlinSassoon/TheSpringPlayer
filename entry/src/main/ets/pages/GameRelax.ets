@@ -166,16 +166,22 @@ struct GameRelax {
   // 进局：跳转 GameMain，携带初始指令（sceneState）与引导参数
   private pushGameMain(state: TravelerCommandState, presetKey: string, isTravelerInitiated: boolean = false): void {
     if (!this.selected) return
-    const params: Record<string, string> = {
-      characterId: this.selected.instanceId,
-      sceneStateKind: state.kind,
-      sceneStatePosture: state.posture,
-      sceneStateSegAction: state.segments.length > 0 ? state.segments[0].action : '',
-      sceneStateSegStart: state.segments.length > 0 ? state.segments[0].start : '',
-      sceneStateSegEnd: state.segments.length > 0 ? state.segments[0].end : '',
-      presetKey,
-      sceneInitiator: isTravelerInitiated ? 'traveler' : 'player'
+    const params: Record<string, string> = {}
+    params['characterId'] = this.selected.instanceId
+    params['sceneStateKind'] = state.kind
+    params['sceneStatePosture'] = state.posture
+    if (state.segments.length > 0) {
+      const s = state.segments[0]
+      params['sceneStateSegAction'] = s.action
+      params['sceneStateSegStart'] = s.start
+      params['sceneStateSegEnd'] = s.end
+    } else {
+      params['sceneStateSegAction'] = ''
+      params['sceneStateSegStart'] = ''
+      params['sceneStateSegEnd'] = ''
     }
+    params['presetKey'] = presetKey
+    params['sceneInitiator'] = isTravelerInitiated ? 'traveler' : 'player'
     this.getUIContext().getRouter().pushUrl({ url: 'pages/GameMain', params }).catch((err: Error) => {
       console.error('[GameRelax] 跳转约会失败:', err.message)
     })
