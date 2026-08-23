@@ -10,6 +10,7 @@
     "pages/SaveSlotSelect",
     "pages/TraitMount",
     "pages/TraitEditor",
-    "pages/BodySensitivityEditor"
+    "pages/BodySensitivityEditor",
+    "pages/BodySensitivityDisplay"
   ]
 }

@@ -108,6 +108,62 @@ struct PlayerPanel {
             this.buildCharacterInfo()
             // 属性：性格/职业/词条
             this.buildAttributes()
+
+            Column(){
+              // 敏感度展示（常态展示，玩家/旅客均显示）：只读查看当前角色部位敏感度有效值
+              Row() {
+                Text('敏感度展示')
+                  .fontSize(16)
+                  .fontColor($r('app.color.Card_text_color_main'))
+                Blank()
+                Text('›')
+                  .fontSize(14)
+                  .fontColor($r('app.color.Card_text_color_secondary'))
+              }
+              .width('100%')
+              .height(44)
+              .padding({ left: 16, right: 16 })
+              .backgroundColor($r('app.color.Card_base_color'))
+              .borderColor($r('app.color.Card_border_color'))
+              .borderWidth({ top: 1 })
+              .onClick(() => {
+                const mode = this.mode === 'traveler' ? 'traveler' : 'player'
+                this.getUIContext().getRouter().pushUrl({ url: 'pages/BodySensitivityDisplay', params: { mode } })
+                  .catch((err: Error) => {
+                    console.error('[PlayerPanel] 跳转部位敏感度展示失败:', err.message)
+                  })
+              })
+
+              // 编辑模式下的编辑操作区（仅编辑状态展示）：
+              // 敏感度编辑（玩家/旅客均显示）+ 挂载词条（玩家/旅客均显示）+ 编辑词条（仅玩家显示）
+              if (this.editMode) {
+                // 挂载词条 → 挂载已定义词条到当前角色（玩家/旅客）
+                Row() {
+                  Text('词条挂载')
+                    .fontSize(16)
+                    .fontColor($r('app.color.Card_text_color_main'))
+                  Blank()
+                  Text('›')
+                    .fontSize(14)
+                    .fontColor($r('app.color.Card_text_color_secondary'))
+                }
+                .width('100%')
+                .height(44)
+                .padding({ left: 16, right: 16 })
+                .backgroundColor($r('app.color.Card_base_color'))
+                .borderColor($r('app.color.Card_border_color'))
+                .borderWidth({ top: 1 })
+                .onClick(() => {
+                  const mode = this.mode === 'traveler' ? 'traveler' : 'player'
+                  this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitMount', params: { mode } })
+                    .catch((err: Error) => {
+                      console.error('[PlayerPanel] 跳转挂载词条失败:', err.message)
+                    })
+                })
+              }
+
+            }
+            .width('100%')
           }
           .width('100%')
         } else {
@@ -252,64 +308,7 @@ struct PlayerPanel {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
-      .padding({ left: 16, right: 16 })
-
-      // 编辑模式下的编辑操作区（仅编辑状态展示）：
-      // 私密属性（玩家/旅客均显示）+ 挂载词条（玩家/旅客均显示）+ 编辑词条（仅玩家显示）
-      if (this.editMode) {
-        Column() {
-          // 私密属性 → 部位敏感度定制（目标 = 当前角色）
-          Row() {
-            Text('私密属性')
-              .fontSize(16)
-              .fontColor($r('app.color.Card_text_color_main'))
-            Blank()
-            Text('›')
-              .fontSize(14)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-          }
-          .width('100%')
-          .height(44)
-          .padding({ left: 16, right: 16 })
-          .backgroundColor($r('app.color.Card_base_color'))
-          .borderColor($r('app.color.Card_border_color'))
-          .borderWidth({ top: 1 })
-          .onClick(() => {
-            const mode = this.mode === 'traveler' ? 'traveler' : 'player'
-            this.getUIContext().getRouter().pushUrl({ url: 'pages/BodySensitivityEditor', params: { mode } })
-              .catch((err: Error) => {
-                console.error('[PlayerPanel] 跳转部位敏感度编辑失败:', err.message)
-              })
-          })
-
-          // 挂载词条 → 挂载已定义词条到当前角色（玩家/旅客）
-          Row() {
-            Text('词条挂载')
-              .fontSize(16)
-              .fontColor($r('app.color.Card_text_color_main'))
-            Blank()
-            Text('›')
-              .fontSize(14)
-              .fontColor($r('app.color.Card_text_color_secondary'))
-          }
-          .width('100%')
-          .height(44)
-          .padding({ left: 16, right: 16 })
-          .backgroundColor($r('app.color.Card_base_color'))
-          .borderColor($r('app.color.Card_border_color'))
-          .borderWidth({ top: 1 })
-          .onClick(() => {
-            const mode = this.mode === 'traveler' ? 'traveler' : 'player'
-            this.getUIContext().getRouter().pushUrl({ url: 'pages/TraitMount', params: { mode } })
-              .catch((err: Error) => {
-                console.error('[PlayerPanel] 跳转挂载词条失败:', err.message)
-              })
-          })
-
-        }
-        .width('100%')
-        .backgroundColor($r('app.color.Card_base_color'))
-      }
+      .padding({ left: 16, right: 16, bottom: 12 })
     }
     .width('100%')
   }

@@ -365,7 +365,7 @@ DateSessionManager 用 BattleEngine 纯函数落账 → DateSessionSnapshot → 
 
 | 待办 | 说明 | 状态 |
 |---|---|---|
-| **部位敏感度定制落地** | 20 部位默认 `0.05` 占位 → 人物/词条定制敏感度。**已提供手动编辑 UI**（`BodySensitivityEditor`，玩家/旅客「私密属性」入口，base/sync 分编，写回 `lustProfile.bodySensitivity`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待数据化推导替换 | ◐ 手动已落地 / 自动未完成 |
+| **部位敏感度定制落地** | 20 部位默认 `0.05` 占位 → 人物/词条定制敏感度。**已提供只读展示页**（`BodySensitivityDisplay`：基础倍率 `baseSens×(1+bodyBonus)` + 同调倍率 `syncSens`，常态入口）+ **手动编辑 UI**（`BodySensitivityEditor`，base/sync 分编，写回 `lustProfile.bodySensitivity`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待数据化推导替换 | ◐ 手动已落地 / 自动未完成 |
 | **扩充词条定义表** | 在 `TraitConfig.DEFAULT_TRAITS`（当前 8 个）基础上增补。**✅ 词条库已建立**：eraQueenA+ 采风素质/称号已内化至 [`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)（含数值，负向为负值）；采风原文与迁移映射见 [`../references/eraQueenA+_词条_采风记录.md`](../references/eraQueenA%2B_词条_采风记录.md)。**待办**：把词条库接入 `TraitConfig.DEFAULT_TRAITS`（当前仅数据清单，未接入） | ◐ 库已建 / 未接入 |
 | **删除词条功能 + 页面（✅ 已完成）** | 新增「删除词条」能力并绑定 `TraitEditor` 表单底部（设计/实现规范见 [`TRAIT_DELETE_FEATURE.md`](TRAIT_DELETE_FEATURE.md)）：表单态原「清理非法词条」按钮改为「删除词条」，弹窗确认后删除本条词条；**新建态置灰禁用**；`TraitDefinitionManager` 新增 `deletedIds` 持久化，内置/自定义词条删除后一律从工作注册表彻底隐藏，`resetToDefaults` 同时清删除标记；选择列表态保留「清理非法词条」（已挂载残留词条可沿用该链路清理） | ✅ |
 | **词条接入部位敏感度定制** | `bodyBonuses` 与部位敏感度联动。**迁移参考**：eraQueenA+ 的 C/V/A/B 敏感/钝感词条（快乐部位 ×2.0 / ×0.5 乘区）见 [`../references/eraQueenA+_词条_采风记录.md`](../references/eraQueenA%2B_词条_采风记录.md) §2.7/§3.3 | ☐ |

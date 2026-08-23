@@ -70,24 +70,35 @@ CharacterTemplate（模板身份）
   玩家/旅客面板在 `aboutToAppear`/`onPageShow` 经 `isEnabled()` 读取——**一次开关、两个页面生效**。
 - 旅客面板无设置区，编辑态继承玩家页设置。
 
-### 4.2 私密属性（部位敏感度定制，`pages/BodySensitivityEditor.ets`）
+### 4.2 部位敏感度（展示 + 编辑，`pages/BodySensitivityDisplay.ets` + `pages/BodySensitivityEditor.ets`）
 
-- **入口**：玩家/旅客面板词条下方「私密属性」行（右侧「进行编辑」），**仅编辑态显示**。
+> 部位敏感度入口已拆为「**敏感度展示**（常态只读）→ 底部「修改敏感度」（编辑态才可用）→ **BodySensitivityEditor** 编辑」两级，替代原面板内「私密属性」单入口。
+
+**（a）敏感度展示（`pages/BodySensitivityDisplay.ets`，只读）**
+- **入口**：玩家/旅客面板词条下方「敏感度展示」行，**常态展示**（不受编辑态开关控制），`pushUrl BodySensitivityDisplay?mode=player|traveler`，目标 = `player` 或 `currentCharacter`。
+- **卡片复刻** `BodySensitivityEditor` 的布局：20 部位按「面庞 / 身躯 / 手足 / 阳物」四类分组（分组常量 `BODY_PART_CATEGORIES`，见 `TraitConfig.ets`），每组可**展开/收起折叠栏**（折叠默认前两行），每个部位行展示两列倍率：
+  - **基础倍率 = `baseSens × (1 + bodyBonus)`**（`baseSens` = `bodySensitivity[part].base`；`bodyBonus` = 词条聚合增益 `sumTraits(...).bodyBonuses[part]`，缺省 0）；
+  - **同调倍率 = `syncSens`**（`bodySensitivity[part].sync`）。
+  - 无滑条；数值为**纯文本无边框**。
+- **底部「修改敏感度」按钮**：**仅编辑态可用**（`EditModeManager.isEnabled()`），非编辑态**置灰并禁用点击**；点击 `pushUrl BodySensitivityEditor?mode=...`。
+- **刷新**：`onPageShow` 重新 `loadTarget()`（重读角色 `bodySensitivity` + 词条增益）并刷新编辑态，从编辑页返回后展示数值即时更新；数据仅内存，不写落。
+
+**（b）敏感度编辑（`pages/BodySensitivityEditor.ets`，可编辑）**
 - **路由**：`pushUrl BodySensitivityEditor?mode=player|traveler`，目标 = `player` 或 `currentCharacter`。
-- **UI**：20 部位按「面庞 / 身躯 / 手足 / 阳物」四类分组展示（分组常量 `BODY_PART_CATEGORIES`，见 `TraitConfig.ets`，与 `option_parts.json` 亲吻层分类一致）；每组为可**展开/收起的折叠栏**（样式与项目流行的展开折叠栏一致）：**标题行 = 分类名 + 部位数 + 右侧「展开 ▼ / 收起 ▲」**，**折叠时默认只展示前两行部位**，展开后展示该分类全部部位。每个部位行「base/sync」两列；每列 = **原生 Slider（圆形 OutSet，范围 0.00~1.00，步长 0.01）+ 可点击数值**（点击唤出修改框、回车确定、越界夹取最值）。
+- **UI**：20 部位按四类分组折叠栏展示；每个部位行「base/sync」两列；每列 = **原生 Slider（圆形 OutSet，范围 0.00~1.00，步长 0.01）+ 可点击数值**（点击唤出修改框、回车确定、越界夹取最值）。
 - **数据落点**：写回目标角色 `lustProfile.bodySensitivity[part] = { base, sync }`。
 - **持久化**：仅内存；跨局由「手动到存档界面覆盖/新建」经 `deepCopyCharacter` 快照承载。
 
 ### 4.3 词条挂载（`pages/TraitMount.ets`）
 
-- 从底部设置区提升到上方「私密属性」之下，**仅编辑态显示**；
+- 位于词条下方「敏感度展示」之后的编辑区，**仅编辑态显示**；
 - 增 `mode` 路由参数：`player`→玩家、`traveler`→当前旅客（原仅支持玩家）；
 - 读/写：目标角色 `traits` 与 `lustProfile.traits`（词条名称），仅内存，跨局同上。
 
 ### 4.4 词条编辑（`pages/TraitEditor.ets`，全局定义）
 
 - **仅玩家面板显示**（编辑的是全局词条定义，具权威性，旅客页不显示——按产品取舍）；
-- 同样提升到「私密属性」之下、受编辑态控制；
+- 同样位于编辑区内、受编辑态控制；
 - 数值编辑升级为**圆形 Slider + 点击改值**：单值维度（kiss/stroke/energy/stamina/sex）滑条 -0.5~0.5、体位/部位维度 0~0.5 步长 0.01；数值文本直读 `@State` 实时刷新、支持点击唤出修改框逐一改值（越界取最值）。
 
 ### 4.5 面板布局（`pages/PlayerPanel.ets`）
@@ -120,7 +131,7 @@ CharacterTemplate（模板身份）
 
 ```
 CharacterManager.createCustomCharacter → CharacterInstance(player 或 currentCharacter)
-  └─ 编辑模式开启 → 私密属性(BodySensitivityEditor 写 bodySensitivity) / 挂载词条(TraitMount 写 traits)
+  └─ 编辑模式开启 → 敏感度展示(BodySensitivityDisplay 只读) ─ 修改敏感度(编辑态) → 敏感度编辑(BodySensitivityEditor 写 bodySensitivity) / 挂载词条(TraitMount 写 traits)
   └─ 进局 DateSessionManager.create → cloneCharacter 局内工作副本（双主体）
        ├─ recordDateSession(玩家) 进局 +1 → 达阈值 upgradeLustLevelOn 升级 lustLevel（情欲专精，见 LUST_LEVEL_SYSTEM.md）
        └─ 指令结算 BattleEngine 读 LustProfile.bodySensitivity/traits（PersonaProvider 桥接）

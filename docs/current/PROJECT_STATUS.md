@@ -12,7 +12,7 @@
 | 占位数值 | 所属占位系统 | 当前表现 | 未来何时替换 |
 |---|---|---|---|
 | `traitCommandBonus` / `traitBodyBonus` = `0.03` | ~~词条系统~~ | ✅ **已落地**：见 §1.1「词条系统」 | 由 `TraitConfig` 按所选词条推导，不再占位 |
-| 20 部位敏感度默认 `0.05` | 人物系统/词条系统 | 所有部位默认同值占位；**已提供手动定制 UI**（`BodySensitivityEditor`「私密属性」） | 人物/词条数据化推导敏感度后（手动编辑已是真实逻辑的落点之一） |
+| 20 部位敏感度默认 `0.05` | 人物系统/词条系统 | 所有部位默认同值占位；**已提供敏感度展示（`BodySensitivityDisplay`，base×(1+bodyBonus) 与 sync）** + **编辑 UI（`BodySensitivityEditor`「基础/同调」）** | 人物/词条数据化推导敏感度后（手动编辑已是真实逻辑的落点之一） |
 | `lustBaseValue` 等级表 `10/15/20` | ~~情欲专精系统~~ | 升级触发已接入（`recordDateSession` 按 `LUST_MASTERY_UPGRADE_ROUNDS=[100,500]`，见 §1.1）；`10/15/20` 仍为平衡占位 | 数值平衡调参（成长机制已实现，占位仅剩数值基线） |
 | `LUST_MULTIPLIER_PER_FILL = 0.1` | **性交内循环** | 打满一次 +0.1 | 数值平衡调参 |
 | `DEFAULT_ENERGY_CAP = 10` / `DEFAULT_STAMINA_CAP = 300` | **精力/体力系统** | 固定上限 | 精力/体力规则完善后 |
@@ -52,7 +52,9 @@
 - **三状态条 UI**：`HpBars`/`StatusBar`，欢愉/精力/体力独立进度条（约会对象 + 玩家双条）。
 - **大厅 Hub + 横滑轮盘**：`GameHub` + `PortraitCarousel`，四入口导航。
 - **角色双模式创建**：`CharacterCreate` 的 `mode=player|date`。
-- **部位敏感度定制（私密属性）** ✅：新建 `pages/BodySensitivityEditor.ets`，玩家/旅客面板在「编辑模式」开启时于词条下方展示「私密属性」入口，对 20 部位逐一编辑 `base/sync`，写回目标角色 `lustProfile.bodySensitivity`（仅内存，跨局由手动存档经 `deepCopyCharacter` 快照承载）。数值编辑用**圆形 Slider + 旁侧可点击数值**：点击数值唤出修改框、回车确定、越界夹取最值（范围 0~1，步长 0.01）。
+- **部位敏感度展示 + 编辑** ✅：
+  - **展示**：新建 `pages/BodySensitivityDisplay.ets`，玩家/旅客面板词条下方「敏感度展示」**常态入口**（不受编辑态控制），卡片复刻编辑器布局（面庞/身躯/手足/阳物四类折叠栏），每部位只读两列——**基础倍率 `baseSens×(1+bodyBonus)`**（`bodyBonus`=词条聚合 `sumTraits(...).bodyBonuses[part]`）+ **同调倍率 `syncSens`**；无滑条、数值无边框。底部「修改敏感度」按钮**仅编辑态可用，非编辑态置灰**，`pushUrl BodySensitivityEditor`；`onPageShow` 重读角色与词条增益，从编辑页返回即时刷新展示。
+  - **编辑**：`pages/BodySensitivityEditor.ets` 对 20 部位逐一编辑 `base/sync`，写回目标角色 `lustProfile.bodySensitivity`（仅内存，跨局由手动存档经 `deepCopyCharacter` 快照承载）。数值编辑用**圆形 Slider + 旁侧可点击数值**：点击数值唤出修改框、回车确定、越界夹取最值（范围 0~1，步长 0.01）。
 - **编辑模式（共享）** ✅：新增 `managers/EditModeManager.ets` 共享单例承载「编辑状态」开关；玩家面板设置区的开关同时控制玩家/旅客面板的编辑项显示。「挂载词条」按目标（玩家/旅客，`TraitMount` 增 `mode` 参数）分对象，「编辑词条」为全局词条定义、仅玩家面板展示（权威入口，旅客面板不显示）。玩家/旅客面板主体区已包 `Scroll`，避免编辑项溢出屏幕底部。
 - **词条数值编辑（滑块 + 点击改值）** ✅：`TraitEditor` 单值维度（kiss/stroke/energy/stamina/sex）用圆形 Slider（-0.5~0.5）、体位/部位增伤用同样滑块（0~0.5，步长 0.01）；数值文本直读 `@State` 实时刷新并支持点击唤出修改框逐一改值（越界夹取最值）。
 - **体力耗尽退出局内**：`GameMain.checkStaminaExit`。
@@ -103,7 +105,7 @@
 | **文本系统** | 数值联动反应句（按欢愉/精力选句 + 先押后写）；层级② 双轨兜底；层级① 语素原子化（暂缓） | `TEXT_SYSTEM.md` |
 | **文本库（方案二）** | 调用方替换已完成；后续补 `option_parts` 有而文本库缺的部位文本（`后穴/臀部`） | `REFACTOR_TEXT_SCHEMA.md` |
 | **词条系统** | **✅ 词条库（数据清单）已建立**（[`TRAIT_LIBRARY.md`](TRAIT_LIBRARY.md)：eraQueenA+ 采风素质/称号内化，含数值、负向为负值）**并已接入 `TraitConfig.DEFAULT_TRAITS`**（全量扩入，含负向与 §3.2 无数值标签，「all 20 部位/all 10 体位」已展开）；**✅ 删除词条功能**（`TraitEditor` 表单底部「删除词条」按钮：弹窗确认后删除本条词条，NEW 状态下置灰禁用；`TraitDefinitionManager` 新增 `deletedIds` 持久化，内置/自定义词条删除后均从工作注册表彻底隐藏，`resetToDefaults` 同时清除删除标记；选择列表态保留「清理非法词条」；设计/实现规范见 [`TRAIT_DELETE_FEATURE.md`](TRAIT_DELETE_FEATURE.md)）；待办：词条联动部位敏感度定制（当前为手动编辑，尚未由词条自动推导） | `NUMERIC_SYSTEM.md` |
-| **数值系统** | 部位敏感度已提供手动定制 UI（`BodySensitivityEditor`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待人物/词条数据化推导后替换 | `NUMERIC_SYSTEM.md` |
+| **数值系统** | 部位敏感度已提供**只读展示页**（`BodySensitivityDisplay`，基础倍率 base×(1+bodyBonus) + 同调倍率 sync）+ **手动编辑 UI**（`BodySensitivityEditor`）；`DEFAULT_BODY_SENSITIVITY=0.05` 仍为默认占位，待人物/词条数据化推导后替换 | `NUMERIC_SYSTEM.md` |
 | **存档系统** | 接入 `SaveSlot.timeData`/`buffData` 把时间与运势纳入跨局持久 | `../archive/REFACTOR_SAVE_SLOT_SELECT.md` |
 
 > ✅ **DevEco/hvigor 编译验证与运行期抽查已通过**（`20260822.1.040`；此前 `20260821.1.039`）：`1.031` 文本 B 阶段、`1.036/037` 方案二迁移与部位敏感度定制均完成真机构建验证，本轮情欲专精等级系统 v2（范围 A 派生降级 + 范围 B 计数/升级）亦完成真机抽查，先前「仅静态核对 + 脚本核验、无真机构建」的风险项已清除。
