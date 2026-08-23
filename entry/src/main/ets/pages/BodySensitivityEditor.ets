@@ -14,6 +14,7 @@
 //   标题行 = 分类名 + 部位数 + 右侧「展开 ▼ / 收起 ▲」；
 //   折叠态默认只展示前两行部位，展开后展示该分类全部部位。
 import { AppExit } from '../utils/AppExit'
+import { Toast } from '../utils/Toast'
 import { BODY_PART_CATEGORIES, BodyPartCategory } from '../configs/TraitConfig'
 import { CharacterInstance, BodySensitivity } from '../models/Character'
 import { GameStateManager } from '../managers/GameStateManager'
@@ -122,7 +123,7 @@ struct BodySensitivityEditor {
   // ===== 保存：写回目标角色 lustProfile.bodySensitivity =====
   private doSave(): void {
     if (!this.character || !this.character.lustProfile) {
-      this.getUIContext().getPromptAction().showToast({ message: '未找到目标角色，无法保存', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '未找到目标角色，无法保存', duration: 2000 })
       return
     }
     const sens: Record<string, BodySensitivity> = {}
@@ -133,7 +134,7 @@ struct BodySensitivityEditor {
       }
     }
     this.character.lustProfile.bodySensitivity = sens
-    this.getUIContext().getPromptAction().showToast({ message: '部位敏感度已更新（可在存档界面覆盖保留）', duration: 2000 })
+    Toast.show(this.getUIContext(), { message: '部位敏感度已更新（可在存档界面覆盖保留）', duration: 2000 })
     this.getUIContext().getRouter().back()
   }
 

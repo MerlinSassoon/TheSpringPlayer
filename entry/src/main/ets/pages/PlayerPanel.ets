@@ -10,6 +10,7 @@ import { AppExit } from '../utils/AppExit'
 import { EditModeManager } from '../managers/EditModeManager'
 import { SaveManager } from '../managers/SaveManager'
 import { Runtime } from '../utils/Runtime'
+import { Toast } from '../utils/Toast'
 import { cleanCharacterTraits } from '../managers/TraitResolver'
 import { getTraitByName } from '../configs/TraitConfig'
 import {
@@ -153,7 +154,7 @@ struct PlayerPanel {
     const msg = total > 0
       ? `已清理 ${total} 个非法词条（内存+${slotsCleaned} 个存档）`
       : '未发现非法词条'
-    this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2500 })
+    Toast.show(this.getUIContext(), { message: msg, duration: 2500 })
     console.log(`[PlayerPanel] 清理完成: ${msg}`)
   }
 

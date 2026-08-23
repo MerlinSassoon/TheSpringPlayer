@@ -6,6 +6,7 @@
 //   - 底部按钮：仅保留「编辑词条」（→ TraitEditor?mode=edit&id=... 进入编辑模式）
 // 入口：路由参数 id（由 TraitMount / PlayerPanel 双击词条卡片进入）。
 import { AppExit } from '../utils/AppExit'
+import { Toast } from '../utils/Toast'
 import { TraitDef, POSTURE_NAMES, BODY_PART_NAMES, getTraitById,
   BODY_PART_CATEGORIES, POSTURE_CATEGORIES } from '../configs/TraitConfig'
 import {
@@ -57,7 +58,7 @@ struct TraitViewPage {
       this.hasData = true
     } else {
       // 找不到词条（可能已被删除）：提示后返回
-      this.getUIContext().getPromptAction().showToast({ message: '未找到该词条', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '未找到该词条', duration: 2000 })
     }
   }
 

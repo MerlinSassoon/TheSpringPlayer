@@ -2,6 +2,7 @@
 import { GamePhase } from '../models/GameState'
 import { GameStateManager } from '../managers/GameStateManager'
 import { AppExit } from '../utils/AppExit'
+import { Toast } from '../utils/Toast'
 
 @Entry
 @Component
@@ -372,7 +373,7 @@ struct Index {
       console.error('错误堆栈:', err.stack);
 
       // 用户提示
-      this.getUIContext().getPromptAction().showToast({
+      Toast.show(this.getUIContext(), {
         message: '页面加载失败，请稍后重试',
         duration: 3000
       });
@@ -385,7 +386,7 @@ struct Index {
     router.pushUrl({ url: 'pages/SaveSlotSelect' }).catch((err: Error) => {
       console.error('========== 页面跳转失败 ==========');
       console.error('错误信息:', err.message);
-      this.getUIContext().getPromptAction().showToast({ message: '页面加载失败，请稍后重试', duration: 3000 });
+      Toast.show(this.getUIContext(), { message: '页面加载失败，请稍后重试', duration: 3000 });
     })
   }
 
@@ -399,7 +400,7 @@ struct Index {
       console.error('错误堆栈:', err.stack);
 
       // 用户提示
-      this.getUIContext().getPromptAction().showToast({
+      Toast.show(this.getUIContext(), {
         message: '页面加载失败，请稍后重试',
         duration: 3000
       });

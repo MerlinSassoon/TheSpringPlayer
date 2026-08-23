@@ -15,6 +15,7 @@ import { SavePlayerZone } from '../components/SavePlayerZone'
 import { GameStateManager } from '../managers/GameStateManager'
 import { AppExit } from '../utils/AppExit'
 import { Runtime } from '../utils/Runtime'
+import { Toast } from '../utils/Toast'
 import {
   pageTitleModifier,
   returnButtonModifier,
@@ -194,7 +195,7 @@ struct SaveSlotSelect {
   // cellIndex = 用户点击的格位序号(0-3)：新建时定死该格位 →「在格4存就固定在格4」，支持稀疏固定布局。
   private confirmStore(view: PlayerSaveView, cell: SaveSlot | null, cellIndex: number): void {
     if (!this.canSaveInto(view)) {
-      this.getUIContext().getPromptAction().showToast({ message: '只能保存到自己的存档位', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '只能保存到自己的存档位', duration: 2000 })
       return
     }
     this.getUIContext().showAlertDialog({
@@ -219,7 +220,7 @@ struct SaveSlotSelect {
     await this.init()
     const player = this.gameStateManager.getPlayer()
     if (!player) {
-      this.getUIContext().getPromptAction().showToast({ message: '未加载玩家', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '未加载玩家', duration: 2000 })
       return
     }
     // 备注取「待呈现」草稿或原备注：
@@ -263,7 +264,7 @@ struct SaveSlotSelect {
     this.clearPending()
     await this.loadSlots()
     if (!ok) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败：已达存档上限', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '保存失败：已达存档上限', duration: 2000 })
     }
   }
 

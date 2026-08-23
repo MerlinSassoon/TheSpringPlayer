@@ -39,6 +39,10 @@ export class AppExit {
     }
     // getHostContext() 返回 Context，运行时为 UIAbilityContext 实例，重裁以调用 terminateSelf
     const ability = ctx as common.UIAbilityContext
-    ability.terminateSelf()
+    try {
+      ability.terminateSelf()
+    } catch (e) {
+      console.error('[AppExit] terminateSelf 退出应用失败:', JSON.stringify(e))
+    }
   }
 }

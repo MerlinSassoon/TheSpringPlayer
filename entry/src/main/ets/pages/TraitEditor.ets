@@ -15,6 +15,7 @@
 //    - 新建词条 → 经 TraitMount 底部「新建词条」入口（mode=create）进入
 //    - 清理非法词条入口 → 迁移至 PlayerPanel（玩家面板编辑状态下）
 import { AppExit } from '../utils/AppExit'
+import { Toast } from '../utils/Toast'
 import { TraitDef, POSTURE_NAMES, BODY_PART_NAMES, getTraitById,
   BODY_PART_CATEGORIES, POSTURE_CATEGORIES } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
@@ -101,7 +102,7 @@ struct TraitEditor {
       }
     }
     // edit 缺 id 或找不到词条：提示后返回
-    this.getUIContext().getPromptAction().showToast({ message: '请选择要编辑的词条', duration: 2000 })
+    Toast.show(this.getUIContext(), { message: '请选择要编辑的词条', duration: 2000 })
   }
 
   onBackPress(): boolean {
@@ -161,12 +162,12 @@ struct TraitEditor {
       await this.initManager()
     }
     if (!this.traitDefManager) {
-      this.getUIContext().getPromptAction().showToast({ message: '词条服务未初始化', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '词条服务未初始化', duration: 2000 })
       return
     }
     const tname = this.name.trim()
     if (!tname) {
-      this.getUIContext().getPromptAction().showToast({ message: '请填写词条名称', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '请填写词条名称', duration: 2000 })
       return
     }
     // 组装 postureBonuses / bodyBonuses（只保留非 0 项）
@@ -196,7 +197,7 @@ struct TraitEditor {
       bodyBonuses: Object.keys(bodyBonuses).length > 0 ? bodyBonuses : undefined
     }
     await this.traitDefManager.saveTrait(def)
-    this.getUIContext().getPromptAction().showToast({ message: `词条「${tname}」已保存`, duration: 1500 })
+    Toast.show(this.getUIContext(), { message: `词条「${tname}」已保存`, duration: 1500 })
     this.getUIContext().getRouter().back()
   }
 
@@ -210,7 +211,7 @@ struct TraitEditor {
   // 删除后任何状态（内置/自定义）均从工作注册表彻底隐藏；删除前弹窗确认。
   private async doDelete(): Promise<void> {
     if (!this.traitId) {
-      this.getUIContext().getPromptAction().showToast({ message: '无可删除的词条', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '无可删除的词条', duration: 2000 })
       return
     }
     try {
@@ -218,15 +219,15 @@ struct TraitEditor {
         await this.initManager()
       }
       if (!this.traitDefManager) {
-        this.getUIContext().getPromptAction().showToast({ message: '词条服务未初始化', duration: 2000 })
+        Toast.show(this.getUIContext(), { message: '词条服务未初始化', duration: 2000 })
         return
       }
       await this.traitDefManager.removeTrait(this.traitId)
-      this.getUIContext().getPromptAction().showToast({ message: `词条「${this.name}」已删除`, duration: 1500 })
+      Toast.show(this.getUIContext(), { message: `词条「${this.name}」已删除`, duration: 1500 })
       this.getUIContext().getRouter().back()
     } catch (e) {
       console.error('[TraitEditor] 删除词条失败:', e)
-      this.getUIContext().getPromptAction().showToast({ message: '删除词条失败', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: '删除词条失败', duration: 2000 })
     }
   }
 

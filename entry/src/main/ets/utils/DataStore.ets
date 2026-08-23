@@ -28,7 +28,11 @@ export class JsonStore {
   }
 
   private async init(context: Context): Promise<void> {
-    this.pref = await preferences.getPreferences(context, this.storeName)
+    try {
+      this.pref = await preferences.getPreferences(context, this.storeName)
+    } catch (e) {
+      console.error(`[DataStore] 打开 ${this.storeName} 失败:`, JSON.stringify(e))
+    }
   }
 
   /**
@@ -39,8 +43,17 @@ export class JsonStore {
     if (!this.pref) {
       return fallback
     }
-    const raw = await this.pref.get(key, '')
-    if (typeof raw !== 'string' || raw === '') {
+    let raw: string = ''
+    try {
+      const v = await this.pref.get(key, '')
+      if (typeof v === 'string') {
+        raw = v
+      }
+    } catch (e) {
+      console.error(`[DataStore] 读取 ${this.storeName}/${key} 失败:`, JSON.stringify(e))
+      return fallback
+    }
+    if (raw === '') {
       return fallback
     }
     try {
@@ -56,7 +69,11 @@ export class JsonStore {
     if (!this.pref) {
       return
     }
-    await this.pref.put(key, JSON.stringify(value))
-    await this.pref.flush()
+    try {
+      await this.pref.put(key, JSON.stringify(value))
+      await this.pref.flush()
+    } catch (e) {
+      console.error(`[DataStore] 写入 ${this.storeName}/${key} 失败:`, JSON.stringify(e))
+    }
   }
 }

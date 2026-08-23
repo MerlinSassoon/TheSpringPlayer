@@ -6,6 +6,7 @@ import { SaveManager } from '../managers/SaveManager'
 import { SaveSlot } from '../models/SaveSlot'
 import { AppExit } from '../utils/AppExit'
 import { Runtime } from '../utils/Runtime'
+import { Toast } from '../utils/Toast'
 import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
 import { getAllTraits } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
@@ -317,7 +318,7 @@ struct CharacterCreate {
     } else {
       // 未选中 → 达上限时拒绝
       if (this.selectedTraits.length >= MAX_TRAIT_COUNT) {
-        this.getUIContext().getPromptAction().showToast({ message: `词条已满（最多 ${MAX_TRAIT_COUNT} 个），请先取消一个再选`, duration: 2000 })
+        Toast.show(this.getUIContext(), { message: `词条已满（最多 ${MAX_TRAIT_COUNT} 个），请先取消一个再选`, duration: 2000 })
         return
       }
       this.selectedTraits.push(trait)

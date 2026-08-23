@@ -23,6 +23,7 @@ import { MAX_TRAIT_COUNT } from '../configs/GameConfig'
 import { getAllTraits, getTraitByName } from '../configs/TraitConfig'
 import { TraitDefinitionManager } from '../managers/TraitDefinitionManager'
 import { Runtime } from '../utils/Runtime'
+import { Toast } from '../utils/Toast'
 import {
   pageTitleModifier,
   returnButtonModifier,
@@ -81,7 +82,7 @@ struct TraitMount {
   private toggleTrait(trait: string): void {
     const player = this.resolveTarget()
     if (!player) {
-      this.getUIContext().getPromptAction().showToast({ message: this.target === 'traveler' ? '未选择旅客，无法挂载词条' : '未创建玩家，无法挂载词条', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: this.target === 'traveler' ? '未选择旅客，无法挂载词条' : '未创建玩家，无法挂载词条', duration: 2000 })
       return
     }
     const index = this.selectedTraits.indexOf(trait)
@@ -89,7 +90,7 @@ struct TraitMount {
       this.selectedTraits.splice(index, 1)
     } else {
       if (this.selectedTraits.length >= MAX_TRAIT_COUNT) {
-        this.getUIContext().getPromptAction().showToast({ message: `词条已满（最多 ${MAX_TRAIT_COUNT} 个），请先取消一个再挂载`, duration: 2000 })
+        Toast.show(this.getUIContext(), { message: `词条已满（最多 ${MAX_TRAIT_COUNT} 个），请先取消一个再挂载`, duration: 2000 })
         return
       }
       this.selectedTraits.push(trait)
@@ -120,13 +121,13 @@ struct TraitMount {
   private async doSave(): Promise<void> {
     const player = this.resolveTarget()
     if (!player) {
-      this.getUIContext().getPromptAction().showToast({ message: this.target === 'traveler' ? '未选择旅客，无法保存' : '未创建玩家，无法保存', duration: 2000 })
+      Toast.show(this.getUIContext(), { message: this.target === 'traveler' ? '未选择旅客，无法保存' : '未创建玩家，无法保存', duration: 2000 })
       return
     }
     player.traits = [...this.selectedTraits]
     // lustProfile 持词条名称，数值由结算时向词条系统即时解析（不固化）
     player.lustProfile.traits = [...this.selectedTraits]
-    this.getUIContext().getPromptAction().showToast({ message: '挂载已更新（可在存档界面覆盖保留）', duration: 2000 })
+    Toast.show(this.getUIContext(), { message: '挂载已更新（可在存档界面覆盖保留）', duration: 2000 })
     this.getUIContext().getRouter().back()
   }
 
