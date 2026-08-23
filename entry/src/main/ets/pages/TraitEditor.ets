@@ -637,7 +637,7 @@ struct TraitEditor {
   build() {
     Column() {
       // 标题栏
-      Text(this.mode === 'create' ? '新建词条' : '编辑词条')
+      Text(this.mode === 'create' ? '新建词条' : '词条编辑')
         .attributeModifier(pageTitleModifier())
         .width('100%')
         .borderColor($r('app.color.Card_border_color'))

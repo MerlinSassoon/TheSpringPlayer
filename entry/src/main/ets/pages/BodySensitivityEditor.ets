@@ -18,6 +18,15 @@ import { BODY_PART_CATEGORIES, BodyPartCategory } from '../configs/TraitConfig'
 import { CharacterInstance, BodySensitivity } from '../models/Character'
 import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterManager } from '../managers/CharacterManager'
+import {
+  pageTitleModifier,
+  returnButtonModifier,
+  createButtonModifier,
+  sectionLabelModifier,
+  toggleButtonModifier,
+  normalButtonModifier,
+  littleButtonModifier,
+} from '../styles/CharacterCreateStyles'
 
 // 敏感度滑条范围
 const SENS_MIN = 0
@@ -176,22 +185,23 @@ struct BodySensitivityEditor {
   // 单条敏感度行：部位名 + 两列(base/sync)，每列 = 圆形滑条 + 可点击数值（点击唤出修改框，回车确定）
   @Builder
   buildSensitivityRow(part: string, baseIdx: number, syncIdx: number) {
-    Column({ space: 6 }) {
+    Column() {
       Row() {
         Text(part)
-          .fontSize(15)
+          .attributeModifier(sectionLabelModifier())
+          .fontSize(16)
           .fontColor($r('app.color.Card_text_color_main'))
-          .fontWeight(FontWeight.Medium)
         Blank()
       }
       .width('100%')
 
       // base 行
       Row({ space: 8 }) {
-        Text('base')
-          .fontSize(12)
-          .width(36)
+        Text('基础倍率')
+          .fontSize(16)
+          .width(70)
           .fontColor($r('app.color.Card_text_color_secondary'))
+          .maxLines(1)
         Slider({
           value: this.partBase[baseIdx],
           min: SENS_MIN,
@@ -208,9 +218,9 @@ struct BodySensitivityEditor {
           })
         if (this.baseEditing[baseIdx]) {
           TextInput({ text: this.draft })
-            .width(64)
-            .height(30)
-            .fontSize(12)
+            .width(70)
+            .height(32)
+            .fontSize(16)
             .backgroundColor($r('app.color.Card_secondary_color'))
             .fontColor($r('app.color.Card_text_color_main'))
             .borderColor($r('app.color.Card_border_color'))
@@ -225,9 +235,9 @@ struct BodySensitivityEditor {
         } else {
           // 数值直读 @State（响应拖动），点击唤出修改框
           Text(this.partBase[baseIdx].toFixed(2))
-            .fontSize(13)
-            .width(64)
-            .textAlign(TextAlign.RIGHT)
+            .fontSize(16)
+            .width(70)
+            .textAlign(TextAlign.Center)
             .fontColor($r('app.color.Card_text_color_orange'))
             .padding(3)
             .borderColor($r('app.color.Card_border_color'))
@@ -243,10 +253,11 @@ struct BodySensitivityEditor {
 
       // sync 行
       Row({ space: 8 }) {
-        Text('sync')
-          .fontSize(12)
-          .width(36)
+        Text('同调倍率')
+          .fontSize(16)
+          .width(70)
           .fontColor($r('app.color.Card_text_color_secondary'))
+          .maxLines(1)
         Slider({
           value: this.partSync[syncIdx],
           min: SENS_MIN,
@@ -263,9 +274,9 @@ struct BodySensitivityEditor {
           })
         if (this.syncEditing[syncIdx]) {
           TextInput({ text: this.draft })
-            .width(64)
-            .height(30)
-            .fontSize(12)
+            .width(70)
+            .height(32)
+            .fontSize(16)
             .backgroundColor($r('app.color.Card_secondary_color'))
             .fontColor($r('app.color.Card_text_color_main'))
             .borderColor($r('app.color.Card_border_color'))
@@ -279,9 +290,9 @@ struct BodySensitivityEditor {
             })
         } else {
           Text(this.partSync[syncIdx].toFixed(2))
-            .fontSize(13)
-            .width(64)
-            .textAlign(TextAlign.RIGHT)
+            .fontSize(16)
+            .width(70)
+            .textAlign(TextAlign.Center)
             .fontColor($r('app.color.Card_text_color_orange'))
             .padding(3)
             .borderColor($r('app.color.Card_border_color'))
@@ -296,7 +307,7 @@ struct BodySensitivityEditor {
       .alignItems(VerticalAlign.Center)
     }
     .width('100%')
-    .padding({ left: 8, right: 8, top: 6, bottom: 6 })
+    .padding({ left: 8, right: 8, top: 12 })
     .backgroundColor($r('app.color.Card_base_color'))
     .borderColor($r('app.color.Card_border_color'))
     .borderWidth(1)
@@ -306,32 +317,21 @@ struct BodySensitivityEditor {
   // 分类标题行：分类名 + 部位数 + 右侧「展开 ▼ / 收起 ▲」
   @Builder
   buildCategoryHeader(name: string, count: number, catIdx: number) {
-    Row() {
-      Text(name)
-        .fontSize(16)
-        .fontColor($r('app.color.Card_text_color_orange'))
-        .fontWeight(FontWeight.Bold)
-      Text(`${count} 处`)
-        .fontSize(12)
-        .fontColor($r('app.color.Card_text_color_secondary'))
-        .margin({ left: 8 })
-      Blank()
-      if (count > COLLAPSED_ROWS) {
-        Button(this.expandedCategories[catIdx] ? '收起 ▲' : '展开 ▼')
-          .fontSize(12)
-          .fontColor($r('app.color.Card_text_color_secondary'))
-          .stateEffect(false)
-          .backgroundColor(Color.Transparent)
-          .padding({ left: 8, right: 8 })
-          .onClick(() => {
-            const next = this.expandedCategories.map(() => false)
-            next[catIdx] = !this.expandedCategories[catIdx]
-            this.expandedCategories = next
-          })
-      }
+    Text(name)
+      .attributeModifier(sectionLabelModifier())
+      .padding({ left: 4 })
+
+    if (count > COLLAPSED_ROWS) {
+      Button(this.expandedCategories[catIdx] ? '收起 ▲' : '展开 ▼')
+        .attributeModifier(toggleButtonModifier())
+        .position({ x: '100%', y: 0 })
+        .translate({ x: '-100%', y: '-24%' })
+        .onClick(() => {
+          const next = this.expandedCategories.map(() => false)
+          next[catIdx] = !this.expandedCategories[catIdx]
+          this.expandedCategories = next
+        })
     }
-    .width('100%')
-    .padding({ left: 4, right: 4, top: 4, bottom: 4 })
   }
 
   // 单个分类：标题 + 部位行列表（折叠时默认只展示前 COLLAPSED_ROWS 行）
@@ -350,55 +350,48 @@ struct BodySensitivityEditor {
   build() {
     Column() {
       // 标题栏
-      Row() {
-        Text('部位敏感度 · 私密属性')
-          .fontSize(24)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .fontWeight(FontWeight.Bold)
-        Blank()
-        Button('返回')
-          .fontSize(14)
-          .fontColor($r('app.color.Card_text_color_main'))
-          .backgroundColor(Color.Transparent)
-          .onClick(() => {
-            this.getUIContext().getRouter().back()
-          })
-      }
-      .width('100%')
-      .padding({ left: 16, right: 8, top: 12, bottom: 6 })
+      Text('敏感度编辑')
+        .attributeModifier(pageTitleModifier())
+        .width('100%')
+        .borderColor($r('app.color.Card_border_color'))
+        .borderWidth({ bottom: 2 })
+        .padding({ left: 15, top: 20, bottom: 10 })
+        .margin({ bottom: 15 })
 
-      Text('身体部位敏感度：base=基础，sync=同调（范围 0.00 ~ 1.00）')
-        .fontSize(13)
-        .fontColor($r('app.color.Card_text_color_secondary'))
-        .padding({ left: 16, right: 16, bottom: 8 })
+      Button('返回')
+        .attributeModifier(returnButtonModifier())
+        .onClick(() => {
+          this.getUIContext().getRouter().back()
+        })
 
       Scroll() {
-        Column({ space: 24 }) {
+        Column({ space: 12 }) {
           ForEach(this.categories, (cat: BodyPartCategory, catIdx: number) => {
             this.buildCategory(cat, catIdx)
           }, (cat: BodyPartCategory) => cat.name)
         }
         .alignItems(HorizontalAlign.Start)
-        .padding({ left: 12, right: 12, bottom: 16 })
+        .padding({ left: 15, right: 15 })
       }
       .layoutWeight(1)
-      .scrollBar(BarState.Auto)
+      .scrollBar(BarState.Off)
       .align(Alignment.TopStart)
+      .margin({ bottom: 20 })
 
-      Button('保存修改')
-        .width('80%')
-        .height(50)
-        .fontSize(18)
-        .fontColor(Color.White)
-        .backgroundColor($r('app.color.Card_text_color_orange'))
-        .borderRadius(25)
-        .margin({ bottom: 20 })
-        .onClick(() => {
-          this.doSave()
-        })
+      Column(){
+        Button('保存修改')
+          .attributeModifier(createButtonModifier())
+          .onClick(() => {
+            this.doSave()
+          })
+      }
+      .width('100%')
+      .margin({ bottom: 20 })
+
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.Background_color'))
+    .alignItems(HorizontalAlign.Start)
   }
 }

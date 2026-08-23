@@ -241,27 +241,10 @@ struct TraitMount {
           Scroll() {
             this.buildTraitGrid()
           }
+          .layoutWeight(1)
           .scrollBar(BarState.Off)
           .align(Alignment.TopStart)
           .margin({ bottom: 20})
-
-          Row({space: 8}){
-            Button('新建')
-              .attributeModifier(littleButtonModifier())
-              .onClick(() => {
-                this.goCreateTrait('create')
-              })
-
-            Button('编辑')
-              .attributeModifier(littleButtonModifier())
-              .onClick(() => {
-                this.goCreateTrait('edit')
-              })
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.End)
-          .alignItems(VerticalAlign.Top)
 
         }
         .width('100%')
