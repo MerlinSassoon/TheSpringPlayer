@@ -73,7 +73,7 @@
 | **设置系统** | `Index`、`GameState` 枚举 | 有 UI/枚举但未接入逻辑 |
 | **精力/体力规则** | `GameConfig` | 仅上限与扣减，无回复/消耗闭环 |
 | **难度/文本速度** | `GameState` | 枚举占位 |
-| **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿已形成（`TRAVELER_AUTOMATION.md`，含局外开场 / 回合循环 / 配合拒绝 / 旅客指令生成 / 拒绝统计），待实现 | 见 `TRAVELER_AUTOMATION.md` |
+| **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿已形成（`TRAVELER_AUTOMATION.md`）+ 落地硬化（`TRAVELER_AUTOMATION_IMPL.md`，含数据契约/改造面/验收标准），待实现 | 见 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` |
 
 ---
 
@@ -120,7 +120,7 @@
 | **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |
 | **玩家系统** | 从「与约会对象同构」演进到独立玩家职业/词条/成长 | `PlayerPanel` |
 | **战斗 / 休闲** | 从占位页落地为独立玩法 | `GameBattle`/`GameRelax` |
-| **旅客自动化系统** | 从「玩家单方驱动」演进为旅客自主行为闭环（局外开场 / 回合循环 / 配合拒绝 / 旅客指令生成 / 拒绝统计与提前结束）；设计稿见 `TRAVELER_AUTOMATION.md` | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
+| **旅客自动化系统** | 从「玩家单方驱动」演进为旅客自主行为闭环（局外开场 / 回合循环 / 配合拒绝 / 旅客指令生成 / 拒绝统计与提前结束）；设计稿见 `TRAVELER_AUTOMATION.md`，落地硬化见 `TRAVELER_AUTOMATION_IMPL.md` | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
 
 > ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 

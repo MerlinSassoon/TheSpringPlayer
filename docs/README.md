@@ -33,6 +33,7 @@
 | **情欲专精等级系统** | [`current/LUST_LEVEL_SYSTEM.md`](current/LUST_LEVEL_SYSTEM.md) | 按 `lustLevel` 降级派生指令、进局计数/升级（100/500）、v1 置灰方案废弃留档 |
 | **文本系统（含文本库结构化）** | [`current/TEXT_SYSTEM.md`](current/TEXT_SYSTEM.md) | 指令空间硬约束、文本生成组合、文本库结构化 schema（§4）、文本待办 |
 | **旅客自动化系统（设计稿）** | [`current/TRAVELER_AUTOMATION.md`](current/TRAVELER_AUTOMATION.md) | 旅客自主行为闭环：局外开场、回合循环、配合/拒绝、旅客指令生成、拒绝统计（⸙ 设计稿 / 待立项） |
+| **旅客自动化（落地硬化）** | [`current/TRAVELER_AUTOMATION_IMPL.md`](current/TRAVELER_AUTOMATION_IMPL.md) | 实现级硬化：数据契约、现有类型改造面、里程碑验收标准（落地时配合设计稿使用） |
 | **词条 删除功能 / 展示编辑挂载 v2（历史实现流水账）** | [`archive/TRAIT_DELETE_FEATURE.md`](archive/TRAIT_DELETE_FEATURE.md) · [`archive/TRAIT_VIEW_REFACTOR.md`](archive/TRAIT_VIEW_REFACTOR.md) | 已完成的子功能实现/重构流水账；当前结论已收敛至 [`TRAIT_SYSTEM.md`](current/TRAIT_SYSTEM.md) |
 | **文本库结构化（方案二，原始稿）** | [`archive/REFACTOR_TEXT_SCHEMA.md`](archive/REFACTOR_TEXT_SCHEMA.md) | 结构化 schema 迁移的完整设计/论证；当前结论已并入 [`TEXT_SYSTEM.md`](current/TEXT_SYSTEM.md) §4 |
 | **文本库方案一（历史归档）** | [`archive/REFACTOR_TEXT_ADAPTER.md`](archive/REFACTOR_TEXT_ADAPTER.md) | 已被方案二取代，仅作演进依据 |

@@ -2,6 +2,7 @@
 
 > 状态：`⸙ 设计稿 / 待立项`（本版只形成方案与冻结规则点，**不生成代码**）
 > 本文档是「让异界旅客（约会对象）具备自主行为」这一系统的**设计与唯一理解源**。
+> 💡 **要落地时，请先读 [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md)**（实现级硬化：数据契约 / 现有类型改造面 / 里程碑验收标准）——本文定"做不做、做到哪"，硬化文档定"照此怎么写代码"。
 > 关联：约会会话/结算见 [`ARCHITECTURE.md`](ARCHITECTURE.md) §E 与 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；人物字段/词条/性格见 [`CHARACTER_SYSTEM.md`](CHARACTER_SYSTEM.md)；指令派生状态机见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2；情欲专精等级见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)；全局进度/占位见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
 
 ---
