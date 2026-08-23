@@ -214,13 +214,14 @@ struct GameHub {
   private goDate(): void {
     const sel = this.dateList[this.carouselIndex]
     if (!sel) return
-    // 同步为当前约会对象后再进入 GameMain
+    // 旅客自动化（TRAVELER_AUTOMATION_IMPL.md §D5）：约会入口统一改走场景（GameRelax），
+    // 由场景内选旅客 → 预设动作 → 旅客配合后进 GameMain 回合。
     this.gameStateManager.setCurrentCharacter(sel)
     this.getUIContext().getRouter().pushUrl({
-      url: 'pages/GameMain',
-      params: { characterId: sel.instanceId }
+      url: 'pages/GameRelax',
+      params: { fromHub: '1', characterId: sel.instanceId }
     }).catch((err: Error) => {
-      console.error('[GameHub] 跳转约会失败:', err.message)
+      console.error('[GameHub] 跳转场景失败:', err.message)
     })
   }
 

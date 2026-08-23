@@ -43,3 +43,16 @@ export const MAX_TRAIT_COUNT = 6
 // 无词条/无增益时的兜底增伤（词条系统降级默认值，见 TraitResolver.sumTraits）
 export const DEFAULT_TRAIT_COMMAND_BONUS = 0.03
 export const DEFAULT_TRAIT_BODY_BONUS = 0.03
+
+// ===== 旅客自动化系统（TRAVELER_AUTOMATION.md / TRAVELER_AUTOMATION_IMPL.md）=====
+// 拒绝机制（设计稿 §5）：
+//  - 拒绝造成 欢愉/精力 小额衰减（数值进配置便于调参，见 IMPL §9 阶段 A4）
+//  - 拒绝统计阈值占位 5 次（设计稿 Q5），提前结束概率可调（§5.4）
+//  - 旅客生成器轮换抑制因子（§7.1），避免连续重复同一动作
+//  - 旅客反搭讪触发参数（场景内多久触发一次，IMPL 阶段 C2）
+export const REFUSAL_PLEASURE_PENALTY = 5
+export const REFUSAL_ENERGY_PENALTY = 2
+export const REFUSAL_THRESHOLD_COUNT = 5
+export const EARLY_EXIT_PROBABILITY = 0.5
+export const TRAVELER_ROTATION_SUPPRESSION = 0.6
+export const TRAVELER_ANTI_PICKUP_DELAY_MS = 3000

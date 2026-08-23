@@ -39,6 +39,13 @@ export interface StaminaSettle {
   exhausted: boolean
 }
 
+// 拒绝惩罚结算结果（旅客自动化，见 TRAVELER_AUTOMATION.md §5.3）
+export interface RefusalPenaltySettle {
+  pleasureBar: number
+  energy: number
+  stamina: number
+}
+
 /**
  * 构造结算用 LustProfile。
  * 传入基准 profile 与需要覆盖的高频标量（如最新 lustMultiplier），
@@ -121,5 +128,26 @@ export class BattleEngine {
       c = 0
     }
     return c
+  }
+
+  /**
+   * 拒绝惩罚（旅客自动化 §5.3）：明确拒绝后，把 欢愉/精力/体力 各减一个惩罚值（下限 0）。
+   * 纯函数：不直接改角色，返回新值由上层提交。
+   * 惩罚值由调用方从 GameConfig 读取传入（REFUSAL_PLEASURE_PENALTY / REFUSAL_ENERGY_PENALTY）。
+   */
+  static settleRefusalPenalty(
+    pleasureBar: number,
+    energy: number,
+    stamina: number,
+    pleasurePenalty: number,
+    energyPenalty: number,
+    staminaPenalty: number
+  ): RefusalPenaltySettle {
+    const clamp = (v: number): number => (v < 0 ? 0 : v)
+    return {
+      pleasureBar: clamp(pleasureBar - pleasurePenalty),
+      energy: clamp(energy - energyPenalty),
+      stamina: clamp(stamina - staminaPenalty)
+    }
   }
 }

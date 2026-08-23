@@ -67,13 +67,13 @@
 | 系统 | 位置 | 现状 |
 |---|---|---|
 | **玩家系统** | `PlayerPanel`、玩家结算 | 玩家与约会对象同构，无专属特性 |
-| **战斗 / 休闲** | `GameBattle` / `GameRelax` | 占位页 |
+| **战斗 / 休闲** | `GameBattle` / `GameRelax` | `GameRelax` 已改造为**场景入口**（酒吧 + 在场旅客 + 搭讪/反搭讪）；`GameBattle` 仍占位 |
 | **时间系统** | `GameHub` 顶部卡片 | `Day`/时段仅可点，不推进 |
 | **Buff/运势** | `GameHub` 顶部卡片 | 纯占位 |
 | **设置系统** | `Index`、`GameState` 枚举 | 有 UI/枚举但未接入逻辑 |
 | **精力/体力规则** | `GameConfig` | 仅上限与扣减，无回复/消耗闭环 |
 | **难度/文本速度** | `GameState` | 枚举占位 |
-| **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿已形成（`TRAVELER_AUTOMATION.md`）+ 落地硬化（`TRAVELER_AUTOMATION_IMPL.md`，含数据契约/改造面/验收标准），待实现 | 见 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` |
+| **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿 + 落地硬化已形成。**核心机制已落地（待真机验收）**：局外场景开场（`GameRelax` 场景入口 + 弹窗占位响应）、局内回合严格交替、旅客自主发起（词条偏好生成器）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束；见 `TRAVELER_AUTOMATION.md` §12 / `TRAVELER_AUTOMATION_IMPL.md` §9 | `DateSessionManager`/`CommandSystem`/`TameDataManager`/新 `TravelerAutomationManager`，文档见 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` |
 
 ---
 
@@ -120,7 +120,7 @@
 | **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |
 | **玩家系统** | 从「与约会对象同构」演进到独立玩家职业/词条/成长 | `PlayerPanel` |
 | **战斗 / 休闲** | 从占位页落地为独立玩法 | `GameBattle`/`GameRelax` |
-| **旅客自动化系统** | 从「玩家单方驱动」演进为旅客自主行为闭环（局外开场 / 回合循环 / 配合拒绝 / 旅客指令生成 / 拒绝统计与提前结束）；设计稿见 `TRAVELER_AUTOMATION.md`，落地硬化见 `TRAVELER_AUTOMATION_IMPL.md` | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
+| **旅客自动化系统** | ✅ **核心机制已落地（待真机验收）**：局外场景开场、局内回合严格交替、旅客词条偏好生成器、配合/拒绝与拒绝惩罚、拒绝统计与提前结束（`GameRelax`/`GameMain`/`DateSessionManager`/`TravelerAutomationManager`）；待办：接 `recordDateSession` 进局口径细化、衣物/暴露/解锁会话态、M3 硬化（`CommandSystem` 枚举 API 已完成，坚持规则/完整权重分层/AI 润色待后续） | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
 
 > ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 

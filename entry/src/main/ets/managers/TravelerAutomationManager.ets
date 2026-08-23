@@ -1,0 +1,102 @@
+// managers/TravelerAutomationManager.ets
+// 旅客自动化 · 旅客生成器 + 偏好映射 + 配合/拒绝判定 + 拒绝统计（纯 manager）。
+// 职责（TRAVELER_AUTOMATION_IMPL.md §7 / §C）：
+//   - 依旅客词条偏好给候选加权并挑一条合法指令（场景反搭讪与局内自主发起共用，D8）
+//   - 旅客对指令的配合/拒绝判定（初版占位：默认配合，精力低下触发 state_exhausted 拒绝）
+//   - 拒绝统计（连续 + 累计）与提前结束判定（阈值/概率配置化）
+// 依赖方向：managers → models/configs，不 import 任何 UI。
+import { CommandCandidate } from './CommandSystem'
+import { TravelerPreference, RefusalReason, TravelerRefusalStats } from '../models/TravelerAutomation'
+import {
+  TRAVELER_ROTATION_SUPPRESSION, EARLY_EXIT_PROBABILITY, REFUSAL_THRESHOLD_COUNT
+} from '../configs/GameConfig'
+
+// 配合/拒绝判定结果
+export interface TravelerResponseDecision {
+  accepted: boolean
+  reason?: RefusalReason
+}
+
+export class TravelerAutomationManager {
+  // ===== 旅客偏好加权 =====
+  // 对每条合法候选打分 = 动作系数 + 部位/体位偏好。
+  //   - 亲吻候选 → preference 的 kiss 动作系数 + bodyWeights[目标部位]
+  //   - 爱抚候选 → stroke 动作系数 + bodyWeights[目标部位]
+  //   - 操干候选 → postureWeights[完整体位名]；缺失时退回 sex 动作系数
+  // 轮换抑制：候选的渲染串与末条指令相同时乘抑制因子，降低连续重复。
+  weightCandidate(c: CommandCandidate, pref: TravelerPreference, lastRender: string, render: (c: CommandCandidate) => string): number {
+    let catWeight = 0
+    const cat = c.categoryIndex
+    if (cat === 0) {
+      catWeight = this.coeff(pref, '__action_kiss__') + (pref.bodyWeights[c.optionParts] ?? 0)
+    } else if (cat === 1) {
+      catWeight = this.coeff(pref, '__action_stroke__') + (pref.bodyWeights[c.optionParts] ?? 0)
+    } else {
+      // 操干：完整体位名 = optionParts（categoryItem），对齐 postureWeights key
+      const fullPosture = `${c.optionParts}（${c.categoryItem}）`
+      catWeight = (pref.postureWeights[fullPosture] ?? 0) !== 0
+        ? pref.postureWeights[fullPosture]
+        : this.coeff(pref, '__action_sex__')
+    }
+    // 基础保底权重，避免全 0 时退化为均匀（也保证每个候选非负）
+    let w = catWeight + 0.5
+    if (lastRender && render(c) === lastRender) {
+      w *= TRAVELER_ROTATION_SUPPRESSION
+    }
+    return w < 0 ? 0 : w
+  }
+
+  private coeff(pref: TravelerPreference, key: string): number {
+    return (pref && pref.bodyWeights && pref.bodyWeights[key]) ?? 0
+  }
+
+  // 按权重随机挑一条候选（均匀采样于加权池）
+  pickWeighted(candidates: CommandCandidate[], weights: number[]): CommandCandidate | null {
+    if (candidates.length === 0) {
+      return null
+    }
+    let total = 0
+    for (const w of weights) {
+      total += w
+    }
+    if (total <= 0) {
+      // 权重全 0 → 等价均匀
+      return candidates[Math.floor(Math.random() * candidates.length)]
+    }
+    let r = Math.random() * total
+    for (let i = 0; i < candidates.length; i++) {
+      r -= weights[i]
+      if (r <= 0) {
+        return candidates[i]
+      }
+    }
+    return candidates[candidates.length - 1]
+  }
+
+  // ===== 旅客配合/拒绝判定 =====
+  // 初版占位（TRAVELER_AUTOMATION_IMPL.md §7.3 / 设计稿 Q8）：
+  //   默认配合（§5.1）；仅当约会对象体力耗尽（stamina<=0）触发 state_exhausted 拒绝。
+  // 拒绝原因表最终来源 = 词条/性格/职业设计后的底层规则，初版只留占位。
+  resolveTravelerResponse(partnerStamina: number): TravelerResponseDecision {
+    if (partnerStamina <= 0) {
+      return { accepted: false, reason: 'state_exhausted' }
+    }
+    return { accepted: true }
+  }
+
+  // ===== 拒绝统计与提前结束 =====
+  // 累计一次拒绝：consecutive +1、total +1；配合则 consecutive 归零。
+  recordRefusal(stats: TravelerRefusalStats, refused: boolean): TravelerRefusalStats {
+    const consecutive = refused ? stats.consecutive + 1 : 0
+    const total = stats.total + (refused ? 1 : 0)
+    return { consecutive, total }
+  }
+
+  // 是否应提前结束：拒绝连续次数 >= 阈值 且 概率命中。
+  shouldEarlyEnd(stats: TravelerRefusalStats): boolean {
+    if (stats.consecutive < REFUSAL_THRESHOLD_COUNT) {
+      return false
+    }
+    return Math.random() < EARLY_EXIT_PROBABILITY
+  }
+}

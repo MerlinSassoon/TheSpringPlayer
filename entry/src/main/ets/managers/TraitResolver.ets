@@ -5,11 +5,47 @@
 // 依赖方向：manager → configs（读工作注册表）+ models（类型）。
 import { TraitGains, TraitSource, CharacterInstance } from '../models/Character'
 import { TraitDef, getTraitById, getTraitByName } from '../configs/TraitConfig'
+import { TravelerPreference } from '../models/TravelerAutomation'
 
 // 聚合结果（增益 + 来源），供 sumTraitsDetailed 返回
 export interface TraitAggregateResult {
   gains: TraitGains
   source: TraitSource
+}
+
+/**
+ * 【旅客自动化】聚合词条增益 → 旅客偏好权重（TRAVELER_AUTOMATION_IMPL.md §7.2）。
+ * 复用 TraitDef 既有维度，不新增字段：
+ *   - postureWeights[位] = postureBonuses[位]
+ *   - bodyWeights[部]    = bodyBonuses[部]
+ *   - 动作系数经 params 额外传入（kiss/stroke/sex），用于给动作大类加权。
+ * 纯映射，供 TravelerAutomationManager 消费；无词条 → 全 0（不塞默认值）。
+ */
+export function sumTraitsToPreference(
+  gains: TraitGains,
+  actionCoeff?: { kiss?: number; stroke?: number; sex?: number }
+): TravelerPreference {
+  const postureWeights: Record<string, number> = {}
+  const bodyWeights: Record<string, number> = {}
+  if (gains) {
+    for (const k of Object.keys(gains.postureBonuses ?? {})) {
+      postureWeights[k] = gains.postureBonuses[k]
+    }
+    for (const k of Object.keys(gains.bodyBonuses ?? {})) {
+      bodyWeights[k] = gains.bodyBonuses[k]
+    }
+  }
+  // 动作大类系数以「词条动作增伤」为权重（缺失为 0）
+  const a = actionCoeff ?? {}
+  const base: TravelerPreference = {
+    postureWeights,
+    bodyWeights
+  }
+  // 把 kiss/stroke/sex 也并入 bodyWeights 的特殊键供生成器读动作系数
+  if (a.kiss !== undefined) bodyWeights['__action_kiss__'] = a.kiss
+  if (a.stroke !== undefined) bodyWeights['__action_stroke__'] = a.stroke
+  if (a.sex !== undefined) bodyWeights['__action_sex__'] = a.sex
+  return base
 }
 
 /**

@@ -87,6 +87,15 @@ export interface CategoryRate {
   sync: number
 }
 
+// 【旅客自动化】可枚举的合法候选（TRAVELER_AUTOMATION_IMPL.md §2.1）
+// 供旅客生成器从「当前全部合法可达候选」中按词条偏好挑指令。
+export interface CommandCandidate {
+  categoryIndex: number
+  categoryItem: string
+  optionParts: string
+  nextState: CommandState
+}
+
 // 指令系统数值（来自 lust_stats.json）
 export interface LustRates {
   categories: Record<string, CategoryRate>
@@ -429,6 +438,65 @@ export class CommandSystem {
       return true;
     }
     return this.deriveCandidate(categoryIndex, categoryItem, optionParts, level) !== null;
+  }
+
+  // ===== 旅客自动化：枚举当前全部合法候选 =====
+  // 一次性罗列「从当前 currentState 可派生的全部合法完整候选」（TRAVELER_AUTOMATION_IMPL.md §2.1）。
+  // deriveCandidate 是纯函数（只读 currentState、返回新态、不 commit），故遍历枚举不改变状态。
+  // 遍历 categoryList × 各类别可选词集，对每个 (categoryItem, optionParts) 派生并收集非 null 候选。
+  // 悬置闸门：非 normal 特殊态（拔出/射精）不进候选池（旅客候选只放动作）。
+  enumCommandCandidates(level: number = 1): CommandCandidate[] {
+    const out: CommandCandidate[] = [];
+    for (let ci = 0; ci < this.categoryList.length; ci++) {
+      const category = this.categoryList[ci];
+      const items = this.categoryParts[ci] ?? [];
+      for (const item of items) {
+        // 操干类别排除「停止」（其产出 拔出/射精，旅客候选池只放动作）
+        if (category === '操干' && item === '停止') {
+          continue;
+        }
+        const parts = this.optionPartsOfCategory(ci, item);
+        for (const part of parts) {
+          const nextState = this.deriveCandidate(ci, item, part, level);
+          if (nextState === null) {
+            continue;
+          }
+          if (nextState.kind === 'withdraw' || nextState.kind === 'ejaculate') {
+            continue;
+          }
+          out.push({ categoryIndex: ci, categoryItem: item, optionParts: part, nextState });
+        }
+      }
+    }
+    return out;
+  }
+
+  // 取某类别下某可选项对应的「可选部位/动作词集」：
+  //   亲吻/爱抚 → 全部位表（optionPartsData['']）对应动作层(layer 0/1)的词集；
+  //   操干       → 全部位表 layer 2 对应主动/被动子项的体位基础名。
+  private optionPartsOfCategory(categoryIndex: number, categoryItem: string): string[] {
+    const allTable = this.optionPartsData[''];
+    if (!allTable) {
+      return [];
+    }
+    const category = this.categoryList[categoryIndex];
+    if (category === KISS || category === STROKE) {
+      const layer = allTable[categoryIndex];
+      if (!layer) {
+        return [];
+      }
+      const words = layer[categoryItem];
+      return Array.isArray(words) ? words : [];
+    }
+    if (category === '操干') {
+      const layer = allTable[2];
+      if (!layer) {
+        return [];
+      }
+      const words = layer[categoryItem];
+      return Array.isArray(words) ? words : [];
+    }
+    return [];
   }
 
   // 统一纯函数：派生 + 校验。返回合法候选状态，非法返回 null。直接消费结构化 currentState，无字符串往返。

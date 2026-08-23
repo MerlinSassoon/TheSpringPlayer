@@ -1,6 +1,6 @@
 # 旅客自动化系统（Traveler Automation · 设计规范 v1）
 
-> 状态：`⸙ 设计稿 / 待立项`（本版只形成方案与冻结规则点，**不生成代码**）
+> 状态：`⸙ 设计稿 / 进入落地` —— **初版核心机制已按 [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md) 阶段 A→E 落地**（`GameRelax` 场景开场 + `GameMain` 回合闭环 + `DateSessionManager` 回合调度 + 新 `TravelerAutomationManager` 生成器 + `CommandSystem.enumCommandCandidates` 枚举 API；拒绝统计/提前结束/拒绝惩罚进 `GameConfig`）。真机验收见 `PROJECT_STATUS.md` §4.2，未勾里程碑中「衣物/解锁会话态、坚持规则、完整权重分层、AI 润色」留待后续轮次。
 > 本文档是「让异界旅客（约会对象）具备自主行为」这一系统的**设计与唯一理解源**。
 > 💡 **要落地时，请先读 [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md)**（实现级硬化：数据契约 / 现有类型改造面 / 里程碑验收标准）——本文定"做不做、做到哪"，硬化文档定"照此怎么写代码"。
 > 关联：约会会话/结算见 [`ARCHITECTURE.md`](ARCHITECTURE.md) §E 与 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md)；人物字段/词条/性格见 [`CHARACTER_SYSTEM.md`](CHARACTER_SYSTEM.md)；指令派生状态机见 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2；情欲专精等级见 [`LUST_LEVEL_SYSTEM.md`](LUST_LEVEL_SYSTEM.md)；全局进度/占位见 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
@@ -252,20 +252,20 @@ AI 把这些结构化结果转自然语言；AI 不可用/超时时用文本库�
 ## 12. 初版交付范围与里程碑（建议，非承诺排序）
 
 里程碑 M1（最小可跑通回合循环）：
-- [ ] 局外开场态：配合→进局（生成开场文本）/ 拒绝→回厅（进局计数暂不接）
-- [ ] 回合持有者 `turn` 翻转；旅客发起阶段接 玩家「配合/拒绝」UI
-- [ ] 旅客规则占位生成器：词条权重 + 固定轮换，从合法候选挑指令
-- [ ] 配合→走 `executeCommand` 结算；拒绝→清空指令 + 拒绝惩罚数值
-- [ ] 拒绝统计（连续/累计）+ 5 次占位阈值 + 提前结束回大厅
+- [x] 局外开场态：配合→进局（生成开场文本）/ 拒绝→回厅（进局计数暂不接）
+- [x] 回合持有者 `turn` 翻转；旅客发起阶段接 玩家「配合/拒绝」UI
+- [x] 旅客规则占位生成器：词条权重 + 固定轮换，从合法候选挑指令
+- [x] 配合→走 `executeCommand` 结算；拒绝→清空指令 + 拒绝惩罚数值
+- [x] 拒绝统计（连续/累计）+ 5 次占位阈值 + 提前结束回大厅
 
 里程碑 M2（补全与可调）：
 - [ ] 接 `recordDateSession` 进局计数口径（明确拒绝不计）
 - [ ] 衣物/暴露/已解锁部位状态进会话
-- [ ] 数值衰减/坚持消耗等参数进 `GameConfig`
-- [ ] 用 `DateSessionSnapshot`/新快照收敛 UI 刷新
+- [x] 数值衰减/坚持消耗等参数进 `GameConfig`（拒绝惩罚/轮换抑制/阈值/概率已入 `GameConfig`）
+- [x] 用 `DateSessionSnapshot`/新快照收敛 UI 刷新（快照已扩展 `turn/sessionPhase/refusal*`）
 
 里程碑 M3（硬化规则）：
-- [ ] `CommandSystem` 补「枚举当前全部合法候选」API
+- [x] `CommandSystem` 补「枚举当前全部合法候选」API（`enumCommandCandidates`，含 `TameDataManager` 透传）
 - [ ] 坚持规则 + 软/硬拒绝按词条/性格/职业设计落地
 - [ ] 配置化驱动的完整权重分层（词条>性格>职业）
 - [ ] AI 润色接口（可选，带兜底）

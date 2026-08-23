@@ -5,7 +5,7 @@
 // 对上层保持既有接口不变。
 import {
   CommandSystem, CommandSystemContext, CommandParseResult, CommandState, CalcTarget,
-  StringListDict, PersonaProvider, LustProfileProvider
+  StringListDict, PersonaProvider, LustProfileProvider, CommandCandidate
 } from './CommandSystem';
 import { loadCommandSystemContext } from './GameDataLoader'
 import { LustProfile } from '../models/Character'
@@ -67,6 +67,10 @@ export class TameDataManager {
   // 供 UI 预判当前部位按键可否派生出合法指令（V2 仅反映基础可达/合法，等级受限经降级派生仍可点）
   canDerive(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): boolean {
     return this.cs.canDerive(categoryIndex, categoryItem, optionParts, level);
+  }
+  // 【旅客自动化】枚举当前全部合法候选（透传，供旅客生成器挑权重）
+  enumCommandCandidates(level: number = 1): CommandCandidate[] {
+    return this.cs.enumCommandCandidates(level);
   }
   organizeLanguage(currentCategoryIndex: number, replaceText: string): string {
     return this.cs.organizeLanguage(currentCategoryIndex, replaceText);

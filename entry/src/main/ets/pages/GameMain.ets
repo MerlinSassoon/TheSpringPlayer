@@ -11,6 +11,7 @@ import { CharacterInstance } from '../models/Character'
 import { AppExit } from '../utils/AppExit'
 import { Runtime } from '../utils/Runtime'
 import { NovelExporter } from '../utils/NovelExporter'
+import { CommandState } from '../managers/CommandSystem'
 
 @Entry
 @Component
@@ -26,6 +27,15 @@ struct GameMain {
   @State textParagraph: string = ''
   @State commandText: string = ''
   @State LoadedData: boolean = false;
+
+  // ===== 旅客自动化：回合状态 =====
+  @State turnLabel: string = '你的回合'
+  @State refusalInfo: string = ''
+  // 旅客阶段弹窗
+  @State showTravelerPrompt: boolean = false
+  @State travelerPromptText: string = ''
+  // 当前是否处于「可发指令」的玩家回合（用于提示）
+  @State isPlayerTurn: boolean = true
 
   // ===== UI 状态（仅展示用途，由 session 快照刷新） =====
   // 约会对象
@@ -77,11 +87,123 @@ struct GameMain {
       this.categoryParts = tdm.getCategoryParts()
       this.optionPartsData = tdm.getOptionPartsData()
 
-      // 用 session 快照刷新全部状态条
+      // 旅客自动化：进入局内回合（设置 in_round，初始玩家回合）
+      this.session.setPhaseInRound()
+      // 先以基准快照刷新 UI（turn=player 基线），再应用场景带入的初始指令状态
       this.applySnapshot(this.session.getSnapshot())
+      // 若从场景（GameRelax）带入初始指令，则先执行该玩家指令复账后再开始回合
+      this.tryApplySceneAction(params)
     }
 
     this.LoadedData = true;
+  }
+
+  // 从场景带入的玩家初始指令（预设动作）：在 GameMain 内复账并作为第一条玩家指令
+  private tryApplySceneAction(params: Record<string, string>): void {
+    if (!this.session) return
+    if (!params || params['sceneStateKind'] !== 'normal') return
+    const state: CommandState = {
+      kind: 'normal',
+      posture: params['sceneStatePosture'] ?? '',
+      segments: params['sceneStateSegAction']
+        ? [{
+            action: params['sceneStateSegAction'],
+            start: params['sceneStateSegStart'] ?? '',
+            end: params['sceneStateSegEnd'] ?? ''
+        }]
+        : []
+    }
+    if (params['sceneInitiator'] === 'traveler') {
+      // 旅客反搭讪动作暂存，交由玩家弹窗响应（配合→acceptAsPlayer 复账进回合）
+      this.session.setTravelerPending(state)
+      this.travelerPromptText = `${this.character?.name ?? '旅客'}想${this.sceneLabel(state)}`
+      this.showTravelerPrompt = true
+      this.turnLabel = '旅客的回合'
+      this.isPlayerTurn = false
+    } else {
+      // 玩家预设动作：走完整双主体复账，然后触发「turn→traveler → 旅客自主发起」
+      const res = this.session.playerExecuteCommand(state)
+      this.applySnapshot(res.snapshot)
+      if (res.snapshot.staminaExhausted) {
+        this.checkStaminaExit()
+      }
+      this.refreshTurnState()
+    }
+  }
+
+  private sceneLabel(state: CommandState): string {
+    if (state.segments.length > 0) {
+      const s = state.segments[0]
+      return `${s.action}${s.start}${s.end ? '到' + s.end : ''}`
+    }
+    return state.posture || '接近你'
+  }
+
+  private refreshTurnState(): void {
+    if (!this.session) return
+    const s = this.session.getSnapshot()
+    this.applySnapshot(s)
+    const turn = s.turn
+    this.isPlayerTurn = turn === 'player'
+    this.turnLabel = turn === 'player' ? '你的回合' : '旅客的回合'
+    this.refusalInfo = `拒绝：连续 ${s.refusalConsecutive} / 累计 ${s.refusalTotal}`
+    if (turn === 'traveler') {
+      // 触发旅客自主发起
+      const cand = this.session.beginTravelerTurn()
+      const ts = this.session.getTravelerState()
+      if (ts) {
+        this.travelerPromptText = `${this.character?.name ?? '旅客'}想${this.sceneLabel(ts)}`
+        this.showTravelerPrompt = true
+      } else if (cand) {
+        this.travelerPromptText = `${this.character?.name ?? '旅客'}在观察你。`
+        this.showTravelerPrompt = true
+      } else {
+        this.turnLabel = '你的回合'
+        this.isPlayerTurn = true
+      }
+    }
+    // 提前结束检查（拒绝连续达阈值）
+    if (this.session.shouldEarlyEnd()) {
+      this.checkEarlyEnd()
+    }
+  }
+
+  // 玩家配合旅客指令
+  private acceptTraveler(): void {
+    this.showTravelerPrompt = false
+    if (!this.session) return
+    const snap = this.session.acceptAsPlayer()
+    this.applySnapshot(snap)
+    if (snap.staminaExhausted) {
+      this.checkStaminaExit()
+      return
+    }
+    this.refreshTurnState()
+  }
+
+  // 玩家拒绝旅客指令
+  private refuseTraveler(): void {
+    this.showTravelerPrompt = false
+    if (!this.session) return
+    const snap = this.session.refuseAsPlayer()
+    this.applySnapshot(snap)
+    this.refreshTurnState()
+  }
+
+  // 提前结束（拒绝连续达阈值 + 概率命中）→ 回大厅
+  private checkEarlyEnd(): void {
+    this.getUIContext().showAlertDialog({
+      title: '约会提前结束',
+      message: '连续的拒绝让你失去了兴致，约会提前结束。',
+      autoCancel: false,
+      alignment: DialogAlignment.Center,
+      confirm: {
+        value: '返回大厅',
+        action: () => {
+          this.getUIContext().getRouter().back()
+        }
+      }
+    })
   }
 
   // 拦截系统返回键：弹出退出确认框（返回 true 阻止 pop 页面栈）
@@ -93,7 +215,8 @@ struct GameMain {
 
   /**
    * 面板确认指令后的统一入口：
-   * 由 session.executeCommand 完成双主体结算，再用快照刷新 UI。
+   * 由 DateSessionManager.playerExecuteCommand 完成玩家指令的双主体结算，
+   * 并处理「旅客配合/拒绝」与回合翻转（配合→turn=traveler→旅客自主发起）。
    */
   private handleCommandExecute(categoryIndex: number, categoryItem: string, optionParts: string): void {
     if (!this.session) {
@@ -106,16 +229,18 @@ struct GameMain {
     tdm.getCurrentCommand(categoryIndex, categoryItem, optionParts, level)
     const state = tdm.currentCommand
 
-    // 执行双主体结算（业务逻辑在 DateSessionManager 内）
-    const snapshot = this.session.executeCommand(state)
-
-    // 用快照刷新 UI
-    this.applySnapshot(snapshot)
+    // 执行双主体结算 + 旅客配合/拒绝判定 + 回合翻转
+    const res = this.session.playerExecuteCommand(state)
+    this.applySnapshot(res.snapshot)
 
     // 体力耗尽检查（由页面做 UI 提示）
-    if (snapshot.staminaExhausted) {
+    if (res.snapshot.staminaExhausted) {
       this.checkStaminaExit()
+      return
     }
+
+    // 回合翻转：配合则进入旅客回合（触发自主发起）
+    this.refreshTurnState()
   }
 
   /**
@@ -166,6 +291,10 @@ struct GameMain {
     this.playerEnergyCap = s.playerEnergyCap
     this.playerStamina = s.playerStamina
     this.playerStaminaCap = s.playerStaminaCap
+    // 回合状态（旅客自动化）
+    this.isPlayerTurn = s.turn === 'player'
+    this.turnLabel = s.turn === 'player' ? '你的回合' : '旅客的回合'
+    this.refusalInfo = `拒绝：连续 ${s.refusalConsecutive} / 累计 ${s.refusalTotal}`
   }
 
   // 体力耗尽：提示并返回 Hub
@@ -284,6 +413,31 @@ struct GameMain {
       .height('100%')
       .backgroundColor($r('app.color.Background_color'))
 
+      // ===== 旅客自动化：回合提示 / 拒绝统计 =====
+      Column() {
+        Text(this.turnLabel)
+          .fontSize(16)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.isPlayerTurn ? '#533483' : '#e94560')
+          .padding(6)
+          .backgroundColor($r('app.color.Card_base_color'))
+          .borderRadius(8)
+        if (this.refusalInfo) {
+          Text(this.refusalInfo)
+            .fontSize(12)
+            .fontColor($r('app.color.Card_text_color_secondary'))
+            .padding({ left: 6, right: 6, top: 2 })
+        }
+      }
+      .position({ x: '0%', y: '0%' })
+      .margin({ top: 10, left: 10 })
+      .alignItems(HorizontalAlign.Start)
+
+      // ===== 旅客阶段弹窗（玩家配合/拒绝）=====
+      if (this.showTravelerPrompt) {
+        this.buildTravelerDialog()
+      }
+
       if (!this.LoadedData) {
         this.LoadingData()
       }
@@ -293,13 +447,61 @@ struct GameMain {
   @Builder
   CurrentCommandArea(){
     Column() {
-      Text(this.commandText)
-        .fontSize(18)
-        .fontColor($r('app.color.Card_text_color_orange'))
-        .fontWeight('bold')
-        .padding(5)
-        .backgroundColor(Color.Transparent)
+      Row() {
+        Text(this.commandText)
+          .fontSize(18)
+          .fontColor($r('app.color.Card_text_color_orange'))
+          .fontWeight('bold')
+          .padding(5)
+          .backgroundColor(Color.Transparent)
+        if (this.turnLabel === '旅客的回合') {
+          Text('旅客动作')
+            .fontSize(12)
+            .fontColor('#e94560')
+            .padding({ left: 8 })
+        }
+      }
     }
+  }
+
+  @Builder
+  buildTravelerDialog() {
+    Column({ space: 16 }) {
+      Text('旅客的回合')
+        .fontSize(18)
+        .fontWeight(FontWeight.Bold)
+        .fontColor($r('app.color.Card_text_color_main'))
+      Text(this.travelerPromptText)
+        .fontSize(15)
+        .fontColor($r('app.color.Card_text_color_main'))
+        .textAlign(TextAlign.Center)
+      Text('是否配合旅客的动作？')
+        .fontSize(13)
+        .fontColor($r('app.color.Card_text_color_secondary'))
+      Row({ space: 12 }) {
+        Button('拒绝')
+          .layoutWeight(1)
+          .height(46)
+          .fontSize(16)
+          .backgroundColor('#666666')
+          .onClick(() => { this.refuseTraveler() })
+        Button('配合')
+          .layoutWeight(1)
+          .height(46)
+          .fontSize(16)
+          .backgroundColor('#e94560')
+          .onClick(() => { this.acceptTraveler() })
+      }
+      .width('100%')
+    }
+    .width('78%')
+    .padding(20)
+    .backgroundColor($r('app.color.Card_base_color'))
+    .borderRadius(14)
+    .border({ width: 1, color: $r('app.color.Card_border_color') })
+    .shadow({ radius: 30, color: $r('app.color.Component_Shadow'), offsetX: 0, offsetY: 10 })
+    .position({ x: '50%', y: '50%' })
+    .translate({ x: '-39%', y: '-50%' })
   }
 
   @Builder

@@ -14,8 +14,14 @@ import { TameDataManager } from './TameDataManager'
 import { TraitDefinitionManager } from './TraitDefinitionManager'
 import { GameStateManager } from './GameStateManager'
 import { CharacterInstance, LustProfile } from '../models/Character'
-import { EJAC_COOL_DURATION } from '../configs/GameConfig'
-import { CommandState, emptyCommandState } from './CommandSystem'
+import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY } from '../configs/GameConfig'
+import { CommandState, emptyCommandState, CommandCandidate } from './CommandSystem'
+import { sumTraits, sumTraitsToPreference } from './TraitResolver'
+import { TravelerAutomationManager, TravelerResponseDecision } from './TravelerAutomationManager'
+import {
+  TurnOwner, SessionPhase, TravelerRefusalStats, TravelerPreference,
+  SceneInvite, SceneInviteResult, RefusalReason
+} from '../models/TravelerAutomation'
 
 /**
  * 双主体状态快照（供 UI 层一次性读取并刷新 @State）
@@ -43,6 +49,11 @@ export interface DateSessionSnapshot {
   // 事件
   ejacTriggered: boolean
   staminaExhausted: boolean
+  // 旅客自动化：回合持有者 / 阶段（供 UI 驱动回合循环）
+  turn: TurnOwner
+  sessionPhase: SessionPhase
+  refusalConsecutive: number
+  refusalTotal: number
 }
 
 /**
@@ -60,6 +71,15 @@ export class DateSessionManager {
   private lastState: CommandState = emptyCommandState()
   private ejacTriggered: boolean = false
 
+  // ===== 旅客自动化：回合调度状态（TRAVELER_AUTOMATION_IMPL.md §6.1） =====
+  private travelerAutomation: TravelerAutomationManager
+  private turnOwner: TurnOwner = 'player'
+  private phase: SessionPhase = 'pregame'
+  private history: CommandState[] = []
+  private refusalStats: TravelerRefusalStats = { consecutive: 0, total: 0 }
+  private travelerState: CommandState | null = null
+  private travelerPreference: TravelerPreference = { postureWeights: {}, bodyWeights: {} }
+
   private constructor(
     partner: CharacterInstance,
     player: CharacterInstance,
@@ -68,6 +88,8 @@ export class DateSessionManager {
     this.partner = partner
     this.player = player
     this.tameDataManager = tameDataManager
+    this.travelerAutomation = new TravelerAutomationManager()
+    this.travelerPreference = this.buildPreference()
   }
 
   /**
@@ -144,6 +166,233 @@ export class DateSessionManager {
 
   getTameDataManager(): TameDataManager {
     return this.tameDataManager
+  }
+
+  // ===== 旅客自动化：回合调度 / 状态访问器 =====
+  getTurn(): TurnOwner {
+    return this.turnOwner
+  }
+  getSessionPhase(): SessionPhase {
+    return this.phase
+  }
+  getRefusalStats(): TravelerRefusalStats {
+    return { consecutive: this.refusalStats.consecutive, total: this.refusalStats.total }
+  }
+  getTravelerState(): CommandState | null {
+    return this.travelerState
+  }
+  // 暂存一个待玩家响应的旅客动作（场景反搭讪被配合后进入回合的前导）
+  setTravelerPending(state: CommandState): void {
+    this.travelerState = this.cloneState(state)
+  }
+  // 进局标志（场景互动配合→建立回合）后置 in_round。仅内部/外部统一扭转子。
+  setPhaseInRound(): void {
+    this.phase = 'in_round'
+    this.turnOwner = 'player'
+  }
+  setPhaseEnded(): void {
+    this.phase = 'ended'
+  }
+
+  // ===== 旅客自动化：场景互动入口（IMPL §4）=====
+  // openScene 接受玩家发起或旅客发起的搭讪请求，返回配合/拒绝结果。
+  //   玩家发起：由 resolveTravelerResponse 判旅客配合 → accepted → 置 in_round + 开场文本；拒绝 → 停留场景。
+  //   旅客发起（反搭讪）：默认视为旅客主动，玩家响应由弹窗处理——本处仅建会话上下文，配合与否由 acceptAsPlayer/refuseAsPlayer 落账。
+  openScene(invite: SceneInvite): SceneInviteResult {
+    if (invite.initiator === 'traveler') {
+      // 旅客反搭讪：暂存旅客动作，等待玩家弹窗响应（配合→acceptAsPlayer 进局）
+      const tState: CommandState | null = invite.travelerState
+        ? { kind: invite.travelerState.kind, posture: invite.travelerState.posture,
+            segments: invite.travelerState.segments.map(s => ({ action: s.action, start: s.start, end: s.end })) }
+        : null
+      this.travelerState = tState
+      const label = tState ? this.stateLabel(tState) : ''
+      return {
+        accepted: true,
+        phase: 'in_round',
+        text: `${this.partner.name}想${label}，你意下如何？`
+      }
+    }
+    // 玩家发起：仅建构会话（预设动作入账在场景 UI 处经 executeCommand 触发），此处判断旅客是否配合
+    const decision = this.travelerAutomation.resolveTravelerResponse(this.partner.vitals.stamina)
+    if (decision.accepted) {
+      this.phase = 'in_round'
+      this.turnOwner = 'player'
+      return {
+        accepted: true,
+        phase: 'in_round',
+        text: `${this.partner.name}接受了你的邀约。`
+      }
+    }
+    return {
+      accepted: false,
+      phase: 'ended',
+      reason: decision.reason,
+      text: `${this.partner.name}婉拒了你的邀约。`
+    }
+  }
+
+  // 旅客对玩家指令的配合/拒绝判定（玩家 executeCommand 前由规则判定，见 IMPL §7.3）
+  resolveTravelerResponse(state: CommandState): TravelerResponseDecision {
+    return this.travelerAutomation.resolveTravelerResponse(this.partner.vitals.stamina)
+  }
+
+  // 旅客自主发起：从枚举候选池按词条偏好加权挑一条合法指令，暂存 travelerState 供玩家响应。
+  // 返回挑选出的候选；无候选返回 null。
+  beginTravelerTurn(): CommandCandidate | null {
+    if (this.player) {
+      const level = (this.player.lustLevel && this.player.lustLevel > 0) ? this.player.lustLevel : 1
+      const candidates = this.tameDataManager.enumCommandCandidates(level)
+      if (candidates.length === 0) {
+        this.travelerState = null
+        return null
+      }
+      const lastKey = this.history.length > 0 ? this.stateKey(this.history[this.history.length - 1]) : ''
+      const weights: number[] = []
+      for (const c of candidates) {
+        weights.push(this.travelerAutomation.weightCandidate(c, this.travelerPreference, lastKey, (cc) => this.stateKey(cc.nextState)))
+      }
+      const picked = this.travelerAutomation.pickWeighted(candidates, weights)
+      if (!picked) {
+        this.travelerState = null
+        return null
+      }
+      this.travelerState = this.cloneState(picked.nextState)
+      return picked
+    }
+    this.travelerState = null
+    return null
+  }
+
+  // 玩家配合旅客指令：走 executeCommand 复账（含射精/冷却），turn→player，history 追加。
+  acceptAsPlayer(): DateSessionSnapshot {
+    if (this.travelerState) {
+      this.history.push(this.cloneState(this.travelerState))
+      this.executeCommand(this.travelerState)
+    }
+    // 配合使连续拒绝归零
+    this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, false)
+    this.turnOwner = 'player'
+    this.travelerState = null
+    return this.getSnapshot()
+  }
+
+  // 玩家拒绝旅客指令：清空指令 + 拒绝惩罚（欢愉/精力/体力），turn→player，拒绝统计累计。
+  refuseAsPlayer(): DateSessionSnapshot {
+    // 拒绝打断当前指令：清空结构化指令状态（对齐 TameDataManager.resetCommandState）
+    this.tameDataManager.resetCommandState()
+    // 拒绝惩罚：欢愉/精力/体力各扣（数值进 GameConfig）
+    const r = BattleEngine.settleRefusalPenalty(
+      this.partner.vitals.pleasureBar,
+      this.partner.vitals.energy,
+      this.partner.vitals.stamina,
+      REFUSAL_PLEASURE_PENALTY,
+      REFUSAL_ENERGY_PENALTY,
+      0
+    )
+    this.partner.vitals.pleasureBar = r.pleasureBar
+    this.partner.vitals.energy = r.energy
+    this.partner.vitals.stamina = r.stamina
+    this.partner.lustProfile.pleasureBar = r.pleasureBar
+    // 拒绝统计
+    this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
+    this.turnOwner = 'player'
+    this.travelerState = null
+    console.log(`[DateSession] 玩家拒绝旅客指令；拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
+    return this.getSnapshot()
+  }
+
+  // 局内玩家发起的指令：统一入口（复账 + 记录 + turn→traveler）
+  // 由 GameMain.handleCommandExecute 调用；返回是否被旅客配合（false=旅客拒绝该指令）。
+  playerExecuteCommand(state: CommandState): { snapshot: DateSessionSnapshot; accepted: boolean; reason?: RefusalReason } {
+    const decision = this.resolveTravelerResponse(state)
+    this.history.push(this.cloneState(state))
+    if (decision.accepted) {
+      const snap = this.executeCommand(state)
+      this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, false)
+      this.turnOwner = 'traveler'
+      return { snapshot: snap, accepted: true }
+    }
+    // 旅客拒绝玩家指令：清空 + 惩罚 + 拒绝统计（turn 仍→traveler，旅客仍可自主发起）
+    this.tameDataManager.resetCommandState()
+    const r = BattleEngine.settleRefusalPenalty(
+      this.partner.vitals.pleasureBar,
+      this.partner.vitals.energy,
+      this.partner.vitals.stamina,
+      REFUSAL_PLEASURE_PENALTY,
+      REFUSAL_ENERGY_PENALTY,
+      0
+    )
+    this.partner.vitals.pleasureBar = r.pleasureBar
+    this.partner.vitals.energy = r.energy
+    this.partner.vitals.stamina = r.stamina
+    this.partner.lustProfile.pleasureBar = r.pleasureBar
+    this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
+    this.turnOwner = 'traveler'
+    console.log(`[DateSession] 旅客拒绝玩家指令(${this.reasonName(decision.reason)})；拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
+    return {
+      snapshot: this.getSnapshot(),
+      accepted: false,
+      reason: decision.reason
+    }
+  }
+
+  // 是否应提前结束（拒绝连续达阈值 + 概率命中）
+  shouldEarlyEnd(): boolean {
+    return this.travelerAutomation.shouldEarlyEnd(this.refusalStats)
+  }
+
+  // ===== 旅客自动化：内部辅助 =====
+
+  // 由约会对象 traits 聚合出旅客偏好（§7.2；复用 sumTraits → TravelerPreference）
+  private buildPreference(): TravelerPreference {
+    const gains = sumTraits(this.partner && this.partner.traits ? this.partner.traits : [])
+    return sumTraitsToPreference(gains, {
+      kiss: gains.kissBonus,
+      stroke: gains.strokeBonus,
+      sex: gains.sexBonus
+    })
+  }
+
+  // 结构化状态 → 可比较的唯一 key（轮换抑制用，不依赖 renderState）
+  private stateKey(state: CommandState): string {
+    let seg = ''
+    for (const s of state.segments) {
+      seg += `${s.action}|${s.start}|${s.end};`
+    }
+    return `${state.kind}|${state.posture}|${seg}`
+  }
+
+  // 结构化状态 → 简短动作标签（用于文本展示，如「亲吻嘴唇」「操干」）
+  private stateLabel(state: CommandState): string {
+    if (state.kind === 'withdraw') return '拔出'
+    if (state.kind === 'ejaculate') return '射精'
+    if (state.segments.length > 0) {
+      const s = state.segments[0]
+      return `${s.action}${s.start}${s.end !== '' ? '到' + s.end : ''}`
+    }
+    if (state.posture) return state.posture
+    return '调教'
+  }
+
+  private cloneState(state: CommandState): CommandState {
+    return {
+      kind: state.kind,
+      posture: state.posture,
+      segments: state.segments.map(s => ({ action: s.action, start: s.start, end: s.end }))
+    }
+  }
+
+  private reasonName(reason?: RefusalReason): string {
+    if (!reason) return '未知'
+    const map: Record<string, string> = {
+      'posture_conflict': '体位冲突',
+      'part_shame': '部位羞耻',
+      'oral_concern': '口唇顾虑',
+      'orientation_mismatch': '攻受不符',
+      'state_exhausted': '精力低下'
+    }
+    return map[reason] ?? reason
   }
 
   // ===== 核心：统一执行指令 =====
@@ -296,7 +545,12 @@ export class DateSessionManager {
       playerStaminaCap: pl.vitals.staminaCap,
       // 事件
       ejacTriggered: this.ejacTriggered,
-      staminaExhausted: p.vitals.stamina <= 0
+      staminaExhausted: p.vitals.stamina <= 0,
+      // 旅客自动化
+      turn: this.turnOwner,
+      sessionPhase: this.phase,
+      refusalConsecutive: this.refusalStats.consecutive,
+      refusalTotal: this.refusalStats.total
     }
   }
 
