@@ -73,7 +73,7 @@
 | **设置系统** | `Index`、`GameState` 枚举 | 有 UI/枚举但未接入逻辑 |
 | **精力/体力规则** | `GameConfig` | 仅上限与扣减，无回复/消耗闭环 |
 | **难度/文本速度** | `GameState` | 枚举占位 |
-| **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿 + 落地硬化已形成。**核心机制已落地（待真机验收）**：局外场景开场（`GameRelax` 场景入口 + 弹窗占位响应）、局内回合严格交替、旅客自主发起（词条偏好生成器）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束；见 `TRAVELER_AUTOMATION.md` §12 / `TRAVELER_AUTOMATION_IMPL.md` §9 | `DateSessionManager`/`CommandSystem`/`TameDataManager`/新 `TravelerAutomationManager`，文档见 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` |
+| **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿 + 落地硬化已形成。**核心机制已落地（待真机验收）**：局外场景开场（`GameRelax` 场景入口 + 弹窗占位响应）、局内回合严格交替、旅客自主发起（词条>性格>职业 分层偏好生成器，性格/职业为占位层）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁部位/暴露度骨架）；见 `TRAVELER_AUTOMATION.md` §12 / `TRAVELER_AUTOMATION_IMPL.md` §9 | `DateSessionManager`/`CommandSystem`/`TameDataManager`/新 `TravelerAutomationManager`，文档见 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` |
 
 ---
 

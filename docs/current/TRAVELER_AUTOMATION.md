@@ -259,15 +259,15 @@ AI 把这些结构化结果转自然语言；AI 不可用/超时时用文本库�
 - [x] 拒绝统计（连续/累计）+ 5 次占位阈值 + 提前结束回大厅
 
 里程碑 M2（补全与可调）：
-- [ ] 接 `recordDateSession` 进局计数口径（明确拒绝不计）
-- [ ] 衣物/暴露/已解锁部位状态进会话
-- [x] 数值衰减/坚持消耗等参数进 `GameConfig`（拒绝惩罚/轮换抑制/阈值/概率已入 `GameConfig`）
+- [ ] 接 `recordDateSession` 进局计数口径（明确拒绝不计）——现流程仅在场景配合后进 `GameMain` 才计，语义已对齐，待显式断言
+- [~] 衣物/暴露/已解锁部位状态进会话（`DateSessionManager` 已加 `getUnlockedParts/getExposureLevel` + `recordExposure` 会话态骨架，暴露度 `TRAVELER_EXPOSURE_STEP` 进 `GameConfig`；接合法性/可达性为后续）
+- [x] 数值衰减/坚持消耗等参数进 `GameConfig`（拒绝惩罚/轮换抑制/阈值/概率/暴露步进已入 `GameConfig`）
 - [x] 用 `DateSessionSnapshot`/新快照收敛 UI 刷新（快照已扩展 `turn/sessionPhase/refusal*`）
 
 里程碑 M3（硬化规则）：
 - [x] `CommandSystem` 补「枚举当前全部合法候选」API（`enumCommandCandidates`，含 `TameDataManager` 透传）
 - [ ] 坚持规则 + 软/硬拒绝按词条/性格/职业设计落地
-- [ ] 配置化驱动的完整权重分层（词条>性格>职业）
+- [~] 配置化驱动的完整权重分层（词条>性格>职业）——词条层已接入，`TravelerAutomationManager.personalityWeights` 占位层已接入（完整标签表待扩展）
 - [ ] AI 润色接口（可选，带兜底）
 
 ---

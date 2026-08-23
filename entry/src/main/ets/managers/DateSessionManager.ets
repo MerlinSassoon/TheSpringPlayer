@@ -14,7 +14,7 @@ import { TameDataManager } from './TameDataManager'
 import { TraitDefinitionManager } from './TraitDefinitionManager'
 import { GameStateManager } from './GameStateManager'
 import { CharacterInstance, LustProfile } from '../models/Character'
-import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY } from '../configs/GameConfig'
+import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, TRAVELER_EXPOSURE_STEP } from '../configs/GameConfig'
 import { CommandState, emptyCommandState, CommandCandidate } from './CommandSystem'
 import { sumTraits, sumTraitsToPreference } from './TraitResolver'
 import { TravelerAutomationManager, TravelerResponseDecision } from './TravelerAutomationManager'
@@ -79,6 +79,9 @@ export class DateSessionManager {
   private refusalStats: TravelerRefusalStats = { consecutive: 0, total: 0 }
   private travelerState: CommandState | null = null
   private travelerPreference: TravelerPreference = { postureWeights: {}, bodyWeights: {} }
+  // [M2 会话态预留] 已解锁部位 / 衣物暴露状态（设计稿 §6.1）：局内随动作累积，属会话态（不跨局持久）。
+  private unlockedParts: string[] = []
+  private exposureLevel: number = 0 // 0=初始 / 随动作解锁递增（占位）
 
   private constructor(
     partner: CharacterInstance,
@@ -181,6 +184,13 @@ export class DateSessionManager {
   getTravelerState(): CommandState | null {
     return this.travelerState
   }
+  // [M2 会话态] 已解锁部位（按遭遇顺序）
+  getUnlockedParts(): string[] {
+    return this.unlockedParts
+  }
+  getExposureLevel(): number {
+    return this.exposureLevel
+  }
   // 暂存一个待玩家响应的旅客动作（场景反搭讪被配合后进入回合的前导）
   setTravelerPending(state: CommandState): void {
     this.travelerState = this.cloneState(state)
@@ -268,6 +278,7 @@ export class DateSessionManager {
   acceptAsPlayer(): DateSessionSnapshot {
     if (this.travelerState) {
       this.history.push(this.cloneState(this.travelerState))
+      this.recordExposure(this.travelerState)
       this.executeCommand(this.travelerState)
     }
     // 配合使连续拒绝归零
@@ -309,6 +320,7 @@ export class DateSessionManager {
     this.history.push(this.cloneState(state))
     if (decision.accepted) {
       const snap = this.executeCommand(state)
+      this.recordExposure(state)
       this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, false)
       this.turnOwner = 'traveler'
       return { snapshot: snap, accepted: true }
@@ -344,14 +356,25 @@ export class DateSessionManager {
 
   // ===== 旅客自动化：内部辅助 =====
 
-  // 由约会对象 traits 聚合出旅客偏好（§7.2；复用 sumTraits → TravelerPreference）
+  // 由约会对象 traits + 性格/职业 聚合出旅客偏好（§7.2 词条层 + [M3] 性格/职业占位层）
   private buildPreference(): TravelerPreference {
     const gains = sumTraits(this.partner && this.partner.traits ? this.partner.traits : [])
-    return sumTraitsToPreference(gains, {
+    const pref = sumTraitsToPreference(gains, {
       kiss: gains.kissBonus,
       stroke: gains.strokeBonus,
       sex: gains.sexBonus
     })
+    // 性格/职业层（priority: 词条 > 性格 > 职业）；仅叠加动作系数，不覆写词条已给的部位/体位
+    const pp = TravelerAutomationManager.personalityWeights(
+      this.partner && this.partner.personality ? this.partner.personality : '',
+      this.partner && this.partner.profession ? this.partner.profession : ''
+    )
+    if (pp && pref && pref.bodyWeights) {
+      for (const k of Object.keys(pp)) {
+        pref.bodyWeights[k] = (pref.bodyWeights[k] ?? 0) + pp[k]
+      }
+    }
+    return pref
   }
 
   // 结构化状态 → 可比较的唯一 key（轮换抑制用，不依赖 renderState）
@@ -380,6 +403,23 @@ export class DateSessionManager {
       kind: state.kind,
       posture: state.posture,
       segments: state.segments.map(s => ({ action: s.action, start: s.start, end: s.end }))
+    }
+  }
+
+  // [M2 会话态] 记录一条已执行指令涉及部位到已解锁表 + 递增暴露度（去重；体位本身不算「部位」）
+  private recordExposure(state: CommandState): void {
+    if (!state) return
+    for (const s of state.segments) {
+      const parts = [s.start, s.end].filter(p => p !== '')
+      for (const p of parts) {
+        if (this.unlockedParts.indexOf(p) < 0) {
+          this.unlockedParts.push(p)
+        }
+      }
+    }
+    // 有动作段（涉及身体接触）即提升暴露度（占位口径，数值进配置可后续调）
+    if (state.segments.length > 0) {
+      this.exposureLevel += TRAVELER_EXPOSURE_STEP
     }
   }
 

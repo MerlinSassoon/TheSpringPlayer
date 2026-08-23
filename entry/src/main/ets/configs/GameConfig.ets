@@ -56,3 +56,5 @@ export const REFUSAL_THRESHOLD_COUNT = 5
 export const EARLY_EXIT_PROBABILITY = 0.5
 export const TRAVELER_ROTATION_SUPPRESSION = 0.6
 export const TRAVELER_ANTI_PICKUP_DELAY_MS = 3000
+// [M2 会话态] 每次涉及身体接触的指令对暴露度的提升量（§6.1 衣物/暴露占位）
+export const TRAVELER_EXPOSURE_STEP = 1

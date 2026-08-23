@@ -50,6 +50,25 @@ export class TravelerAutomationManager {
     return (pref && pref.bodyWeights && pref.bodyWeights[key]) ?? 0
   }
 
+  // ===== [M3 分层占位] 性格/职业 → 动作倾向权重（§7.1，初版只铺少量静态标签）=====
+  // 分层优先级：性癖词条 > 性格 > 职业。本函数产出「性格/职业」层的动作系数，
+  // 由上层把 词条层(sumTraitsToPreference) + 本层 合并成最终 TravelerPreference。
+  // 返回的键与 sumTraitsToPreference 约定一致（'__action_kiss__' 等 + 部位/体位偏好）。
+  static personalityWeights(personality: string, profession: string): Record<string, number> {
+    const w: Record<string, number> = {}
+    const p = personality ? personality.trim() : ''
+    const f = profession ? profession.trim() : ''
+    // 性格 → 倾向（主动/被动/亲吻/爱抚 系数）
+    if (p.includes('清冷')) { w['__action_stroke__'] = (w['__action_stroke__'] ?? 0) + 0.2 }
+    if (p.includes('开放') || p.includes('外向')) { w['__action_sex__'] = (w['__action_sex__'] ?? 0) + 0.2 }
+    if (p.includes('害羞') || p.includes('懦弱')) { w['__action_stroke__'] = (w['__action_stroke__'] ?? 0) + 0.1 }
+    if (p.includes('热情')) { w['__action_kiss__'] = (w['__action_kiss__'] ?? 0) + 0.15 }
+    // 职业 → 少量标签影响（仅某几类职业给动作系数）
+    if (f.includes('仆') || f.includes('侍')) { w['__action_kiss__'] = (w['__action_kiss__'] ?? 0) + 0.1 }
+    if (f.includes('医') || f.includes('师')) { w['__action_stroke__'] = (w['__action_stroke__'] ?? 0) + 0.1 }
+    return w
+  }
+
   // 按权重随机挑一条候选（均匀采样于加权池）
   pickWeighted(candidates: CommandCandidate[], weights: number[]): CommandCandidate | null {
     if (candidates.length === 0) {
