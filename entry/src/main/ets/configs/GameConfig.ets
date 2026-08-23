@@ -64,3 +64,12 @@ export const TRAVELER_EXPOSURE_STEP = 1
 // 每次坚持尝试消耗精力；设有上限防无限重复。（初版占位，数值待词条/性格/职业设计后落）
 export const PERSISTENCE_ENERGY_COST = 2
 export const PERSISTENCE_MAX_ATTEMPTS = 3
+
+// ===== 日志开关（统一收敛于 DebugLog 门面）=====
+// 通过 utils/DebugLog.ets 集中控制；这里只定义开关值。
+//  - LOG_NUMERIC_DETAIL：数值系统结算细节日志（欢愉/精力/体力/射精 的乘区拆分、敏感度、词条来源回显）。默认 false（隐藏）。
+//  - LOG_TRAVELER_TRACE：旅客自动化行为跟踪（玩家/旅客指令、配合/拒绝、指令权重与偏好来源）。默认 true（开启，便于真机验证）。
+// 真机调试/验证时把对应开关置 true 即可恢复全部日志，无需改业务代码。
+// 各日志标签说明见 docs/current/LOG_GUIDE.md。
+export const LOG_NUMERIC_DETAIL = false
+export const LOG_TRAVELER_TRACE = true

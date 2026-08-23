@@ -82,6 +82,10 @@ export class TameDataManager {
   resetCommandState(): void {
     this.cs.resetCommandState();
   }
+  // 结构化状态 → 渲染串（供日志/验证用）
+  renderState(state: CommandState): string {
+    return this.cs.renderState(state);
+  }
 
   // ===== 体位体力（体位通用，不区分 target；传入各自身份的 LustProfile） =====
   isPostureCommand(state: CommandState): boolean {

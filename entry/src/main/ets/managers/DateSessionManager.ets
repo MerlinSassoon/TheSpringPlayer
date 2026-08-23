@@ -14,7 +14,7 @@ import { TameDataManager } from './TameDataManager'
 import { TraitDefinitionManager } from './TraitDefinitionManager'
 import { GameStateManager } from './GameStateManager'
 import { CharacterInstance, LustProfile } from '../models/Character'
-import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, TRAVELER_EXPOSURE_STEP } from '../configs/GameConfig'
+import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, TRAVELER_EXPOSURE_STEP, REFUSAL_THRESHOLD_COUNT } from '../configs/GameConfig'
 import { CommandState, emptyCommandState, CommandCandidate, LustSegment } from './CommandSystem'
 import { sumTraits, sumTraitsToPreference, ActionCoefficients } from './TraitResolver'
 import { TravelerAutomationManager, TravelerResponseDecision } from './TravelerAutomationManager'
@@ -23,6 +23,7 @@ import {
   TurnOwner, SessionPhase, TravelerRefusalStats, TravelerPreference,
   SceneInvite, SceneInviteResult, RefusalReason
 } from '../models/TravelerAutomation'
+import { numericLog, travelerTrace } from '../utils/DebugLog'
 
 /**
  * 双主体状态快照（供 UI 层一次性读取并刷新 @State）
@@ -302,6 +303,7 @@ export class DateSessionManager {
       const level = (this.player.lustLevel && this.player.lustLevel > 0) ? this.player.lustLevel : 1
       const candidates = this.tameDataManager.enumCommandCandidates(level)
       if (candidates.length === 0) {
+        travelerTrace(`[旅客指令] ${this.partner.name} 无可派生指令（候选池为空），回合空闲`)
         this.travelerState = null
         return null
       }
@@ -310,12 +312,26 @@ export class DateSessionManager {
       for (const c of candidates) {
         weights.push(this.travelerAutomation.weightCandidate(c, this.travelerPreference, lastKey, (cc) => this.stateKey(cc.nextState)))
       }
+      // 旅客指令来源：词条 + 性格/职业（buildPreference 已合并）
+      const traitNames = (this.partner.traits || []).join(',')
+      travelerTrace(`[旅客指令] ${this.partner.name} 偏好来源：词条=[${traitNames}] 性格=[${this.partner.personality || '无'}] 职业=[${this.partner.profession || '无'}]`)
+      travelerTrace(`[旅客指令] 偏好 postureWeights=${JSON.stringify(this.travelerPreference.postureWeights)} bodyWeights=${JSON.stringify(this.travelerPreference.bodyWeights)}`)
+      travelerTrace(`[旅客指令] 候选池=${candidates.length} 条，权重合计=${weights.reduce((a, b) => a + b, 0).toFixed(3)}`)
       const picked = this.travelerAutomation.pickWeighted(candidates, weights)
       if (!picked) {
         this.travelerState = null
         return null
       }
+      // 找出选中候选的权重（供验证）
+      let pickedWeight = -1
+      for (let i = 0; i < candidates.length; i++) {
+        if (candidates[i] === picked) {
+          pickedWeight = weights[i]
+          break
+        }
+      }
       this.travelerState = this.cloneState(picked.nextState)
+      travelerTrace(`[旅客指令] ${this.partner.name} 发起：${this.tameDataManager.renderState(picked.nextState)}（权重=${pickedWeight >= 0 ? pickedWeight.toFixed(3) : '未知'}）`)
       return picked
     }
     this.travelerState = null
@@ -325,6 +341,8 @@ export class DateSessionManager {
   // 玩家配合旅客指令：走 executeCommand 复账（含射精/冷却），turn→player，history 追加。
   acceptAsPlayer(): DateSessionSnapshot {
     if (this.travelerState) {
+      const label = this.tameDataManager.renderState(this.travelerState)
+      travelerTrace(`[玩家判定] ${this.player.name} 配合了旅客的「${label}」`)
       this.history.push(this.cloneState(this.travelerState))
       this.recordExposure(this.travelerState)
       this.executeCommand(this.travelerState)
@@ -338,6 +356,7 @@ export class DateSessionManager {
 
   // 玩家拒绝旅客指令：清空指令 + 拒绝惩罚（欢愉/精力/体力），turn→player，拒绝统计累计。
   refuseAsPlayer(): DateSessionSnapshot {
+    const label = this.travelerState ? this.tameDataManager.renderState(this.travelerState) : ''
     // 拒绝打断当前指令：清空结构化指令状态（对齐 TameDataManager.resetCommandState）
     this.tameDataManager.resetCommandState()
     // 拒绝惩罚：欢愉/精力/体力各扣（数值进 GameConfig）
@@ -357,16 +376,19 @@ export class DateSessionManager {
     this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
     this.turnOwner = 'player'
     this.travelerState = null
-    console.log(`[DateSession] 玩家拒绝旅客指令；拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
+    travelerTrace(`[玩家判定] ${this.player.name} 拒绝了旅客的「${label}」；拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
     return this.getSnapshot()
   }
 
   // 局内玩家发起的指令：统一入口（复账 + 记录 + turn→traveler）
   // 由 GameMain.handleCommandExecute 调用；返回是否被旅客配合（false=旅客拒绝该指令）。
   playerExecuteCommand(state: CommandState): PlayerExecuteResult {
+    const cmdText = this.tameDataManager.renderState(state)
+    travelerTrace(`[玩家指令] ${this.player.name} 发起了：${cmdText}`)
     const decision = this.resolveTravelerResponse(state)
     this.history.push(this.cloneState(state))
     if (decision.accepted) {
+      travelerTrace(`[旅客判定] ${this.partner.name} 配合了玩家的「${cmdText}」`)
       const snap = this.executeCommand(state)
       this.recordExposure(state)
       this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, false)
@@ -374,6 +396,7 @@ export class DateSessionManager {
       return { snapshot: snap, accepted: true }
     }
     // 旅客拒绝玩家指令：清空 + 惩罚 + 拒绝统计（turn 仍→traveler，旅客仍可自主发起）
+    travelerTrace(`[旅客判定] ${this.partner.name} 拒绝了玩家的「${cmdText}」（${this.reasonName(decision.reason)}）`)
     this.tameDataManager.resetCommandState()
     const r = BattleEngine.settleRefusalPenalty(
       this.partner.vitals.pleasureBar,
@@ -390,7 +413,7 @@ export class DateSessionManager {
     this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
     this.lastRefusalReason = decision.reason   // [M3] 供坚持判定
     this.turnOwner = 'traveler'
-    console.log(`[DateSession] 旅客拒绝玩家指令(${this.reasonName(decision.reason)})；拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
+    travelerTrace(`[旅客判定/计数] 拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
     return {
       snapshot: this.getSnapshot(),
       accepted: false,
@@ -405,7 +428,11 @@ export class DateSessionManager {
 
   // 是否应提前结束（拒绝连续达阈值 + 概率命中）
   shouldEarlyEnd(): boolean {
-    return this.travelerAutomation.shouldEarlyEnd(this.refusalStats)
+    const early = this.travelerAutomation.shouldEarlyEnd(this.refusalStats)
+    if (early) {
+      travelerTrace(`[旅客自动化] 提前结束判定命中：连续拒绝=${this.refusalStats.consecutive}（阈值=${REFUSAL_THRESHOLD_COUNT}）`)
+    }
+    return early
   }
 
   // ===== 旅客自动化：内部辅助 =====
@@ -551,7 +578,7 @@ export class DateSessionManager {
     lp.lustMultiplier = r.multiplier
     this.partner.vitals.pleasureBar = r.bar
     this.partner.vitals.pleasureBarCap = lp.pleasureBarCap
-    console.log(`[DateSession][约会对象] 欢愉：+${gain.toFixed(4)}, 条=${r.bar.toFixed(2)}/${lp.pleasureBarCap}, 倍率=${r.multiplier.toFixed(2)}`)
+    numericLog(`[DateSession][约会对象] 欢愉：+${gain.toFixed(4)}, 条=${r.bar.toFixed(2)}/${lp.pleasureBarCap}, 倍率=${r.multiplier.toFixed(2)}`)
   }
 
   // 约会对象精力累计（打满→射精：额外扣体力、精力归零、进入体位冷却）
@@ -562,7 +589,7 @@ export class DateSessionManager {
     if (r.ejac) {
       this.handleEjac()
     }
-    console.log(`[DateSession][约会对象] 精力 +${gain} → ${r.energy}/${this.partner.vitals.energyCap}`)
+    numericLog(`[DateSession][约会对象] 精力 +${gain} → ${r.energy}/${this.partner.vitals.energyCap}`)
   }
 
   // 玩家欢愉内循环
@@ -573,7 +600,7 @@ export class DateSessionManager {
     lp.pleasureBar = r.bar
     lp.lustMultiplier = r.multiplier
     this.player.vitals.pleasureBar = r.bar
-    console.log(`[DateSession][玩家] 欢愉：+${gain.toFixed(4)}, 条=${r.bar.toFixed(2)}/${lp.pleasureBarCap}, 倍率=${r.multiplier.toFixed(2)}`)
+    numericLog(`[DateSession][玩家] 欢愉：+${gain.toFixed(4)}, 条=${r.bar.toFixed(2)}/${lp.pleasureBarCap}, 倍率=${r.multiplier.toFixed(2)}`)
   }
 
   // 玩家精力累计（封顶到 cap，不射精）
@@ -581,7 +608,7 @@ export class DateSessionManager {
     if (gain <= 0) return
     const r = BattleEngine.settleEnergy(this.player.vitals.energy, this.player.vitals.energyCap, gain, false)
     this.player.vitals.energy = r.energy
-    console.log(`[DateSession][玩家] 精力 +${gain} → ${r.energy}/${this.player.vitals.energyCap}`)
+    numericLog(`[DateSession][玩家] 精力 +${gain} → ${r.energy}/${this.player.vitals.energyCap}`)
   }
 
   // 射精事件：额外扣体力 + 进入体位冷却
@@ -593,21 +620,21 @@ export class DateSessionManager {
     this.deductPlayerStamina(pCost, '射精')
     this.partner.ejacCools = EJAC_COOL_DURATION
     this.ejacTriggered = true
-    console.log(`[DateSession] 射精触发！进入 ${EJAC_COOL_DURATION} 条体位冷却`)
+    numericLog(`[DateSession] 射精触发！进入 ${EJAC_COOL_DURATION} 条体位冷却`)
   }
 
   // 扣除约会对象体力
   private deductPartnerStamina(cost: number, label: string): void {
     const r = BattleEngine.settleStamina(this.partner.vitals.stamina, cost)
     this.partner.vitals.stamina = r.stamina
-    console.log(`[DateSession][体力] ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.partner.vitals.staminaCap}`)
+    numericLog(`[DateSession][体力] ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.partner.vitals.staminaCap}`)
   }
 
   // 扣除玩家体力
   private deductPlayerStamina(cost: number, label: string): void {
     const r = BattleEngine.settleStamina(this.player.vitals.stamina, cost)
     this.player.vitals.stamina = r.stamina
-    console.log(`[DateSession][玩家体力] ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.player.vitals.staminaCap}`)
+    numericLog(`[DateSession][玩家体力] ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.player.vitals.staminaCap}`)
   }
 
   // ===== 快照与状态查询 =====

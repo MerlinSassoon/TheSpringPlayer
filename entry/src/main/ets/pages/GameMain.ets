@@ -501,7 +501,7 @@ struct GameMain {
     .border({ width: 1, color: $r('app.color.Card_border_color') })
     .shadow({ radius: 30, color: $r('app.color.Component_Shadow'), offsetX: 0, offsetY: 10 })
     .position({ x: '50%', y: '50%' })
-    .translate({ x: '-39%', y: '-50%' })
+    .translate({ x: '-50%', y: '-50%' })
   }
 
   @Builder
