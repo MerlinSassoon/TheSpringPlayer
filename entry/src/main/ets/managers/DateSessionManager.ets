@@ -18,6 +18,7 @@ import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, T
 import { CommandState, emptyCommandState, CommandCandidate } from './CommandSystem'
 import { sumTraits, sumTraitsToPreference } from './TraitResolver'
 import { TravelerAutomationManager, TravelerResponseDecision } from './TravelerAutomationManager'
+import { polishResult, PolishedResult } from '../utils/TextPolisher'
 import {
   TurnOwner, SessionPhase, TravelerRefusalStats, TravelerPreference,
   SceneInvite, SceneInviteResult, RefusalReason
@@ -82,6 +83,9 @@ export class DateSessionManager {
   // [M2 会话态预留] 已解锁部位 / 衣物暴露状态（设计稿 §6.1）：局内随动作累积，属会话态（不跨局持久）。
   private unlockedParts: string[] = []
   private exposureLevel: number = 0 // 0=初始 / 随动作解锁递增（占位）
+  // [M3 占位] 坚持规则状态（设计稿 §9）：记录针对当前拒绝的坚持尝试次数。
+  private lastRefusalReason: RefusalReason | undefined = undefined
+  private persistenceAttempts: number = 0
 
   private constructor(
     partner: CharacterInstance,
@@ -190,6 +194,43 @@ export class DateSessionManager {
   }
   getExposureLevel(): number {
     return this.exposureLevel
+  }
+  // [M3] 坚持规则访问器
+  getPersistenceAttempts(): number {
+    return this.persistenceAttempts
+  }
+  getLastRefusalReason(): RefusalReason | undefined {
+    return this.lastRefusalReason
+  }
+  // 是否可继续坚持（软拒绝 + 未达上限 + 有精力）：接入坚持判定用
+  canPursuePersistence(): boolean {
+    return this.travelerAutomation.persistenceAllowed(
+      this.lastRefusalReason,
+      this.persistenceAttempts,
+      this.partner.vitals.energy
+    )
+  }
+  // 发起一次坚持尝试：返回是否成功；失败则消耗精力并计入次数（占位，见 §9）
+  attemptPersistence(): DateSessionSnapshot {
+    const scored = this.travelerAutomation.persistSucceeds(
+      this.lastRefusalReason,
+      this.persistenceAttempts,
+      this.partner.vitals.energy,
+      this.partner.vitals.stamina
+    )
+    if (!scored) {
+      const cost = this.travelerAutomation.persistenceCost()
+      this.partner.vitals.energy = Math.max(0, this.partner.vitals.energy - cost)
+      this.persistenceAttempts += 1
+      console.log(`[DateSession] 坚持失败（第 ${this.persistenceAttempts} 次），精力 -${cost}`)
+    } else {
+      // 坚持突破：视为配合成功，连续拒绝归零、清空拒绝语境
+      this.persistenceAttempts = 0
+      this.lastRefusalReason = undefined
+      this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, false)
+      console.log('[DateSession] 坚持成功，拒绝被突破')
+    }
+    return this.getSnapshot()
   }
   // 暂存一个待玩家响应的旅客动作（场景反搭讪被配合后进入回合的前导）
   setTravelerPending(state: CommandState): void {
@@ -340,6 +381,7 @@ export class DateSessionManager {
     this.partner.vitals.stamina = r.stamina
     this.partner.lustProfile.pleasureBar = r.pleasureBar
     this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
+    this.lastRefusalReason = decision.reason   // [M3] 供坚持判定
     this.turnOwner = 'traveler'
     console.log(`[DateSession] 旅客拒绝玩家指令(${this.reasonName(decision.reason)})；拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
     return {
@@ -347,6 +389,11 @@ export class DateSessionManager {
       accepted: false,
       reason: decision.reason
     }
+  }
+
+  // [M3] AI 润色入口（§8.2）：把结构化的响应/结算结果转自然语言；初版恒走模板兜底。
+  polishResponse(r: PolishedResult): string {
+    return polishResult(r)
   }
 
   // 是否应提前结束（拒绝连续达阈值 + 概率命中）

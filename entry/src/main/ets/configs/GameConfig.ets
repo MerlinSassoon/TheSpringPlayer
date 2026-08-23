@@ -58,3 +58,9 @@ export const TRAVELER_ROTATION_SUPPRESSION = 0.6
 export const TRAVELER_ANTI_PICKUP_DELAY_MS = 3000
 // [M2 会话态] 每次涉及身体接触的指令对暴露度的提升量（§6.1 衣物/暴露占位）
 export const TRAVELER_EXPOSURE_STEP = 1
+
+// ===== [M3 占位] 坚持规则参数（设计稿 §9）=====
+// 软拒绝可经坚持成功；硬拒绝（如 攻受不符）坚持无效。
+// 每次坚持尝试消耗精力；设有上限防无限重复。（初版占位，数值待词条/性格/职业设计后落）
+export const PERSISTENCE_ENERGY_COST = 2
+export const PERSISTENCE_MAX_ATTEMPTS = 3

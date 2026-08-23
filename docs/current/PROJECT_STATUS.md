@@ -120,7 +120,7 @@
 | **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |
 | **玩家系统** | 从「与约会对象同构」演进到独立玩家职业/词条/成长 | `PlayerPanel` |
 | **战斗 / 休闲** | 从占位页落地为独立玩法 | `GameBattle`/`GameRelax` |
-| **旅客自动化系统** | ✅ **核心机制已落地（待真机验收）**：局外场景开场、局内回合严格交替、旅客词条偏好生成器、配合/拒绝与拒绝惩罚、拒绝统计与提前结束（`GameRelax`/`GameMain`/`DateSessionManager`/`TravelerAutomationManager`）；待办：接 `recordDateSession` 进局口径细化、衣物/暴露/解锁会话态、M3 硬化（`CommandSystem` 枚举 API 已完成，坚持规则/完整权重分层/AI 润色待后续） | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
+| **旅客自动化系统** | ✅ **核心机制已落地（待真机验收）**：局外场景开场、局内回合严格交替、旅客词条>性格>职业 分层偏好生成器（后两层占位）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁/暴露度）、坚持规则与 AI 润色接口占位（`GameRelax`/`GameMain`/`DateSessionManager`/`TravelerAutomationManager`/`utils/TextPolisher`）；待办：接 `recordDateSession` 进局口径细化、软/硬拒绝与性格/职业完整标签表 | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
 
 > ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 

@@ -266,9 +266,9 @@ AI 把这些结构化结果转自然语言；AI 不可用/超时时用文本库�
 
 里程碑 M3（硬化规则）：
 - [x] `CommandSystem` 补「枚举当前全部合法候选」API（`enumCommandCandidates`，含 `TameDataManager` 透传）
-- [ ] 坚持规则 + 软/硬拒绝按词条/性格/职业设计落地
+- [~] 坚持规则 + 软/硬拒绝按词条/性格/职业设计落地 —— `TravelerAutomationManager` 已加坚持占位（`isHardRefusal`/`persistenceAllowed`/`persistSucceeds`，`PERSISTENCE_ENERGY_COST`/`PERSISTENCE_MAX_ATTEMPTS` 进 `GameConfig`）；软/硬拒绝占比按 `RefusalReason`，完整词条/性格/职业标签表待扩展
 - [~] 配置化驱动的完整权重分层（词条>性格>职业）——词条层已接入，`TravelerAutomationManager.personalityWeights` 占位层已接入（完整标签表待扩展）
-- [ ] AI 润色接口（可选，带兜底）
+- [x] AI 润色接口（可选，带兜底）——`utils/TextPolisher.ets`：`PolishedResult` 结构化输入 + `AiPolishProvider` 注入接口 + `polishResult`（未接 AI 恒走模板兜底），`DateSessionManager.polishResponse` 透传
 
 ---
 

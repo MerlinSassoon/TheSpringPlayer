@@ -8,7 +8,8 @@
 import { CommandCandidate } from './CommandSystem'
 import { TravelerPreference, RefusalReason, TravelerRefusalStats } from '../models/TravelerAutomation'
 import {
-  TRAVELER_ROTATION_SUPPRESSION, EARLY_EXIT_PROBABILITY, REFUSAL_THRESHOLD_COUNT
+  TRAVELER_ROTATION_SUPPRESSION, EARLY_EXIT_PROBABILITY, REFUSAL_THRESHOLD_COUNT,
+  PERSISTENCE_ENERGY_COST, PERSISTENCE_MAX_ATTEMPTS
 } from '../configs/GameConfig'
 
 // 配合/拒绝判定结果
@@ -117,5 +118,52 @@ export class TravelerAutomationManager {
       return false
     }
     return Math.random() < EARLY_EXIT_PROBABILITY
+  }
+
+  // ===== [M3 占位] 坚持规则（设计稿 §9）=====
+  // 软/硬拒绝划分（§9 冻结待词条/性格/职业设计后按底层规则定义）：
+  //  - 硬拒绝（orientation_mismatch 等）坚持无效；
+  //  - 其余（羞耻/顾虑/体位/体力）视为软拒绝，可经坚持突破。
+  isHardRefusal(reason?: RefusalReason): boolean {
+    return reason === 'orientation_mismatch'
+  }
+
+  // 是否允许继续坚持：软拒绝 + 未达最大尝试次数 + 有精力可消耗。
+  persistenceAllowed(reason: RefusalReason | undefined, attempts: number, currentEnergy: number): boolean {
+    if (this.isHardRefusal(reason)) {
+      return false
+    }
+    if (attempts >= PERSISTENCE_MAX_ATTEMPTS) {
+      return false
+    }
+    if (currentEnergy <= 0) {
+      return false
+    }
+    return true
+  }
+
+  // 每次坚持消耗的精力（占位：固定值，进 config）。
+  persistenceCost(): number {
+    return PERSISTENCE_ENERGY_COST
+  }
+
+  // 坚持成功判定（占位）：依当前欢愉/精力 + 是否软拒绝；数值与概率暂占位。
+  // 返回 true = 坚持成功（拒绝被突破，指令可执行）。
+  persistSucceeds(reason: RefusalReason | undefined, attempts: number, currentEnergy: number, currentStamina: number): boolean {
+    if (!this.persistenceAllowed(reason, attempts, currentEnergy)) {
+      return false
+    }
+    // 占位概率：基础成功率高，越靠后越低（数值待调）；体力/精力越低越难。
+    let p = 0.7 - 0.1 * attempts
+    if (currentEnergy <= PERSISTENCE_ENERGY_COST) {
+      p -= 0.2
+    }
+    if (currentStamina <= 0) {
+      p = 0
+    }
+    if (p <= 0) {
+      return false
+    }
+    return Math.random() < p
   }
 }

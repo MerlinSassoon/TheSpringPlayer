@@ -49,7 +49,7 @@
 
 ## 3. 后续轮次待办（M2/M3，不在本轮）
 - 衣物/暴露/已解锁部位会话态（**M2**）→ ✅ 已加`DateSessionManager.getUnlockedParts/getExposureLevel` + `recordExposure` 会话态骨架（暴露度 `TRAVELER_EXPOSURE_STEP` 进配置）；接合法性/可达性为后续
-- 坚持规则 + 软/硬拒绝按词条/性格/职业定义（M3）
+- 坚持规则 + 软/硬拒绝按词条/性格/职业定义（**M3**）→ ✅ 已加占位：`TravelerAutomationManager.isHardRefusal/persistenceAllowed/persistSucceeds` + `DateSessionManager.attemptPersistence`（`PERSISTENCE_ENERGY_COST/PERSISTENCE_MAX_ATTEMPTS` 进配置）；完整词条/性格/职业的软硬拒绝表待扩展
 - 完整词条>性格>职业 权重分层（**M3**）→ ✅ 已加 `TravelerAutomationManager.personalityWeights`（性格/职业占位层）+ `buildPreference` 合并 词条>性格>职业；完整标签表待扩展
-- AI 润色接口（M3，带兜底）
+- AI 润色接口（**M3**）→ ✅ 已加占位：`utils/TextPolisher.ets`（`PolishedResult` + `AiPolishProvider` 注入接口 + `polishResult` 模板兜底），`DateSessionManager.polishResponse` 透传；真实 AI 接入为未来版本
 - `recordDateSession` 进局口径细化（拒绝不计，M2）→ 现流程仅在场景配合后进 `GameMain` 才计进局，语义已对齐，待显式断言
