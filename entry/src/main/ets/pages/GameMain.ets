@@ -214,32 +214,41 @@ struct GameMain {
   // ===== 方案A：统一通过 DateSessionManager 执行指令与结算 =====
 
   /**
-   * 面板确认指令后的统一入口：
-   * 由 DateSessionManager.playerExecuteCommand 完成玩家指令的双主体结算，
-   * 并处理「旅客配合/拒绝」与回合翻转（配合→turn=traveler→旅客自主发起）。
+   * 面板确认指令后的统一入口（DUAL_ACTOR_COMMAND §4 双指令回合驱动）：
+   *   玩家令（面板派生）「且」旅客令（beginTravelerTurnDual 空间兼容/对偶生成）→ executeDualCommand 双结算
+   *   → 拼贴文本经快照 dualText/lastActionText 入对话流（applySnapshot）。
+   * 现有严格交替单指令路径（playerExecuteCommand）保留，供拒绝/降级场景回退。
    */
   private handleCommandExecute(categoryIndex: number, categoryItem: string, optionParts: string): void {
     if (!this.session) {
       return
     }
-    // 通过 TameDataManager/CommandSystem 生成指令（结构化当前状态）
     const tdm = this.session.getTameDataManager()
-    // V2 情欲专精：以「指令发出者（玩家）」lustLevel 为降级档（默认 1 兜底）
     const level = this.playerLevel()
     tdm.getCurrentCommand(categoryIndex, categoryItem, optionParts, level)
-    const state = tdm.currentCommand
+    const playerCmd = tdm.currentCommand
 
-    // 执行双主体结算 + 旅客配合/拒绝判定 + 回合翻转
-    const res = this.session.playerExecuteCommand(state)
-    this.applySnapshot(res.snapshot)
+    // 旅客对偶/空间兼容令（无可派生时回退为重复玩家令）
+    const travelerCmd = this.session.beginTravelerTurnDual(playerCmd)
+    const travelerState: CommandState = travelerCmd ? travelerCmd : playerCmd
+
+    // 渲染两令完成句（§5.2 主体注入：玩家令 origin=玩家/target=旅客；旅客令反之）
+    const partnerName = this.character?.name ?? '旅客'
+    const playerName = this.playerRef?.name ?? '我'
+    const playerText = tdm.renderParagraphFor(playerCmd, partnerName, playerName)
+    const travelerText = tdm.renderParagraphFor(travelerState, playerName, partnerName)
+
+    // 双指令拼贴结算（含拼贴文本入快照 §7）
+    const snap = this.session.executeDualCommand(playerCmd, travelerState, playerText, travelerText)
+    this.applySnapshot(snap)
 
     // 体力耗尽检查（由页面做 UI 提示）
-    if (res.snapshot.staminaExhausted) {
+    if (snap.staminaExhausted) {
       this.checkStaminaExit()
       return
     }
 
-    // 回合翻转：配合则进入旅客回合（触发自主发起）
+    // 双指令各自行动后回合归玩家（无严格交替）；刷新状态条/拒绝统计
     this.refreshTurnState()
   }
 
@@ -267,7 +276,9 @@ struct GameMain {
     if (!this.session) {
       return ''
     }
-    return this.session.getTameDataManager().organizeLanguage(categoryIndex, characterName)
+    // §5.2 主体注入：本条为玩家发起指令，origin=玩家名、target=约会对象名
+    const originName = this.playerRef?.name ?? '我'
+    return this.session.getTameDataManager().organizeLanguage(categoryIndex, characterName, originName)
   }
 
   /**
@@ -295,6 +306,16 @@ struct GameMain {
     this.isPlayerTurn = s.turn === 'player'
     this.turnLabel = s.turn === 'player' ? '你的回合' : '旅客的回合'
     this.refusalInfo = `拒绝：连续 ${s.refusalConsecutive} / 累计 ${s.refusalTotal}`
+    // [DUAL_ACTOR_COMMAND §7] 双指令拼贴/最近动作演绎文本：快照携带时统一入对话流
+    const dual = (s.dualText ?? '').trim()
+    const actionTxt = (s.lastActionText ?? '').trim()
+    const toAppend = dual.length > 0 ? dual : actionTxt
+    if (toAppend) {
+      if (this.textParagraph !== toAppend) {
+        this.textParagraph = toAppend
+        this.textList.push(toAppend)
+      }
+    }
   }
 
   // 体力耗尽：提示并返回 Hub

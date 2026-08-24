@@ -15,7 +15,9 @@ import { TraitDefinitionManager } from './TraitDefinitionManager'
 import { GameStateManager } from './GameStateManager'
 import { CharacterInstance, LustProfile } from '../models/Character'
 import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, TRAVELER_EXPOSURE_STEP, REFUSAL_THRESHOLD_COUNT } from '../configs/GameConfig'
-import { CommandState, emptyCommandState, CommandCandidate, LustSegment } from './CommandSystem'
+import { CommandState, emptyCommandState, CommandCandidate, LustSegment, CalcTarget } from './CommandSystem'
+import { AND_TRACK_TEMPLATES } from '../configs/TextTemplates'
+import { DEFAULT_DUAL_REACH, dualReachableParts, oppositePosture } from '../configs/DualReach'
 import { sumTraits, sumTraitsToPreference, ActionCoefficients } from './TraitResolver'
 import { TravelerAutomationManager, TravelerResponseDecision } from './TravelerAutomationManager'
 import { polishResult, PolishedResult } from '../utils/TextPolisher'
@@ -51,6 +53,11 @@ export interface DateSessionSnapshot {
   // 事件
   ejacTriggered: boolean
   staminaExhausted: boolean
+  // [DUAL_ACTOR_COMMAND §7] 最近一次动作演绎文本（旅客配合/拒绝、双指令拼贴等的衔接文本）。
+  // 由会话层实现产文本 → 快照承载 → UI 统一刷新（可选，未提供时不刷新）。
+  lastActionText?: string
+  // 双指令拼贴文本（玩家句「且」旅客句，见 §4/§5.3）
+  dualText?: string
   // 旅客自动化：回合持有者 / 阶段（供 UI 驱动回合循环）
   turn: TurnOwner
   sessionPhase: SessionPhase
@@ -63,6 +70,26 @@ export interface PlayerExecuteResult {
   snapshot: DateSessionSnapshot
   accepted: boolean
   reason?: RefusalReason
+}
+
+/**
+ * 双主体双指令拼贴的持有结构（DUAL_ACTOR_COMMAND.md §4）。
+ * 「局内一次生效指令」= 玩家单指令「且」旅客单指令：两条各自独立、互不合并。
+ *   - playerCmd     玩家单指令（玩家主体，发起作用）
+ *   - travelerCmd   旅客单指令（旅客主体，发起作用）
+ * 拼贴连接词用「且」（§1，与同指令内双段「并」严格区分）；各自算数值、各自产文本后以 AND_TRACK_TEMPLATE 拼贴。
+ * 会话层持有（DateSessionManager.currentDual），非单一 CommandState。
+ */
+export interface DualCommand {
+  playerCmd: CommandState
+  travelerCmd: CommandState
+}
+
+// 双指令拼贴结果（供 UI/日志展示与后续入流水）
+export interface DualCommandText {
+  text: string           // 拼贴后的生效文本（「玩家句 且 旅客句」）
+  playerText: string     // 玩家单指令文本（未拼贴）
+  travelerText: string   // 旅客单指令文本（未拼贴）
 }
 
 /**
@@ -94,6 +121,18 @@ export class DateSessionManager {
   // [M3 占位] 坚持规则状态（设计稿 §9）：记录针对当前拒绝的坚持尝试次数。
   private lastRefusalReason: RefusalReason | undefined = undefined
   private persistenceAttempts: number = 0
+
+  // [DUAL_ACTOR_COMMAND §4] 双主体双指令拼贴持有结构：
+  // 局内一次生效指令 = 玩家单指令「且」旅客单指令（各自独立，不合并）。
+  // ⚠️ 本轮为**增量落地**：仅提供持有结构与拼贴文本工具，尚未替换现有严格交替回合流的执行路径
+  //    （§4 阶段 B 再接入 executeCommand / beginTravelerTurn）。
+  private currentDual: DualCommand | null = null
+
+  // [DUAL_ACTOR_COMMAND §7] 本次快照要携带的衔接文本（由会话层实现产出，经 getSnapshot 一次性携带给 UI）。
+  //    — lastActionText：最近一次动作演绎文本（旅客配合/拒绝、双指令拼贴等）。
+  //    — pendingDualText：本次双指令拼贴文本（§4/§5.3）。
+  private pendingActionText: string = ''
+  private pendingDualText: string = ''
 
   private constructor(
     partner: CharacterInstance,
@@ -195,6 +234,17 @@ export class DateSessionManager {
   }
   getTravelerState(): CommandState | null {
     return this.travelerState
+  }
+  // [DUAL_ACTOR_COMMAND §4] 双指令持有结构访问器
+  getCurrentDual(): DualCommand | null {
+    return this.currentDual
+  }
+  // 设置当次双指令（各自独立的玩家/旅客单指令）。替换式持有，供 §4 阶段 B 接入回合流后使用。
+  setCurrentDual(playerCmd: CommandState, travelerCmd: CommandState): void {
+    this.currentDual = { playerCmd: playerCmd, travelerCmd: travelerCmd }
+  }
+  clearCurrentDual(): void {
+    this.currentDual = null
   }
   // [M2 会话态] 已解锁部位（按遭遇顺序）
   getUnlockedParts(): string[] {
@@ -338,6 +388,93 @@ export class DateSessionManager {
     return null
   }
 
+  // [DUAL_ACTOR_COMMAND §2.2/§2.3/§3.1] 双指令拼贴下的旅客单指令生成器（增量，additive，不替换 beginTravelerTurn）。
+  // 以「本回合玩家指令 playerCmd 的空间占用」为前置，限定旅客候选（空间兼容双向约束 + 体位对偶）：
+  //   1) 玩家为体位指令 → 旅客取 oppositePosture(玩家体位) 作为「对偶体位」（配合=站到被动/主动位接应，§3.1）。
+  //   2) 玩家为动作段（亲吻/爱抚某部位）→ 对旅客候选按 dualReachableParts 做空间兼容前置过滤，
+  //      仅保留旅客起点部位在对方可达集内（§2.2）；若无可达候选 → 降级为「重复当前指令」= 复用玩家指令形态（§2.3）。
+  // 返回挑选出的候选（或对偶体位态）；返回 playerCmd 表示「重复当前指令」。无候选/空返回 null。
+  // 调用方（UI 回合驱动，阶段 B）用它替代 beginTravelerTurn，与 executeDualCommand 配对驱动双指令回合。
+  beginTravelerTurnDual(playerCmd: CommandState): CommandState | null {
+    // 体位指令：旅客取对偶体位（§3.1 主动⇄被动）
+    if (playerCmd.kind === 'normal' && playerCmd.posture && playerCmd.segments.length === 0) {
+      const pair = oppositePosture(playerCmd.posture)
+      if (pair !== playerCmd.posture && this.isValidPosture(pair)) {
+        this.travelerState = { kind: 'normal', posture: pair, segments: [] }
+        travelerTrace(`[旅客指令/对偶] ${this.partner.name} 配合体位：${playerCmd.posture} → ${pair}`)
+        return this.cloneState(this.travelerState)
+      }
+    }
+    if (!this.player) {
+      this.travelerState = null
+      return null
+    }
+    const level = (this.player.lustLevel && this.player.lustLevel > 0) ? this.player.lustLevel : 1
+    const candidates = this.tameDataManager.enumCommandCandidates(level)
+    if (candidates.length === 0) {
+      travelerTrace(`[旅客指令/双] ${this.partner.name} 无可派生指令（候选池为空）`)
+      this.travelerState = null
+      return null
+    }
+    // 玩家动作段占用空间：(myAction, myPart) = 玩家段动作 + 起点部位
+    const mySeg = playerCmd.segments && playerCmd.segments.length > 0 ? playerCmd.segments[0] : null
+    const myAction = mySeg ? mySeg.action : ''
+    const myPart = mySeg ? mySeg.start : ''
+    // 空间兼容前置过滤
+    const filtered: CommandCandidate[] = []
+    for (const c of candidates) {
+      const act = c.categoryIndex === 0 ? '亲吻' : (c.categoryIndex === 1 ? '爱抚' : '操干')
+      if (act === '操干') {
+        // 操干为体位候选：本就由对偶体位（上文）接管，此处跳过以非操干动作兜底空间兼容
+        continue
+      }
+      if (myAction === '') {
+        // 玩家无动作段（纯体位但非空）→ 不施加空间过滤
+        filtered.push(c)
+        continue
+      }
+      const start = c.nextState.segments.length > 0 ? c.nextState.segments[0].start : ''
+      if (start !== '' && dualReachableParts(DEFAULT_DUAL_REACH, myAction, myPart, act).indexOf(start) >= 0) {
+        filtered.push(c)
+      }
+    }
+    // §2.3 无可达候选 → 降级为「重复当前指令」（复用玩家指令形态）
+    if (filtered.length === 0) {
+      travelerTrace(`[旅客指令/双] ${this.partner.name} 在玩家占位下无空间可达动作，降级为「重复当前指令」`)
+      const repeat = this.cloneState(playerCmd)
+      this.travelerState = repeat
+      return repeat
+    }
+    // 从过滤后的候选按偏好加权挑一条
+    const lastKey = this.history.length > 0 ? this.stateKey(this.history[this.history.length - 1]) : ''
+    const weights: number[] = []
+    for (const c of filtered) {
+      weights.push(this.travelerAutomation.weightCandidate(c, this.travelerPreference, lastKey, (cc) => this.stateKey(cc.nextState)))
+    }
+    const picked = this.travelerAutomation.pickWeighted(filtered, weights)
+    if (!picked) {
+      this.travelerState = null
+      return null
+    }
+    this.travelerState = this.cloneState(picked.nextState)
+    travelerTrace(`[旅客指令/双] ${this.partner.name} 发起：${this.tameDataManager.renderState(picked.nextState)}（空间兼容过滤后=${filtered.length}/${candidates.length}）`)
+    return this.cloneState(picked.nextState)
+  }
+
+  // 校验该体位名是否为合法体位（option_parts 顶层键之一，含（主动）/（被动）标记）。转换态取末段体位判合法。
+  private isValidPosture(posture: string): boolean {
+    if (!posture) return false
+    const stay = posture.lastIndexOf('到')
+    const base = stay >= 0 ? posture.substring(stay + 1) : posture
+    const table = this.tameDataManager.getOptionPartsData()
+    for (const key of Object.keys(table)) {
+      if (key !== '' && key === base) {
+        return true
+      }
+    }
+    return false
+  }
+
   // 玩家配合旅客指令：走 executeCommand 复账（含射精/冷却），turn→player，history 追加。
   acceptAsPlayer(): DateSessionSnapshot {
     if (this.travelerState) {
@@ -424,6 +561,25 @@ export class DateSessionManager {
   // [M3] AI 润色入口（§8.2）：把结构化的响应/结算结果转自然语言；初版恒走模板兜底。
   polishResponse(r: PolishedResult): string {
     return polishResult(r)
+  }
+
+  // [DUAL_ACTOR_COMMAND §5.3] 双主体双指令「且」拼贴文本。
+  // 输入两条各自独立产出的单指令句子（各已含 §5.2 主体注入后的完整句），
+  // 以 AND_TRACK_TEMPLATES 随机一条做「且」连接（与同指令双段「并」区分）。
+  // 纯函数：不依赖会话状态，返回可展示/可入对话流的拼贴文本。缺省空句时退化为另一条。
+  composeDualText(playerText: string, travelerText: string): DualCommandText {
+    const a = (playerText || '').trim()
+    const b = (travelerText || '').trim()
+    let text = ''
+    if (a && b) {
+      const tpl = AND_TRACK_TEMPLATES[Math.floor(Math.random() * AND_TRACK_TEMPLATES.length)]
+      text = tpl.replace(/{a}/g, a).replace(/{b}/g, b)
+    } else if (a) {
+      text = a
+    } else {
+      text = b
+    }
+    return { text: text, playerText: a, travelerText: b }
   }
 
   // 是否应提前结束（拒绝连续达阈值 + 概率命中）
@@ -524,7 +680,12 @@ export class DateSessionManager {
    *   体力/冷却 → 约会对象欢愉/精力 → 玩家欢愉/精力
    * @returns 结算后的状态快照（供 UI 刷新）
    */
-  executeCommand(state: CommandState): DateSessionSnapshot {
+  // 执行一条指令，完成双主体完整结算链：
+  //   体力/冷却 → 约会对象欢愉/精力 → 玩家欢愉/精力
+  // @param initiator 本条单指令的发起方（默认'player'；旅客发起单指令传'partner'，见 §5.1）
+  //                 影响体位主动/被动器官分配（resolveLustBody/resolveEnergyOrgan 的 initiator）。
+  // @returns 结算后的状态快照（供 UI 刷新）
+  executeCommand(state: CommandState, initiator: CalcTarget = 'player'): DateSessionSnapshot {
     this.lastState = state
     this.ejacTriggered = false
 
@@ -532,21 +693,66 @@ export class DateSessionManager {
 
     // 约会对象数值
     const effProfile = this.effProfile()
-    const lustGain = this.tameDataManager.calculateLustValueFor('partner', state, effProfile)
+    const lustGain = this.tameDataManager.calculateLustValueFor('partner', state, effProfile, initiator)
     this.handlePartnerLustGain(lustGain)
 
-    const energyGain = this.tameDataManager.calculateEnergyValueFor('partner', state, effProfile)
+    const energyGain = this.tameDataManager.calculateEnergyValueFor('partner', state, effProfile, initiator)
     this.handlePartnerEnergyGain(energyGain)
 
     // 玩家数值
     const pEff = this.playerEffProfile()
-    const pLust = this.tameDataManager.calculateLustValueFor('player', state, pEff)
+    const pLust = this.tameDataManager.calculateLustValueFor('player', state, pEff, initiator)
     this.handlePlayerLustGain(pLust)
 
-    const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', state, pEff)
+    const pEnergy = this.tameDataManager.calculateEnergyValueFor('player', state, pEff, initiator)
     this.handlePlayerEnergyGain(pEnergy)
 
     return this.getSnapshot()
+  }
+
+  // [DUAL_ACTOR_COMMAND §4/§5] 双主体双指令拼贴执行（增量能力，additive，不替换现有单指令 executeCommand）。
+  // 局内一次生效指令 = playerCmd(玩家发起，「且」连接) + travelerCmd(旅客发起)。
+  //   - 各令独立：playerCmd 按 initiator='player'、travelerCmd 按 initiator='partner' 分算双主体欢愉/精力，
+  //     主动位鸡巴归各令发起方（§5.1 显式化）。
+  //   - 文本：两令各自产文本后经 composeDualText 以「且」拼贴，经快照 dualText/lastActionText 携带。
+  //   - 体位体力/冷却：本条生效指令作为一个物理动作，cool 递减与体位扣体力只结算一次（主令=playerCmd），
+  //     避免双扣——设计决策见 §9（数值口径后续可调）。
+  //   - 会话态：history 追加两令、暴露度各记一条。
+  // @returns 结算快照（含 dualText/lastActionText，供 GameMain.applySnapshot 统一刷新）
+  executeDualCommand(playerCmd: CommandState, travelerCmd: CommandState, playerText: string, travelerText: string): DateSessionSnapshot {
+    this.currentDual = { playerCmd: playerCmd, travelerCmd: travelerCmd }
+    this.ejacTriggered = false
+    this.lastState = playerCmd
+
+    // 拼贴文本
+    const duo = this.composeDualText(playerText, travelerText)
+    this.pendingDualText = duo.text
+    this.pendingActionText = duo.text
+
+    // 物理动作结算一次（cool 递减 + 体位扣体力），以玩家主令为准
+    this.handleStatsSettle(playerCmd)
+
+    // 各自结算（欢愉/精力）：playerCmd 由玩家发起，travelerCmd 由旅客发起
+    this.settleDualCommand(playerCmd, 'player')
+    this.settleDualCommand(travelerCmd, 'partner')
+
+    // 会话态记录
+    this.history.push(this.cloneState(playerCmd))
+    this.history.push(this.cloneState(travelerCmd))
+    this.recordExposure(playerCmd)
+    this.recordExposure(travelerCmd)
+
+    return this.getSnapshot()
+  }
+
+  // 对一条单指令做双主体欢愉/精力结算（由 executeDualCommand 内部使用）。
+  private settleDualCommand(state: CommandState, initiator: CalcTarget): void {
+    const eff = this.effProfile()
+    this.handlePartnerLustGain(this.tameDataManager.calculateLustValueFor('partner', state, eff, initiator))
+    this.handlePartnerEnergyGain(this.tameDataManager.calculateEnergyValueFor('partner', state, eff, initiator))
+    const pEff = this.playerEffProfile()
+    this.handlePlayerLustGain(this.tameDataManager.calculateLustValueFor('player', state, pEff, initiator))
+    this.handlePlayerEnergyGain(this.tameDataManager.calculateEnergyValueFor('player', state, pEff, initiator))
   }
 
   // ===== 双主体结算内部实现 =====
@@ -668,6 +874,9 @@ export class DateSessionManager {
       // 事件
       ejacTriggered: this.ejacTriggered,
       staminaExhausted: p.vitals.stamina <= 0,
+      // [§7] 衔接文本（存在才携带，供 UI 统一刷新）
+      lastActionText: this.pendingActionText.length > 0 ? this.pendingActionText : undefined,
+      dualText: this.pendingDualText.length > 0 ? this.pendingDualText : undefined,
       // 旅客自动化
       turn: this.turnOwner,
       sessionPhase: this.phase,

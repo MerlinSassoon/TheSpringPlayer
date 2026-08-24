@@ -72,8 +72,12 @@ export class TameDataManager {
   enumCommandCandidates(level: number = 1): CommandCandidate[] {
     return this.cs.enumCommandCandidates(level);
   }
-  organizeLanguage(currentCategoryIndex: number, replaceText: string): string {
-    return this.cs.organizeLanguage(currentCategoryIndex, replaceText);
+  organizeLanguage(currentCategoryIndex: number, replaceText: string, originName?: string): string {
+    return this.cs.organizeLanguage(currentCategoryIndex, replaceText, originName);
+  }
+  // [DUAL_ACTOR_COMMAND §4/§5] 对任意 CommandState 产文本并注入主体（供双指令拼贴渲染各令完成句）。
+  renderParagraphFor(state: CommandState, replaceText: string, originName?: string): string {
+    return this.cs.renderParagraphFor(state, replaceText, originName);
   }
   parseInstantCommand(instantCommand: string): CommandParseResult | null {
     return this.cs.parseInstantCommand(instantCommand);
@@ -100,13 +104,14 @@ export class TameDataManager {
   }
 
   // ===== 双主体（partner/player）计算，各自传入对应 LustProfile =====
-  calculateLustValueFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile): number {
-    return this.cs.calculateLustValueFor(target, state, new LustProfileProvider(lustProfile));
+  // initiator：本条单指令发起方（默认'player'；旅客发起单指令传'partner'，见 §5.1）
+  calculateLustValueFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile, initiator: CalcTarget = 'player'): number {
+    return this.cs.calculateLustValueFor(target, state, new LustProfileProvider(lustProfile), initiator);
   }
-  calculateEnergyValueFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile): number {
-    return this.cs.calculateEnergyValueFor(target, state, new LustProfileProvider(lustProfile));
+  calculateEnergyValueFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile, initiator: CalcTarget = 'player'): number {
+    return this.cs.calculateEnergyValueFor(target, state, new LustProfileProvider(lustProfile), initiator);
   }
-  calculateEjacStaminaCostFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile): number {
-    return this.cs.ejacStaminaCostFor(target, state, new LustProfileProvider(lustProfile));
+  calculateEjacStaminaCostFor(target: CalcTarget, state: CommandState, lustProfile: LustProfile, initiator: CalcTarget = 'player'): number {
+    return this.cs.ejacStaminaCostFor(target, state, new LustProfileProvider(lustProfile), initiator);
   }
 }

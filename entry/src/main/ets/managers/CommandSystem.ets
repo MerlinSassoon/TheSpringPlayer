@@ -601,8 +601,15 @@ export class CommandSystem {
     // 同动作（重点动作）：从"停留点"(末段终点 end 优先，否则起点 start) 继续延伸
     if (last.action === action) {
       const stay = last.end !== '' ? last.end : last.start;
+      // DUAL_ACTOR_COMMAND §2.4 放宽「原地连续重复」：
+      // 取消"连续选同一部位原地不可派生"拦截（旧版 return null）。
+      // 现已允许同一主体对同一部位连续重复动作 → 重置为单段「亲吻/爱抚X」，
+      // 作为 §2.3「旅客侧无动作可行 → 降级为重复当前指令」用例的直接承载。
+      // ⚠️ 严格保留「双段 used 部位唯一」：本分支只产单段（非两段叠加），
+      //    candidateLegal 的 used 闸门及 segmentHasPart / segmentTargetOverlaps 不放宽。
       if (optionParts === stay) {
-        return null; // 原地，无法派生新指令
+        next.segments = [{ action: action, start: optionParts, end: '' }];
+        return next; // 原地重复当前单动作
       }
       if (this.canReach(stay, optionParts)) {
         // V2 ① 延伸降级（§2.2）：亲吻X到Y 需 Lv2。Lv1 时去延伸 → 重置为单段新目标（亲吻Y），丢弃前缀。
@@ -763,7 +770,7 @@ export class CommandSystem {
   }
 
   // ===== 文本生成 =====
-  organizeLanguage(_currentCategoryIndex: number, replaceText: string): string {
+  organizeLanguage(_currentCategoryIndex: number, replaceText: string, originName?: string): string {
     let paragraph = ''
     if (this.currentState.kind === 'withdraw') {
       paragraph = this.getEndParagraph(this.sustainPosture);
@@ -771,49 +778,63 @@ export class CommandSystem {
     } else if (this.currentState.kind === 'ejaculate') {
       this.resetCommandState();
       paragraph = '两人一起射精';
-    } else if (this.currentState.kind === 'none') {
-      paragraph = `准备开始调教{target}...`;
     } else {
-      const lookup = this.lookupScenario(this.currentState)
-      if (lookup.precise) {
-        // 整串精写命中：文学优先（保留原行为）[体位持续句前言?] + 精写
-        const holding = lookup.posturePart
-        paragraph = holding
-          ? `${holding.action}，${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
-          : `${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
-      } else if (this.currentState.segments.length === 1 && lookup.segParts[0]) {
-        // B5-3 单段组合：整串未命中，单段落到「体位+段 / 无体位段」已有文本
-        const seg = lookup.segParts[0]
-        paragraph = lookup.posturePart
-          ? `${lookup.posturePart.action}，${seg.action}，${seg.body}，${seg.result}。\n`
-          : `${seg.action}，${seg.body}，${seg.result}。\n`
-      } else if (this.currentState.segments.length === 2 && lookup.segParts[0] && lookup.segParts[1]) {
-        // B5-4 双段组合（口/手双轨）：亲吻段=口系整句 + 爱抚段=手系连接 + 后段 result 收束
-        paragraph = this.composeDualTrack(lookup)
-      } else if (this.currentState.segments.length === 0) {
-        // 纯体位 / 体位转换（A到B）：无动作段，直接取整串（renderState）对应文本库文本
-        const sp = this.getStartParagraph(this.renderState(this.currentState))
-        paragraph = sp
-          ? `${sp.action}，${sp.body}，${sp.result}。\n`
-          : this.fallbackParagraph()
-      } else {
-        // B5-2 降级句：仍无任何语素时不再静默空屏，输出通用可读句（绝不为空）
-        paragraph = this.fallbackParagraph();
-      }
+      paragraph = this.organizeParagraph(this.currentState)
     }
-    return this.replaceTargetPlaceholder(paragraph, replaceText);
+    return this.injectSubjects(paragraph, originName, replaceText);
+  }
+
+  // 对任意 CommandState 产出一段（不 mutate currentState；供双指令拼贴渲染旅客令等非当前状态）。
+  // 与 organizeLanguage 的当前态核心逻辑一致；withdraw 的收束句按该态自身体位取 end。
+  organizeParagraph(state: CommandState): string {
+    if (state.kind === 'withdraw') {
+      return this.getEndParagraph(this.postureStay(state.posture))
+    }
+    if (state.kind === 'ejaculate') {
+      return '两人一起射精'
+    }
+    if (state.kind === 'none') {
+      return `准备开始调教{target}...`
+    }
+    const lookup = this.lookupScenario(state)
+    if (lookup.precise) {
+      // 整串精写命中：文学优先（保留原行为）[体位持续句前言?] + 精写
+      const holding = lookup.posturePart
+      return holding
+        ? `${holding.action}，${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
+        : `${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
+    } else if (state.segments.length === 1 && lookup.segParts[0]) {
+      const seg = lookup.segParts[0]
+      return lookup.posturePart
+        ? `${lookup.posturePart.action}，${seg.action}，${seg.body}，${seg.result}。\n`
+        : `${seg.action}，${seg.body}，${seg.result}。\n`
+    } else if (state.segments.length === 2 && lookup.segParts[0] && lookup.segParts[1]) {
+      return this.composeDualTrack(lookup, state)
+    } else if (state.segments.length === 0) {
+      const sp = this.getStartParagraph(this.renderState(state))
+      return sp
+        ? `${sp.action}，${sp.body}，${sp.result}。\n`
+        : this.fallbackParagraph(state)
+    }
+    return this.fallbackParagraph(state)
+  }
+
+  // 对任意 CommandState 产出文本并注入主体（§5.2），供双指令拼贴渲染各令（玩家/旅客）完成句。
+  renderParagraphFor(state: CommandState, replaceText: string, originName?: string): string {
+    const paragraph = this.organizeParagraph(state)
+    return this.injectSubjects(paragraph, originName, replaceText)
   }
 
   // B5-4 双段组合：口/手工具双轨，零动词提炼。
   // 亲吻段=口系（复用整句 action）；爱抚段=手系（去开头"你"，重框架）。
   // 形态：[体位前缀?] + 双动作并置 + 后段(result)收束。
   // 连接模板来自常量池 configs/TextTemplates（B5-6），运行时随机取一。
-  private composeDualTrack(lookup: ScenarioLookup): string {
+  private composeDualTrack(lookup: ScenarioLookup, state: CommandState): string {
     const segs = lookup.segParts
     const a = segs[0] ?? { action: '', body: '', result: '' }
     const b = segs[1] ?? { action: '', body: '', result: '' }
     // 段序的 action 类型：亲吻→口系；爱抚→手系
-    const kinds = this.currentState.segments.map((s) => s.action)
+    const kinds = state.segments.map((s) => s.action)
     const kissPart = kinds[0] === '亲吻' ? a : b
     const strokePart = kinds[0] === '亲吻' ? b : a
     const kissAct = this.stripYou(kissPart.action)
@@ -833,9 +854,9 @@ export class CommandSystem {
     return sentence.startsWith('你') ? sentence.substring(1) : sentence
   }
 
-  // B5-2 通用降级句：按当前指令的动作类型生成一句兜底文本，杜绝空串
-  private fallbackParagraph(): string {
-    const seg = this.currentState.segments[this.currentState.segments.length - 1]
+  // B5-2 通用降级句：按指定指令的动作类型生成一句兜底文本，杜绝空串
+  private fallbackParagraph(state: CommandState): string {
+    const seg = state.segments[state.segments.length - 1]
     const verb = seg ? (seg.action === '爱抚' ? '爱抚' : '亲吻') : '爱抚'
     return `你继续对{target}的${verb}。\n`
   }
@@ -898,8 +919,28 @@ export class CommandSystem {
     return null
   }
 
-  replaceTargetPlaceholder(text: string, replaceText: string): string {
-    return text.replace(/{target}/g, replaceText);
+  // 主体代词注入（DUAL_ACTOR_COMMAND.md §5.2）。
+  // 文本库已把主语占位统一为 {origin}（指令发起者） / {target}（指令接收者），两者语义互斥。
+  // 替换规则（在组合文本完成后统一执行，粒度=整条指令串内成立）：
+  //   - {origin}  → originName（发起者名；缺省回退为「我」）
+  //   - {target}  → 仅第一个出现的替换为 targetName（接收者名），其余出现的替换为「他/她」
+  //                 （旅客性别固定「他」，见 §5.2）
+  // 历史兼容：过去文本库只用 {target} 且全量替换为对象名；现按规则的「首现名+其余他」收敛。
+  injectSubjects(text: string, originName?: string, targetName?: string): string {
+    if (!text) return text
+    // 先注入 {origin}（发起者视角）
+    const origin = (originName && originName.length > 0) ? originName : '我'
+    let out = text.replace(/{origin}/g, origin)
+    // 再按「首现名 + 其余他」注入 {target}
+    const target = (targetName && targetName.length > 0) ? targetName : ''
+    if (out.indexOf('{target}') < 0) return out
+    let used = false
+    out = out.replace(/{target}/g, () => {
+      const v = used ? '他' : target
+      used = true
+      return v
+    })
+    return out
   }
 
   // ===== 数值计算 =====
@@ -978,15 +1019,17 @@ export class CommandSystem {
   // 解析某 target 的"敏感度部位"（欢愉值主体器官）：
   //   亲吻：partner=目标部位，player=嘴唇
   //   爱抚：partner=目标部位，player=手指
-  //   主动体位：partner=后穴，player=鸡巴
-  //   被动体位：partner=鸡巴，player=后穴
-  private resolveLustBody(target: CalcTarget, info: LustCommandInfo): string {
+  //   体位：主动/被动决定鸡巴/后穴。DUAL_ACTOR_COMMAND §5.1「主体与作用方向显式化」：
+  //       主动位（鸡巴）归「指令发起方」activeActor（initiator），被动位（后穴）归相对方。
+  //       默认 initiator='player'（现有玩家发起语义不变）；旅客发起单指令时传 'partner' 使器官分配翻转。
+  // 统一式：organ = ((target===activeActor) === postureActive) ? '鸡巴' : '后穴'
+  private resolveLustBody(target: CalcTarget, info: LustCommandInfo, initiator: CalcTarget = 'player'): string {
     const posture = info.baseKind
     const isPosture = this.lustRates.postures[posture] !== undefined
     if (isPosture) {
       const active = posture.includes('（主动）')
-      if (target === 'player') return active ? '鸡巴' : '后穴'
-      return active ? '后穴' : '鸡巴'
+      const result = (target === initiator) === active ? '鸡巴' : '后穴'
+      return result
     }
     const action = info.baseKind // 亲吻/爱抚
     if (target === 'player') {
@@ -1007,13 +1050,14 @@ export class CommandSystem {
     return out
   }
 
-  // 解析某 target 的精力值性器官（亲吻/爱抚对玩家无性器官→返回''，敏感度置0计算；体位：主动/被动决定鸡巴/后穴）
-  private resolveEnergyOrgan(target: CalcTarget, info: LustCommandInfo): string {
+  // 解析某 target 的精力值性器官（亲吻/爱抚对玩家无性器官→返回''，敏感度置0计算；
+  // 体位：主动/被动决定鸡巴/后穴，主动位归 initiator（§5.1 显式化，默认'player'保持现有语义）。
+  private resolveEnergyOrgan(target: CalcTarget, info: LustCommandInfo, initiator: CalcTarget = 'player'): string {
     const isPosture = this.lustRates.postures[info.baseKind] !== undefined
     if (isPosture) {
       const active = info.baseKind.includes('（主动）')
-      if (target === 'player') return active ? '鸡巴' : '后穴'
-      return active ? '后穴' : '鸡巴'
+      const result = (target === initiator) === active ? '鸡巴' : '后穴'
+      return result
     }
     if (target === 'player') {
       return ''
@@ -1027,7 +1071,8 @@ export class CommandSystem {
 
   // 双主体欢愉值：公式同 calc，但敏感度部位按 target 解析，且各自用各自 persona。
   // 词条指令增伤按指令类型取：体位指令取体位增伤、亲吻取亲吻增伤、爱抚取爱抚增伤。
-  calculateLustValueFor(target: CalcTarget, state: CommandState, persona: PersonaProvider): number {
+  // initiator：本条单指令的发起方（默认'player'；旅客发起单指令时传'partner'，见 §5.1）。
+  calculateLustValueFor(target: CalcTarget, state: CommandState, persona: PersonaProvider, initiator: CalcTarget = 'player'): number {
     const cmd = this.renderState(state)
     const info = this.parseLustInfo(state)
     const tag = target === 'player' ? '玩家' : '约会对象'
@@ -1037,7 +1082,7 @@ export class CommandSystem {
     }
     const traitBonus = this.commandTraitBonus(info.baseKind, persona)
     const cmdTerm = 1 + info.baseRate * (1 + info.syncRate + traitBonus)
-    const baseBodyNode = this.resolveLustBody(target, info)
+    const baseBodyNode = this.resolveLustBody(target, info, initiator)
     const syncNodes = this.resolveSyncBodies(target, info)
     let bodyTerm = 1
     let baseSens = 0
@@ -1115,7 +1160,8 @@ export class CommandSystem {
 
   // 双主体精力值：敏感度 = target 的性器官；亲吻/爱抚对玩家没有性器官 → 敏感度自然为 0（仍走完整公式）。
   // 词条精力增伤作为「独立乘区」乘入：(1 + energyBonus)。
-  calculateEnergyValueFor(target: CalcTarget, state: CommandState, persona: PersonaProvider): number {
+  // initiator：本条单指令发起方（默认'player'，见 §5.1）。
+  calculateEnergyValueFor(target: CalcTarget, state: CommandState, persona: PersonaProvider, initiator: CalcTarget = 'player'): number {
     const cmd = this.renderState(state)
     const info = this.parseLustInfo(state)
     const tag = target === 'player' ? '玩家' : '约会对象'
@@ -1123,7 +1169,7 @@ export class CommandSystem {
       return 0
     }
     const energyBonus = persona.getEnergyBonus()
-    const organ = this.resolveEnergyOrgan(target, info)
+    const organ = this.resolveEnergyOrgan(target, info, initiator)
     const sens = organ ? persona.getBodySensitivity(organ).base : 0
     const value = sens * (1 + info.baseRate) * (1 + persona.getLustMultiplier()) * (1 + energyBonus)
     this.energySettleCount++
@@ -1136,13 +1182,14 @@ export class CommandSystem {
   }
 
   // 双主体射精扣体力：性器官敏感度 × (1 + 欢愉倍率 + 射精词条)
-  ejacStaminaCostFor(target: CalcTarget, state: CommandState, persona: PersonaProvider): number {
+  // initiator：本条单指令发起方（默认'player'，见 §5.1）。
+  ejacStaminaCostFor(target: CalcTarget, state: CommandState, persona: PersonaProvider, initiator: CalcTarget = 'player'): number {
     const cmd = this.renderState(state)
     const info = this.parseLustInfo(state)
     const tag = target === 'player' ? '玩家' : '约会对象'
     if (!info.baseKind) return 0
     const sexBonus = persona.getSexBonus()
-    const organ = this.resolveEnergyOrgan(target, info)
+    const organ = this.resolveEnergyOrgan(target, info, initiator)
     const sens = organ ? persona.getBodySensitivity(organ).base : 0
     const cost = sens * (1 + persona.getLustMultiplier() + sexBonus)
     // ===== 计算过程日志（受 LOG_NUMERIC_DETAIL 控制）=====

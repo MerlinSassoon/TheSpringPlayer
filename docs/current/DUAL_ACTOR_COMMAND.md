@@ -1,6 +1,6 @@
 # 双主体双指令 · 拼贴方案（DUAL_ACTOR_COMMAND · 设计留档）
 
-> **状态：`⸙ 设计稿 / 待落地`**（本文件为方案讨论的收敛留档，供后续实施引用；非唯一真源，落地时再并入各系统文档）。
+> **状态：`◐ 已落地（待真人编译/真机验证）`**（原为设计留档；现双指令完整链路已按 §8 落地：数据/文本/派生约束/持有/结算/生成/UI 回合接入均已实现，见 §9 落地进度。剩余待办=真机验证与并入各系统文档）。
 > **一句话**：把「旅客阶段 + 玩家阶段」从「严格交替、单主体单指令」演进为**局内一次双主体双指令拼贴**——两条各自独立的指令（分别约束/过滤/降级/算数值/产文本），以「且」关系拼贴为一条当前生效指令。
 > 关联：指令派生状态机 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2；文本系统 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；旅客自动化 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) / [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md)；部署路线 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) §4.2。
 
@@ -170,19 +170,43 @@ export const AND_TRACK_TEMPLATES: string[] = [
 
 | 文件 | 改动 |
 |---|---|
-| `configs/TextTemplates.ets` | 新增 `AND_TRACK_TEMPLATES`（§5.3） |
-| `configs/GameConfig.ets` / 新 `configs/DualReach.ets` | 空间兼容表数据集（§2.1）；相关阈值/参数 |
-| `managers/CommandSystem.ets` | 空间兼容前置过滤 + 降级（§2.2/§2.3）；重复指令约束放宽（§2.4） |
-| `managers/DateSessionManager.ets` | 双指令持有结构 `currentDual`（§4）；各自结算（§5.1）；拒绝/射精占位（§6）；消息产出（§7） |
-| `managers/TravelerAutomationManager.ets` | 旅客单指令生成器与空间兼容交互（§3） |
-| `configs/TextTemplates.ets` 主体注入 | 句首主语注入占位过渡（§5.2） |
-| `pages/GameMain.ets` | `applySnapshot` 刷新 `lastActionText`；旅客/玩家指令文本入对话流（§7） |
-| `entry/src/main/resources/rawfile/reachability.json` | 增补 `dual_reach`（§2.1） |
+| `configs/TextTemplates.ets` | ✅ **已落地** `AND_TRACK_TEMPLATES`（§5.3） |
+| `configs/GameConfig.ets` / 新 `configs/DualReach.ets` | ✅ **已落地** 新增 `configs/DualReach.ets`（`DualReachTable`/`DualReachNode` 类型 + `DEFAULT_DUAL_REACH` 初始占位表，§2.1）+ 导出纯函数 `dualReachableParts`/`canDualReach`（§2.2 前置查询）+ `oppositePosture`（§3.1 对偶体位） |
+| `managers/CommandSystem.ets` | ✅ **已落地** 主体代词注入 `injectSubjects`（§5.2）；✅ 重复指令约束放宽（§2.4）；✅ `resolveLustBody`/`resolveEnergyOrgan` + `calculateLustValueFor`/`calculateEnergyValueFor`/`ejacStaminaCostFor` 增 `initiator`（§5.1 显式化）；✅ 抽出 `organizeParagraph(state)`/新增 `renderParagraphFor`（§4/§5.2 任意状态文本） |
+| `managers/DateSessionManager.ets` | ✅ **已落地（增量）** 双指令持有结构 `currentDual` + `DualCommand`/`DualCommandText` + `getCurrentDual`/`setCurrentDual`/`clearCurrentDual` + `composeDualText`（§4/§5.3）；✅ `executeCommand` 增 `initiator`、新增 `executeDualCommand`/`settleDualCommand`（§4/§5.1）；✅ `DateSessionSnapshot` 增 `lastActionText?`/`dualText?` + `getSnapshot` 携带（§7）；✅ 空间兼容前置过滤生成器 `beginTravelerTurnDual` + `isValidPosture`（§2.2/§2.3/§3.1）；拒绝/射精占位（§6） |
+| `managers/TravelerAutomationManager.ets` | 旅客单指令生成器与空间兼容交互（§3） ⏳ 后续轮次 |
+| `configs/TextTemplates.ets` 主体注入 | ✅ **已落地** `CommandSystem.injectSubjects`（§5.2，见下） |
+| `pages/GameMain.ets` | ✅ **已落地** `handleOrganizeLanguage` 透传玩家名作 `{origin}`（§5.2）；✅ `applySnapshot` 于快照携带 `dualText`/`lastActionText` 时统一入对话流（§7）；✅ `handleCommandExecute` 改为双指令回合驱动（`beginTravelerTurnDual` + `executeDualCommand`，§4 阶段 B） |
+| `entry/src/main/resources/rawfile/reachability.json` | ✅ **已落地** 增补 `dual_reach`（§2.1，与 `DEFAULT_DUAL_REACH` 同步） |
 | `entry/src/main/resources/rawfile/scenarios_interaction.json` | 主体占位改造 **✅ 已由工作负责人自行完成**（`{origin}`/`{target}`，见 §5.2） |
+
+> 落地顺序：本方案按「数据/配置地基 → 派生约束 → 双指令持有/结算 → UI 回合接入」分轮次推进，
+> 每轮保证「小步、可构建、行为可控」（见 §0 演进铁律）。当前已交付双指令完整链路：地基 + 主体注入 + 重复约束放宽 + 双指令持有/结算/生成 + UI 回合驱动（上表标注 ✅）。待办收敛为真机验证。
+
+### §5.2 主体代词注入（本轮落地说明）
+- `CommandSystem.organizeLanguage` 增 `originName?: string` 第三参，组合文本完成后统一经 `injectSubjects` 注入。
+- `injectSubjects(text, originName, targetName)` 规则：`{origin}` → 发起者名（缺省"我"）；`{target}` → 首现替换为接收者名、其余替换为「他」。
+- 调用链透传：`CommandPanel(onOrganizeLanguage)` → `GameMain.handleOrganizeLanguage`（注入 `playerRef.name` 为 origin）→ `TameDataManager.organizeLanguage` → `CommandSystem.organizeLanguage`。
+- 行为对齐：过去 `{target}` 全量替换为对象名；现收敛为「首现名 + 其余他」。旅客性别固定「他」。
 
 ---
 
 ## 9. 待办与押后项
+
+**落地进度（分轮次推进，逐条勾除）：**
+- [x] **地基（数据/配置）**：新增 `configs/DualReach.ets`（类型 + `DEFAULT_DUAL_REACH` 初始占位表，§2.1）+ `reachability.json` 增补 `dual_reach`（§2.1，两处数据同步一致）。
+- [x] **连接模板**：`configs/TextTemplates.ets` 新增 `AND_TRACK_TEMPLATES`（§5.3）。
+- [x] **主体代词注入（§5.2）**：`CommandSystem.injectSubjects` + `organizeLanguage` 增 `originName` + 调用链透传（见 §8 说明）。
+- [x] **重复指令约束放宽（§2.4）**：`CommandSystem.deriveActionState` 放宽 `optionParts === stay` 原地拦截——同动作同部位「原地连续重复」改为重置为单段「亲吻/爱抚X」（作为 §2.3「旅客侧无动作→重复当前指令」的承载）。⚠️ 严格保留 `candidateLegal` 的 `used` 双段部位唯一闸门与本分支只产单段，不放宽 `segmentHasPart`/`segmentTargetOverlaps`。该放宽为派生约束/置灰层，**与 `gen_legal_commands.py` 派生计数无关**（脚本按平铺状态枚举，本分支仅影响连续派生状态机），亦非文本覆盖率回归。
+- [x] **空间兼容查询（§2.2 前置纯函数）**：`DualReach.ets` 新增导出纯函数 `dualReachableParts` / `canDualReach`——给定「我方动作+部位 + 对方动作」取对方可达部位集 / 判空间可达。已用 Node 对照 `reachability.json dual_reach` 验证（亲吻脸颊 → 对方可爱抚 手臂/胸肌；缺表条目返回空数组）。
+- [x] **双指令持有结构 + 拼贴文本（§4/§5.3 增量）**：`DateSessionManager` 新增 `DualCommand` / `DualCommandText` 类型、`currentDual` 持有结构与 `getCurrentDual`/`setCurrentDual`/`clearCurrentDual` 访问器，以及 `composeDualText(playerText, travelerText)` 拼贴纯函数（取 `AND_TRACK_TEMPLATES` 随机一条「且」连接；单句为空时退化为另一句）。本轮为**增量落地**：仅提供结构与工具，**未替换**现有严格交替回合流的执行路径（§4 阶段 B 再接入 `executeCommand`/`beginTravelerTurn`）。
+- [x] **主体与作用方向显式化（§5.1）**：`CommandSystem` 的 `resolveLustBody`/`resolveEnergyOrgan` 改用统一式 `organ = ((target===initiator)===active) ? 鸡巴 : 后穴`，新增可选参 `initiator: CalcTarget='player'`；`calculateLustValueFor`/`calculateEnergyValueFor`/`ejacStaminaCostFor`（及 `TameDataManager` 对应包装）增加 `initiator` 透传。默认 'player' 保持现有玩家发起语义零变化；旅客发起单指令传 'partner' 使器官分配翻转（主动位鸡巴归发起方）。已用 Node 对照主/被动位验证八组分配正确。
+- [x] **体位主动/被动对偶（§3.1）**：`DualReach.ets` 新增 `oppositePosture(posture)` 纯函数——给定「传教士位（主动）」返回「传教士位（被动）」等对偶体位。已用 Node 对照 `option_parts.json` 全部 10 个体位变体验证对偶存在且幂等（involutive）。
+- [x] **双指令拼贴执行 + 快照衔接文本（§4/§5.1/§7 增量）**：`DateSessionManager` 新增 `executeDualCommand(playerCmd, travelerCmd, playerText, travelerText)` 双指令拼贴执行路径——各令按 `initiator`（playerCmd='player'、travelerCmd='partner'）分算双主体欢愉/精力，物理动作（cool/体位体力）只结算一次（设计决策，见 §9），`composeDualText` 产拼贴文本；`executeCommand` 增可选 `initiator`；`DateSessionSnapshot` 增 `lastActionText?`/`dualText?`，`getSnapshot` 经 `pendingActionText`/`pendingDualText` 携带；`GameMain.applySnapshot` 于快照携带文本时统一入对话流（§7）。**additive**：不替换现有严格交替回合流，`executeDualCommand` 待 UI 接入调用。
+- [x] **空间兼容前置过滤生成器（§2.2/§2.3/§3.1 引擎）**：`DateSessionManager` 新增 `beginTravelerTurnDual(playerCmd)` 旅客单指令生成器——玩家体位指令→取 `oppositePosture` 对偶体位（§3.1）；玩家动作段→用 `dualReachableParts` 对旅客候选做空间兼容前置过滤（§2.2），无可达候选时降级为「重复当前指令」复用玩家指令形态（§2.3）。已用 Node 对照真实 `dual_reach` 验证过滤（亲吻脸颊→旅客可吻 额头/鼻梁/脖颈、可爱抚 手臂/胸肌，嘴唇/胸肌被吻阻挡）。**additive**：`beginTravelerTurn` 保持不变，UI 回合驱动（阶段 B）用本方法替代。
+- [x] **任意状态文本渲染（§4/§5.2 引擎补齐）**：`CommandSystem` 抽出 `organizeParagraph(state)`（按给定 CommandState 产句，不 mutate currentState）并新增 `renderParagraphFor(state, replaceText, originName)` 主体注入完成句；`TameDataManager` 透传。使双指令拼贴能渲染旅客令（非当前态）完成句。
+- [x] **接入回合流（§4 阶段 B）**：`GameMain.handleCommandExecute` 改为双指令回合驱动——玩家令（面板派生）「且」旅客令（`beginTravelerTurnDual`，无可派生回退为重复玩家令）→ `renderParagraphFor` 渲染两令完成句 → `executeDualCommand` 双结算 → 拼贴文本经快照 `dualText` 入对话流。回合归玩家（无严格交替）。现有单指令 `playerExecuteCommand` 路径保留供拒绝/降级场景回退。
+- [ ] **真机验证（交真人）**：编译 + DevEco 真机抽查双指令驱动回合（玩家/旅客双令拼贴、空间兼容降级、对偶体位、文本入对话流、存读档回归）。
 
 **押后（工作负责人明确 record、非本次落地）：**
 - [x] §2.3 / §2.4 重复指令**文本的特意匹配**（旅客侧无动作时降级为「重复当前指令」，该「重复」的文本需特意匹配——押后）。
@@ -191,6 +215,7 @@ export const AND_TRACK_TEMPLATES: string[] = [
 **已解决 / 澄清（工作负责人已确认）：**
 - **文本库主体占位改造**：✅ 已解决。仅 7 个「我」，已手动替换为「你」；一组文本中「你/`{origin}`」只代表指令**发起者**，「他/`{target}`」只代表指令**接收者**，两者互斥、无混乱。已自行替换：发起者 → `{origin}`，接收者 → `{target}`；**仅文本中第一次出现的 `{target}` 替换为旅客名**。替换规则见 §5.2。
 - **重复指令约束放宽**：✅ 澄清。放宽**与覆盖率工具无关**——这是**指令派生的约束规则**，并通过**提前置灰**的方式约束（`deriveActionState` 原地/重叠返回 `null` 的拦截属派生与置灰层，非文本生成/覆盖率层）。需作为派生约束 + 置灰机制理解，而非计入文本覆盖率回归。
+- **双指令体位体力/冷却（§5.1 数值决策）**：✅ 已定（本轮落地口径）。双指令拼贴作为「一次物理动作」，`executeDualCommand` 中 cool 递减与体位扣体力**只结算一次**（以玩家主令为准），避免双扣；两令欢愉/精力各自结算。数值口径待真机验证后可按需调。
 
 ---
 
