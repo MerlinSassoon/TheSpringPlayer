@@ -6,7 +6,7 @@
 //   - 拒绝统计（连续 + 累计）与提前结束判定（阈值/概率配置化）
 // 依赖方向：managers → models/configs，不 import 任何 UI。
 import { CommandCandidate } from './CommandSystem'
-import { TravelerPreference, RefusalReason, TravelerRefusalStats } from '../models/TravelerAutomation'
+import { TravelerPreference, TravelerActionWeights, RefusalReason, TravelerRefusalStats } from '../models/TravelerAutomation'
 import {
   TRAVELER_ROTATION_SUPPRESSION, EARLY_EXIT_PROBABILITY, REFUSAL_THRESHOLD_COUNT,
   PERSISTENCE_ENERGY_COST, PERSISTENCE_MAX_ATTEMPTS
@@ -27,17 +27,21 @@ export class TravelerAutomationManager {
   // 轮换抑制：候选的渲染串与末条指令相同时乘抑制因子，降低连续重复。
   weightCandidate(c: CommandCandidate, pref: TravelerPreference, lastRender: string, render: (c: CommandCandidate) => string): number {
     let catWeight = 0
-    const cat = c.categoryIndex
-    if (cat === 0) {
-      catWeight = this.coeff(pref, '__action_kiss__') + (pref.bodyWeights[c.optionParts] ?? 0)
-    } else if (cat === 1) {
-      catWeight = this.coeff(pref, '__action_stroke__') + (pref.bodyWeights[c.optionParts] ?? 0)
+    // [REVIEW S4] 动作类型不再依赖 categoryList 下标顺序（原 cat===0/1 会随词表重排/插入静默错配），
+    //   改从结构化候选 `nextState.segments[0].action` 取动作（亲吻→kiss 系数、爱抚→stroke 系数；无动作段→纯体位）。
+    // [REVIEW S2] 动作系数从 pref.actionWeights 读，不再用 '__action_*__' 魔法键。
+    const seg0 = c.nextState.segments && c.nextState.segments.length > 0 ? c.nextState.segments[0] : null
+    const action = seg0 ? seg0.action : ''
+    if (action === '亲吻') {
+      catWeight = this.actionCoeff(pref, 'kiss') + (pref.bodyWeights[c.optionParts] ?? 0)
+    } else if (action === '爱抚') {
+      catWeight = this.actionCoeff(pref, 'stroke') + (pref.bodyWeights[c.optionParts] ?? 0)
     } else {
-      // 操干：完整体位名 = optionParts（categoryItem），对齐 postureWeights key
+      // 纯体位（无动作段）：完整体位名 = optionParts（categoryItem），对齐 postureWeights key
       const fullPosture = `${c.optionParts}（${c.categoryItem}）`
       catWeight = (pref.postureWeights[fullPosture] ?? 0) !== 0
         ? pref.postureWeights[fullPosture]
-        : this.coeff(pref, '__action_sex__')
+        : this.actionCoeff(pref, 'sex')
     }
     // 基础保底权重，避免全 0 时退化为均匀（也保证每个候选非负）
     let w = catWeight + 0.5
@@ -47,37 +51,59 @@ export class TravelerAutomationManager {
     return w < 0 ? 0 : w
   }
 
-  private coeff(pref: TravelerPreference, key: string): number {
-    return (pref && pref.bodyWeights && pref.bodyWeights[key]) ?? 0
+  // [REVIEW S2] 读动作大类权重（kiss/stroke/sex），缺失为 0。
+  private actionCoeff(pref: TravelerPreference, key: 'kiss' | 'stroke' | 'sex'): number {
+    const aw = pref ? pref.actionWeights : undefined
+    if (!aw) {
+      return 0
+    }
+    if (key === 'kiss') {
+      return aw.kiss ?? 0
+    }
+    if (key === 'stroke') {
+      return aw.stroke ?? 0
+    }
+    return aw.sex ?? 0
   }
 
   // ===== [M3 分层占位] 性格/职业 → 动作倾向权重（§7.1，初版只铺少量静态标签）=====
   // 分层优先级：性癖词条 > 性格 > 职业。本函数产出「性格/职业」层的动作系数，
-  // 由上层把 词条层(sumTraitsToPreference) + 本层 合并成最终 TravelerPreference。
-  // 返回的键与 sumTraitsToPreference 约定一致（'__action_kiss__' 等 + 部位/体位偏好）。
-  static personalityWeights(personality: string, profession: string): Record<string, number> {
-    const w: Record<string, number> = {}
+  // 由上层把 词条层(sumTraitsToPreference 的 actionWeights) + 本层 合并成最终 TravelerPreference。
+  // [REVIEW S2] 返回动作大类权重（kiss/stroke/sex），不再返回 '__action_*__' 魔法键。
+  static personalityWeights(personality: string, profession: string): TravelerActionWeights {
+    const w: TravelerActionWeights = {}
     const p = personality ? personality.trim() : ''
     const f = profession ? profession.trim() : ''
     // 性格 → 倾向（主动/被动/亲吻/爱抚 系数）
-    if (p.includes('清冷')) { w['__action_stroke__'] = (w['__action_stroke__'] ?? 0) + 0.2 }
-    if (p.includes('开放') || p.includes('外向')) { w['__action_sex__'] = (w['__action_sex__'] ?? 0) + 0.2 }
-    if (p.includes('害羞') || p.includes('懦弱')) { w['__action_stroke__'] = (w['__action_stroke__'] ?? 0) + 0.1 }
-    if (p.includes('热情')) { w['__action_kiss__'] = (w['__action_kiss__'] ?? 0) + 0.15 }
+    if (p.includes('清冷')) { w.stroke = (w.stroke ?? 0) + 0.2 }
+    if (p.includes('开放') || p.includes('外向')) { w.sex = (w.sex ?? 0) + 0.2 }
+    if (p.includes('害羞') || p.includes('懦弱')) { w.stroke = (w.stroke ?? 0) + 0.1 }
+    if (p.includes('热情')) { w.kiss = (w.kiss ?? 0) + 0.15 }
     // 职业 → 少量标签影响（仅某几类职业给动作系数）
-    if (f.includes('仆') || f.includes('侍')) { w['__action_kiss__'] = (w['__action_kiss__'] ?? 0) + 0.1 }
-    if (f.includes('医') || f.includes('师')) { w['__action_stroke__'] = (w['__action_stroke__'] ?? 0) + 0.1 }
+    if (f.includes('仆') || f.includes('侍')) { w.kiss = (w.kiss ?? 0) + 0.1 }
+    if (f.includes('医') || f.includes('师')) { w.stroke = (w.stroke ?? 0) + 0.1 }
     return w
   }
 
-  // 按权重随机挑一条候选（均匀采样于加权池）
+  // 按权重随机挑一条候选（均匀采样于加权池）。
+  // [REVIEW M6] 增加形状/有限性校验：
+  //   - 权重与候选数量未对齐、或含非有限/负值权重时，退化为「均匀随机」挑取，
+  //     避免此前 `r -= NaN` → 恒返回末项且无任何报错的静默错误。
   pickWeighted(candidates: CommandCandidate[], weights: number[]): CommandCandidate | null {
     if (candidates.length === 0) {
       return null
     }
+    if (!weights || weights.length !== candidates.length) {
+      return candidates[Math.floor(Math.random() * candidates.length)]
+    }
+    // 清洗权重：非有限/负值归 0（保底非负），再求总权重
+    const safe: number[] = []
     let total = 0
-    for (const w of weights) {
-      total += w
+    for (let i = 0; i < candidates.length; i++) {
+      const w = weights[i]
+      const v = (typeof w === 'number' && w === w && w > 0) ? w : 0
+      safe.push(v)
+      total += v
     }
     if (total <= 0) {
       // 权重全 0 → 等价均匀
@@ -85,7 +111,7 @@ export class TravelerAutomationManager {
     }
     let r = Math.random() * total
     for (let i = 0; i < candidates.length; i++) {
-      r -= weights[i]
+      r -= safe[i]
       if (r <= 0) {
         return candidates[i]
       }

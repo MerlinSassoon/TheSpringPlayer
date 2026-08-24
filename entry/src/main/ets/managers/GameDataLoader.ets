@@ -57,8 +57,8 @@ async function loadData(context: Context): Promise<LoadedGameData> {
     const reachabilityRaw: Uint8Array = await resMgr.getRawFileContent('reachability.json');
     const reachabilityJson: string = util.TextDecoder.create('utf-8').decodeToString(reachabilityRaw);
     const reachabilityDoc: Record<string, Object> = JSON.parse(reachabilityJson) as Record<string, Object>;
-    const actions = (reachabilityDoc['actions'] as Record<string, Object>) || {};
-    const reachTable = actions['亲吻'] as ReachabilityTable || {};
+    const actions: Record<string, Object> = (reachabilityDoc['actions'] as Record<string, Object>) || {};
+    const reachTable: ReachabilityTable = (actions['亲吻'] as ReachabilityTable) || {};
 
     const lustRatesRaw: Uint8Array = await resMgr.getRawFileContent('lust_stats.json');
     const lustRatesJson: string = util.TextDecoder.create('utf-8').decodeToString(lustRatesRaw);

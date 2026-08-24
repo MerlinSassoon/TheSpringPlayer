@@ -125,6 +125,8 @@ export function dualReachableParts(
   if (!byAction) return []
   const node = byAction[myPart]
   if (!node) return []
+  // [REVIEW M4] 白名单校验：otherAction 非「亲吻/爱抚」时返回 []（此前非「亲吻」都静默当「爱抚」→ 误判可达）。
+  if (otherAction !== '亲吻' && otherAction !== '爱抚') return []
   return otherAction === '亲吻' ? node.peer_kiss : node.peer_stroke
 }
 
@@ -144,15 +146,34 @@ export function canDualReach(
 // 体位名形如「传教士位（主动）」「传教士位（被动）」；主动 ⇄ 被动成对（每体位双变体均在 option_parts.json）。
 // 双指令拼贴时：配合侧的执行体位 = 发起侧体位的「对偶体位」（配合=站到被动位/主动位接应），而非自由挑选。
 // 返回相反标记的完整体位名；非体位标记（无「（主动）」「（被动）」）或未知变体原样返回。
+//
+// [REVIEW M3] 修复「A到B」转换态与指针顺序依赖：
+//   - 转换态（如「火车便当（主动）到火车便当（被动）」）：只翻转**落点/目标体位**（最后一个「到」之后）的标记，
+//     不翻转出发体位——此前 `String.replace` 只翻首处标记，会翻成「A（被动）到B（被动）」语义错。
+//   - 普通体位（无「到」）：翻转唯一标记即可。
 const ACTIVE_MARK = '（主动）'
 const PASSIVE_MARK = '（被动）'
+const TO_SEP = '到'
 export function oppositePosture(posture: string): string {
   if (!posture) return posture
-  if (posture.indexOf(ACTIVE_MARK) >= 0) {
-    return posture.replace(ACTIVE_MARK, PASSIVE_MARK)
+  // 定位目标体位段：转换态取「最后一个『到』」之后为落点；普通体位整串即目标。
+  const stay = posture.lastIndexOf(TO_SEP)
+  const hasConversion = stay >= 0
+  const head = hasConversion ? posture.substring(0, stay + TO_SEP.length) : ''
+  const target = hasConversion ? posture.substring(stay + TO_SEP.length) : posture
+  const flipped = flipPostureMark(target)
+  return hasConversion ? head + flipped : flipped
+}
+
+// 翻转单个体位名的主动/被动标记（取末一处标记，避免多段/拼接误翻；无标记原样返回）。
+function flipPostureMark(name: string): string {
+  const ai = name.lastIndexOf(ACTIVE_MARK)
+  const pi = name.lastIndexOf(PASSIVE_MARK)
+  if (ai >= 0 && ai > pi) {
+    return name.substring(0, ai) + PASSIVE_MARK + name.substring(ai + ACTIVE_MARK.length)
   }
-  if (posture.indexOf(PASSIVE_MARK) >= 0) {
-    return posture.replace(PASSIVE_MARK, ACTIVE_MARK)
+  if (pi >= 0 && pi > ai) {
+    return name.substring(0, pi) + ACTIVE_MARK + name.substring(pi + PASSIVE_MARK.length)
   }
-  return posture
+  return name
 }

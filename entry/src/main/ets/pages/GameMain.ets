@@ -6,6 +6,7 @@ import { StatusBar } from '../components/gameMainComponents/StatusBar'
 import { ScenarioInteractionArea } from '../components/gameMainComponents/ScenarioInteractionArea'
 import { CommandPanel } from '../components/gameMainComponents/CommandPanel'
 import { DateSessionManager, DateSessionSnapshot } from '../managers/DateSessionManager'
+import { decodeSceneAction, sceneInitiatedByTraveler } from '../managers/CommandRouter'
 import { CharacterManager } from '../managers/CharacterManager'
 import { CharacterInstance } from '../models/Character'
 import { AppExit } from '../utils/AppExit'
@@ -110,22 +111,13 @@ struct GameMain {
   // 而是经 stageSceneActionX 暂存为双指令「玩家单令基准 X」，并把 X 首句带入对话流；后续由旅客后台配合/玩家面板动作并入首回合。
   private tryApplySceneAction(params: Record<string, string>): void {
     if (!this.session) return
-    if (!params || params['sceneStateKind'] !== 'normal') return
-    const state: CommandState = {
-      kind: 'normal',
-      posture: params['sceneStatePosture'] ?? '',
-      segments: params['sceneStateSegAction']
-        ? [{
-            action: params['sceneStateSegAction'],
-            start: params['sceneStateSegStart'] ?? '',
-            end: params['sceneStateSegEnd'] ?? ''
-        }]
-        : []
-    }
-    if (params['sceneInitiator'] === 'traveler') {
+    // [REVIEW M7] 经 CommandRouter.decodeSceneAction 还原进局初始指令（内含「sceneStateKind !== 'normal'」gate 逻辑）。
+    const state = decodeSceneAction(params)
+    if (!state) return
+    if (sceneInitiatedByTraveler(params)) {
       // 旅客反搭讪动作暂存，交由玩家弹窗响应（配合→acceptAsPlayer 复账进回合）
       this.session.setTravelerPending(state)
-      this.travelerPromptText = `${this.character?.name ?? '旅客'}想${this.sceneLabel(state)}`
+      this.travelerPromptText = this.buildTravelerPrompt(state)
       this.showTravelerPrompt = true
       this.turnLabel = '旅客的回合'
       this.isPlayerTurn = false
@@ -143,7 +135,7 @@ struct GameMain {
       this.applySnapshot(entrySnap)
       const ts = this.session.getTravelerState()
       if (ts) {
-        this.travelerPromptText = `${this.character?.name ?? '旅客'}想${this.sceneLabel(ts)}`
+        this.travelerPromptText = this.buildTravelerPrompt(ts)
         this.showTravelerPrompt = true
         this.isPlayerTurn = false
         this.turnLabel = '旅客的回合'
@@ -151,38 +143,34 @@ struct GameMain {
     }
   }
 
+  // [REVIEW S3] 委托 session 的 TameDataManager.stateLabel 单一真源（收敛 CommandSystem/GameMain 重复 label）。
   private sceneLabel(state: CommandState): string {
+    if (this.session) {
+      return this.session.getTameDataManager().stateLabel(state)
+    }
+    // 兜底（session 未就绪时；正常流程均有 session）
     if (state.segments.length > 0) {
       const s = state.segments[0]
       return `${s.action}${s.start}${s.end ? '到' + s.end : ''}`
     }
-    return state.posture || '接近你'
+    return state.posture || ''
   }
 
+  // [REVIEW S3] 旅客「想X」提示句单一构造（收敛 3+ 处 `${name}想${sceneLabel}` 重复）。
+  private buildTravelerPrompt(state: CommandState): string {
+    return `${this.character?.name ?? '旅客'}想${this.sceneLabel(state)}`
+  }
+
+  // [REVIEW M8] 纯渲染回合状态：以快照为准。
+  //   移除旧单指令生成器调用 `beginTravelerTurn()`（双指令两拍已用 `beginTravelerTurnDual`，此调用为死代码，
+  //   且其 else 分支「无候选时置玩家 UI 却不翻 session turnOwner」会造成 UI/session 失步），
+  //   改由 `applySnapshot`（数值/回合刷新单一入口，已置 isPlayerTurn/turnLabel/refusalInfo）统一驱动。
+  //   调用方 acceptTraveler/refuseTraveler 时 session turnOwner 已为 'player'，此路径不再生成旅客指令。
   private refreshTurnState(): void {
     if (!this.session) return
     const s = this.session.getSnapshot()
     this.applySnapshot(s)
-    const turn = s.turn
-    this.isPlayerTurn = turn === 'player'
-    this.turnLabel = turn === 'player' ? '你的回合' : '旅客的回合'
-    this.refusalInfo = `拒绝：连续 ${s.refusalConsecutive} / 累计 ${s.refusalTotal}`
-    if (turn === 'traveler') {
-      // 触发旅客自主发起
-      const cand = this.session.beginTravelerTurn()
-      const ts = this.session.getTravelerState()
-      if (ts) {
-        this.travelerPromptText = `${this.character?.name ?? '旅客'}想${this.sceneLabel(ts)}`
-        this.showTravelerPrompt = true
-      } else if (cand) {
-        this.travelerPromptText = `${this.character?.name ?? '旅客'}在观察你。`
-        this.showTravelerPrompt = true
-      } else {
-        this.turnLabel = '你的回合'
-        this.isPlayerTurn = true
-      }
-    }
-    // 提前结束检查（拒绝连续达阈值）
+    // 提前结束检查（拒绝连续达阈值 + 概率命中）
     if (this.session.shouldEarlyEnd()) {
       this.checkEarlyEnd()
     }
@@ -287,7 +275,7 @@ struct GameMain {
     this.applySnapshot(this.session.getSnapshot())
     const ts = this.session.getTravelerState()
     if (ts) {
-      this.travelerPromptText = `${this.character?.name ?? '旅客'}想${this.sceneLabel(ts)}`
+      this.travelerPromptText = this.buildTravelerPrompt(ts)
       this.showTravelerPrompt = true
     }
   }
@@ -378,13 +366,18 @@ struct GameMain {
     }
     // 问题①：射精小说导出改由「事务快照」事件驱动（原挂在 onConfirm 双通道上，已移除）
     if (s.ejacTriggered) {
-      const ctx = this.hostContext
-      if (ctx) {
-        (async () => {
-          await NovelExporter.writeTxt(ctx, ctx.filesDir + '/novel.txt', this.textList)
-        })();
-      }
+      this.onEjacTriggered()
     }
+  }
+
+  // [REVIEW Low] 射精事件 → 导出小说（独立回调，不在 applySnapshot 内 fire-and-forget；writeTxt 本身内部 try/catch）。
+  private onEjacTriggered(): void {
+    const ctx = this.hostContext
+    if (!ctx) return
+    const filePath = ctx.filesDir + '/novel.txt'
+    NovelExporter.writeTxt(ctx, filePath, this.textList).catch((err: Error) => {
+      console.error('[GameMain] 小说导出异常:', JSON.stringify(err))
+    })
   }
 
   // 体力耗尽：提示并返回 Hub
@@ -478,10 +471,12 @@ struct GameMain {
             },
             onConfirm: (textParagraph) => {
               // 问题①：onConfirm 现仅承载「初次展示/预览」文本（CommandPanel.initialize 初始预览）；
-              // 指令确认文本统一经 applySnapshot（dualText/lastActionText）入对话流，避免双通道覆写。
-              // 射精小说导出已移至 applySnapshot（按 ejacTriggered 事件触发）。
+              // 指令确认文本统一经 applySnapshot（dualText/lastActionText）入对话流（且带末元素去重），
+              // 避免双通道覆写。射精小说导出已移至 applySnapshot（按 ejacTriggered 事件触发）。
+              // [REVIEW A4] 只 seed 展示 @State（textParagraph），**不再 push 到 textList 历史**——
+              // 预览句可能是「尚未执行」的草稿，入历史会造成 scene-entry 时序把未执行预览句混入小说导出/历史。
+              // 已执行文本由 applySnapshot（merged 句）统一入 list（含去重）。
               this.textParagraph = textParagraph
-              this.textList.push(textParagraph)
             },
             onChange: (commandText) => { this.commandText = commandText },
             onExecuteCommand: (categoryIndex, categoryItem, optionParts) => {
@@ -541,7 +536,8 @@ struct GameMain {
           .fontWeight('bold')
           .padding(5)
           .backgroundColor(Color.Transparent)
-        if (this.turnLabel === '旅客的回合') {
+        // [REVIEW Low] 用 isPlayerTurn 布尔判旅客回合，不再用展示串 turnLabel 做逻辑（避免耦合中文文案）。
+        if (!this.isPlayerTurn) {
           Text('旅客动作')
             .fontSize(12)
             .fontColor('#e94560')

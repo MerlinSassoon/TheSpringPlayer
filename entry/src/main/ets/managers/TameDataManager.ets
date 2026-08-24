@@ -91,14 +91,26 @@ export class TameDataManager {
   resetCommandState(): void {
     this.cs.resetCommandState();
   }
-  // [DUAL_ACTOR_COMMAND §16.2 问题①] 直接将给定结构化指令设为当前指令状态（供局外带入令 X 进局写入，
+  // [DUAL_ACTOR_COMMAND §16.2 问题① + REVIEW R4] 直接将给定结构化指令设为当前指令状态（供局外带入令 X 进局写入，
   // 使玩家/旅客派生状态机基准从 X 延续；透传 CommandSystem.setCurrentCommand）。
-  setCurrentCommand(state: CommandState): void {
-    this.cs.setCurrentCommand(state);
+  // bypassValidation=true 仅供「双主体共享体位回写」（DateSessionManager.applySharedPosture）使用；其余路径默认 false 做轻量合法性守卫。
+  setCurrentCommand(state: CommandState, bypassValidation: boolean = false): void {
+    this.cs.setCurrentCommand(state, bypassValidation);
   }
   // 结构化状态 → 渲染串（供日志/验证用）
   renderState(state: CommandState): string {
     return this.cs.renderState(state);
+  }
+  // [REVIEW S3] 结构化状态 → 简短动作标签（供文本展示；收敛各处重复的 stateLabel/sceneLabel）。
+  stateLabel(state: CommandState): string {
+    return this.cs.stateLabel(state);
+  }
+  // [REVIEW S3] 体位落点/合法性单一真源（收敛 DateSessionManager 的重复实现）。
+  postureStay(posture: string): string {
+    return this.cs.postureStay(posture);
+  }
+  isValidPosture(posture: string): boolean {
+    return this.cs.isValidPosture(posture);
   }
 
   // ===== 体位体力（体位通用，不区分 target；传入各自身份的 LustProfile） =====

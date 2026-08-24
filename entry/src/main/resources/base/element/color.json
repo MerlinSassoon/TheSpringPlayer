@@ -11,6 +11,7 @@
     { "name": "Card_embedded_color", "value": "#FCEAE8"},
     { "name": "Card_shadow_color", "value": "#EBE3DA" },
     { "name": "Card_border_color", "value": "#FFCBA4" },
+    { "name": "Card_embedded_border_color", "value": "#EFCCC6" },
     { "name": "Card_text_color_orange", "value": "#FFCC80" },
     { "name": "Card_text_color_main", "value": "#24292F" },
     { "name": "Card_text_color_secondary", "value": "#808080" }

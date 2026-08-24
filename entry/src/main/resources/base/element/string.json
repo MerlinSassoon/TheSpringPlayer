@@ -11,6 +11,10 @@
     {
       "name": "EntryAbility_label",
       "value": "label"
-    }
+    },
+    { "name": "ScenarioArea_btn_leave", "value": "离开" },
+    { "name": "ScenarioArea_btn_confirm", "value": "确定" },
+    { "name": "ScenarioArea_confirm_hint", "value": "确认当前指令" },
+    { "name": "ScenarioArea_leave_hint", "value": "中断性交场景、返回 Hub 页面" }
   ]
 }

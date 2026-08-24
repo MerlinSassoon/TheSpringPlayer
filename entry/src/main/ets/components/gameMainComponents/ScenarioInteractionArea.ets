@@ -1,7 +1,7 @@
 // 对话显示区域：顶部展示当前/历史正文，并在右侧悬浮
 // 与 ConfirmButton 同风格的两枚圆形按钮：
-//   - 「确定」：确认当前指令（由父级 GameMain 回调触发 CommandPanel 提交）
-//   - 「离开」：中断性交场景、返回 Hub 页面
+//   - 「确定」：确认当前指令（由父级 GameMain 回调触发 CommandPanel 提交）——文案走 app.string.ScenarioArea_btn_confirm
+//   - 「离开」：中断性交场景、返回 Hub 页面——文案走 app.string.ScenarioArea_btn_leave
 // 拆并后的 ConfirmButton 已融入本组件，不再单独存在。
 
 // 渲染层次约定：按钮组与「主 Stack（对话卡片）」为同级兄弟节点，
@@ -9,14 +9,16 @@
 // 卡片之上，避免此前「按钮嵌在卡片内部、层级反而低于主 Stack」的冲突。
 @Component
 export struct ScenarioInteractionArea {
-  @Link textParagraph: string;
+  // [REVIEW A7] 展示串改为 @Prop（单向只读：父级 GameMain 传入，本组件只读展示，不反向写回）；
+  //   原用 @Link 承载「只在父级更新的只读展示串」属过度双向绑定。纯 string 满足 @Prop 支持类型。
+  @Prop textParagraph: string;
   // [DUAL_ACTOR_COMMAND §17.4 问题③ 双Span分槽] 前台展示拆成「玩家段 + 旅客段」两个 Span 并列，
   //   解决拍1 玩家输入新指令时上一条旅客段被覆盖的问题：两段各自更新、独立保留，仅展示层拆分；
   //   历史栈 textList 与小说导出仍由 textParagraph（merged 合成句）承载（§17.4 耦合确认）。
-  @Link travelerText: string;
+  @Prop travelerText: string;
   // [DUAL_ACTOR_COMMAND §19 第五轮第二批] 双 Span 衔接连接词（来自 AND_TRACK_TEMPLATES 随机连接符），
   //   替换先前硬编码的「且」，使分槽展示与合并句共用同一套连接模板。
-  @Link connector: string;
+  @Prop connector: string;
   private readonly fontSize: number = 16
 
   // 确认按钮点击（确认当前指令）
@@ -25,7 +27,7 @@ export struct ScenarioInteractionArea {
   onInterrupt: () => void = () => {};
 
   @Builder
-  circularButton(label: string, action: () => void) {
+  circularButton(label: string | Resource, action: () => void) {
     Stack() {
       Circle()
         .width(60)
@@ -83,13 +85,14 @@ export struct ScenarioInteractionArea {
       .width('100%')
       .align(Alignment.Top)
       .backgroundColor($r('app.color.Card_embedded_color'))
-      .border({ width: 1, color: '#EFCCC6' })
+      .border({ width: 1, color: $r('app.color.Card_embedded_border_color') })
       .borderRadius(6)
 
       // ===== 按钮组：与主 Stack 同级，声明在后绘制在上，覆盖在卡片之上 =====
+      // [REVIEW A7] 按钮文案迁字符串资源（app.string.ScenarioArea_btn_leave/confirm）。
       Column({ space: 12 }) {
-        this.circularButton('离开', () => { this.onInterrupt() })
-        this.circularButton('确定', () => { this.onConfirm() })
+        this.circularButton($r('app.string.ScenarioArea_btn_leave'), () => { this.onInterrupt() })
+        this.circularButton($r('app.string.ScenarioArea_btn_confirm'), () => { this.onConfirm() })
       }
       .position({ x: '100%', y: '100%' })
       .translate({ x: '-80%', y: '-80%' })

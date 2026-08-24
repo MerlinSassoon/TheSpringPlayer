@@ -8,6 +8,8 @@
 //                              valueDelta:{ pleasureGain:12.5, energyGain:1, staminaCost:3 } })   // 模板兜底文本
 //   // 未来接 AI：setPolisher(new XxxAiPolisher()) 注入实现，providers 返回非空串即采用，否则回退模板。
 import { RefusalReason } from '../models/TravelerAutomation'
+// [REVIEW A1] 拒绝原因→中文文案映射已迁 configs/RefusalTexts.ets（utils 层不再持有领域文案，保持「跨层通用、无领域知识」）。
+import { refusalReasonText } from '../configs/RefusalTexts'
 
 // 结构化结果（§8.2）：规则引擎产出，AI/模板共同消费
 export interface PolishedResult {
@@ -61,7 +63,7 @@ function templateFallback(r: PolishedResult): string {
   const who = r.responder === 'player' ? '你' : (r.partnerName || '对方')
   const act = r.action ? `「${r.action}」` : ''
   if (!r.accepted) {
-    const reasonText = reasonTextOf(r.reason)
+    const reasonText = refusalReasonText(r.reason)
     if (reasonText) {
       return `${who}拒绝了${act}（${reasonText}）。`
     }
@@ -75,16 +77,4 @@ function templateFallback(r: PolishedResult): string {
     ? `欢愉 +${d.pleasureGain.toFixed(1)}, 精力 +${d.energyGain.toFixed(1)}, 体力 -${d.staminaCost.toFixed(1)}。`
     : ''
   return `${who}配合了${act}。${deltaText}`
-}
-
-function reasonTextOf(r?: RefusalReason): string {
-  if (!r) return ''
-  const map: Record<string, string> = {
-    'posture_conflict': '体位冲突',
-    'part_shame': '部位羞耻',
-    'oral_concern': '口唇顾虑',
-    'orientation_mismatch': '攻受不符',
-    'state_exhausted': '体力不支'
-  }
-  return map[r] ?? ''
 }

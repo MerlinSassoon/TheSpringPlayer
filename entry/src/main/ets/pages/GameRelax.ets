@@ -7,15 +7,19 @@
 import { GameStateManager } from '../managers/GameStateManager'
 import { CharacterManager } from '../managers/CharacterManager'
 import { CharacterInstance } from '../models/Character'
-import { SCENE_PRESET_ACTIONS } from '../configs/ScenePresets'
+import { SCENE_PRESET_ACTIONS, SCENE_BAR_NAME } from '../configs/ScenePresets'
 import {
-  ScenePresetAction, TravelerCommandState
+  ScenePresetAction
 } from '../models/TravelerAutomation'
+import { CommandState } from '../models/CommandTypes'
 import {
   REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY,
   TRAVELER_ANTI_PICKUP_DELAY_MS
 } from '../configs/GameConfig'
 import { AppExit } from '../utils/AppExit'
+import { BattleEngine } from '../managers/BattleEngine'
+import { TravelerAutomationManager } from '../managers/TravelerAutomationManager'
+import { encodeSceneAction, ROUTE_KEY_CHARACTER, ROUTE_KEY_INITIATOR } from '../managers/CommandRouter'
 import { travelerTrace } from '../utils/DebugLog'
 
 @Entry
@@ -26,8 +30,8 @@ struct GameRelax {
 
   @State travelers: CharacterInstance[] = []
   @State selected: CharacterInstance | undefined = undefined
-  // 场景信息（占位）
-  @State sceneName: string = '酒吧'
+  // 场景信息（[REVIEW Low] 场景名取自 configs/ScenePresets.SCENE_BAR_NAME，不再页内硬编码）
+  @State sceneName: string = SCENE_BAR_NAME
 
   // 预设动作弹窗（玩家搭讪选动作）
   @State showPresetDialog: boolean = false
@@ -35,7 +39,7 @@ struct GameRelax {
   @State showPickupDialog: boolean = false
   @State pickupText: string = ''
   // 反搭讪动作状态
-  private pickupState: TravelerCommandState | null = null
+  private pickupState: CommandState | null = null
   // 信息提示
   @State infoText: string = ''
 
@@ -52,11 +56,7 @@ struct GameRelax {
       }
     }
     this.refreshTravelers()
-    // 场景内规则触发反搭讪（旅客主动）：延迟触发一次；保存 id 以便进局/卸载时清除（§13.2 问题①）
-    this.clearPickupTimer()
-    this.pickupTimer = setTimeout(() => {
-      this.maybeTravelerPickup()
-    }, TRAVELER_ANTI_PICKUP_DELAY_MS)
+    this.armPickupTimer()
   }
 
   aboutToDisappear(): void {
@@ -72,8 +72,19 @@ struct GameRelax {
     }
   }
 
+  // 武装反搭讪延时定时器（[REVIEW M9] 抽出供 aboutToAppear 与 onPageShow 复用——返回酒吧页时也重新触发，
+  //   满足 DUAL_ACTOR_COMMAND §14.4 准则 2「从酒吧进局→返回酒吧仍能正常触发一次反搭讪延时」）。
+  private armPickupTimer(): void {
+    this.clearPickupTimer()
+    this.pickupTimer = setTimeout(() => {
+      this.maybeTravelerPickup()
+    }, TRAVELER_ANTI_PICKUP_DELAY_MS)
+  }
+
   onPageShow(): void {
     this.refreshTravelers()
+    // [REVIEW M9] 页面再次可见（如从局内/其它页返回酒吧）时重新武装延时，否则永不再次触发反搭讪。
+    this.armPickupTimer()
   }
 
   onBackPress(): boolean {
@@ -114,22 +125,26 @@ struct GameRelax {
   }
 
   // 玩家发起搭讪：按规则判旅客配合/拒绝
+  // [REVIEW A2] 配合/拒绝判定统一走 TravelerAutomationManager.resolveTravelerResponse 单一路径
+  //   （不再页内手写「体力≤0→拒绝」的重复规则与文案；与局内 refine/refuse 判定口径一致）。
   private confirmPlayerInvite(preset: ScenePresetAction): void {
     const t = this.selected
     if (!t || !preset.state) return
-    // 旅客配合判定（初版占位：体力耗尽才拒绝，默认配合）
     const stamina = t.vitals ? t.vitals.stamina : 0
     travelerTrace(`[场景/玩家搭讪] ${t.name} 收到邀约动作「${preset.label}」：待判配合`)
-    if (stamina <= 0) {
-      this.infoText = `${t.name}体力不支，婉拒了你。`
-      travelerTrace(`[场景判定] ${t.name} 拒绝了玩家的邀约（体力不支）：『${this.infoText}』`)
+    const decision = new TravelerAutomationManager().resolveTravelerResponse(stamina)
+    if (!decision.accepted) {
+      this.infoText = decision.reason === 'state_exhausted'
+        ? `${t.name}体力不支，婉拒了你。`
+        : `${t.name}婉拒了你。`
+      travelerTrace(`[场景判定] ${t.name} 拒绝了玩家的邀约（${decision.reason ?? 'unknown'}）：『${this.infoText}』`)
       return
     }
     // 配合 → 进局并执行该预设动作（复账在 GameMain 内）
     this.infoText = `${t.name}接受了你的邀约。`
     travelerTrace(`[场景判定] ${t.name} 配合了玩家的邀约：『${this.infoText}』（预设=${preset.key}）`)
     this.gameStateManager.setCurrentCharacter(t)
-    this.pushGameMain(preset.state, preset.key)
+    this.pushGameMain(preset.state)
   }
 
   // 旅客反搭讪：规则触发（占位随机触发）
@@ -146,7 +161,7 @@ struct GameRelax {
     this.showPickupDialog = true
   }
 
-  private presetLabel(s: TravelerCommandState): string {
+  private presetLabel(s: CommandState): string {
     if (s.kind === 'withdraw') return '拔出'
     if (s.kind === 'ejaculate') return '射精'
     if (s.segments.length > 0) {
@@ -166,22 +181,27 @@ struct GameRelax {
     }
     travelerTrace(`[场景判定] ${this.playerName()} 配合了${t?.name}的反搭讪「${this.presetLabel(st)}」，进局`)
     this.gameStateManager.setCurrentCharacter(t as CharacterInstance)
-    this.pushGameMain(st, 'traveler_pickup_accept', true)
+    this.pushGameMain(st, true)
   }
 
   // 玩家拒绝旅客反搭讪 → 拒绝惩罚 + 停留场景
+  // [REVIEW A3] 拒绝惩罚统一走 BattleEngine.settleRefusalPenalty 单一路径（不再页内手写 Math.max 重算），
+  //   与 DateSessionManager.refuseAsPlayer/playerExecuteCommand 的惩罚口径一致。
   private refusePickup(): void {
     this.showPickupDialog = false
     const t = this.selected
     this.pickupState = null
-    if (!t) return
+    if (!t || !t.vitals) return
     const v = t.vitals
-    if (v) {
-      v.pleasureBar = Math.max(0, v.pleasureBar - REFUSAL_PLEASURE_PENALTY)
-      v.energy = Math.max(0, v.energy - REFUSAL_ENERGY_PENALTY)
-      if (t.lustProfile) {
-        t.lustProfile.pleasureBar = v.pleasureBar
-      }
+    const r = BattleEngine.settleRefusalPenalty(
+      v.pleasureBar, v.energy, v.stamina,
+      REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, 0
+    )
+    v.pleasureBar = r.pleasureBar
+    v.energy = r.energy
+    v.stamina = r.stamina
+    if (t.lustProfile) {
+      t.lustProfile.pleasureBar = r.pleasureBar
     }
     this.infoText = `你拒绝了${t.name}。`
     travelerTrace(`[场景判定] ${this.playerName()} 拒绝了${t.name}的反搭讪：『${this.infoText}』`)
@@ -193,26 +213,17 @@ struct GameRelax {
   }
 
   // 进局：跳转 GameMain，携带初始指令（sceneState）与引导参数
-  private pushGameMain(state: TravelerCommandState, presetKey: string, isTravelerInitiated: boolean = false): void {
+  // [REVIEW M7] 手拆 6 个 router 参数收敛至 CommandRouter.encodeSceneAction（单一键真源）。
+  private pushGameMain(state: CommandState, isTravelerInitiated: boolean = false): void {
     if (!this.selected) return
     // §13.2 问题①：进局跳转前取消反搭讪延时，防止进局后被压栈触发局外反搭讪
     this.clearPickupTimer()
-    const params: Record<string, string> = {}
-    params['characterId'] = this.selected.instanceId
-    params['sceneStateKind'] = state.kind
-    params['sceneStatePosture'] = state.posture
-    if (state.segments.length > 0) {
-      const s = state.segments[0]
-      params['sceneStateSegAction'] = s.action
-      params['sceneStateSegStart'] = s.start
-      params['sceneStateSegEnd'] = s.end
-    } else {
-      params['sceneStateSegAction'] = ''
-      params['sceneStateSegStart'] = ''
-      params['sceneStateSegEnd'] = ''
-    }
-    params['presetKey'] = presetKey
-    params['sceneInitiator'] = isTravelerInitiated ? 'traveler' : 'player'
+    // 结构化形状（CommandState 单类型真源，按 codec 显式装配）。
+    const params: Record<string, string> = encodeSceneAction(
+      { kind: state.kind, posture: state.posture, segments: state.segments }, isTravelerInitiated
+    )
+    params[ROUTE_KEY_CHARACTER] = this.selected.instanceId
+    params[ROUTE_KEY_INITIATOR] = isTravelerInitiated ? 'traveler' : 'player'
     this.getUIContext().getRouter().pushUrl({ url: 'pages/GameMain', params }).catch((err: Error) => {
       console.error('[GameRelax] 跳转约会失败:', err.message)
     })

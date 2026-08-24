@@ -23,9 +23,11 @@ import { TravelerAutomationManager, TravelerResponseDecision } from './TravelerA
 import { polishResult, PolishedResult } from '../utils/TextPolisher'
 import {
   TurnOwner, SessionPhase, TravelerRefusalStats, TravelerPreference,
-  SceneInvite, SceneInviteResult, RefusalReason
+  TravelerActionWeights,
+  RefusalReason
 } from '../models/TravelerAutomation'
 import { numericLog, travelerTrace } from '../utils/DebugLog'
+import { refusalReasonText } from '../configs/RefusalTexts'
 
 /**
  * 双主体状态快照（供 UI 层一次性读取并刷新 @State）
@@ -411,45 +413,10 @@ export class DateSessionManager {
     return this.getSnapshot()
   }
 
-  // ===== 旅客自动化：场景互动入口（IMPL §4）=====
-  // openScene 接受玩家发起或旅客发起的搭讪请求，返回配合/拒绝结果。
-  //   玩家发起：由 resolveTravelerResponse 判旅客配合 → accepted → 置 in_round + 开场文本；拒绝 → 停留场景。
-  //   旅客发起（反搭讪）：默认视为旅客主动，玩家响应由弹窗处理——本处仅建会话上下文，配合与否由 acceptAsPlayer/refuseAsPlayer 落账。
-  openScene(invite: SceneInvite): SceneInviteResult {
-    if (invite.initiator === 'traveler') {
-      // 旅客反搭讪：暂存旅客动作，等待玩家弹窗响应（配合→acceptAsPlayer 进局）
-      const tState: CommandState | null = invite.travelerState
-        ? { kind: invite.travelerState.kind, posture: invite.travelerState.posture,
-            segments: invite.travelerState.segments.map((s): LustSegment => ({ action: s.action, start: s.start, end: s.end })) }
-        : null
-      this.travelerState = tState
-      const label = tState ? this.stateLabel(tState) : ''
-      return {
-        accepted: true,
-        phase: 'in_round',
-        text: `${this.partner.name}想${label}，你意下如何？`
-      }
-    }
-    // 玩家发起：仅建构会话（预设动作入账在场景 UI 处经 executeCommand 触发），此处判断旅客是否配合
-    const decision = this.travelerAutomation.resolveTravelerResponse(this.partner.vitals.stamina)
-    if (decision.accepted) {
-      this.phase = 'in_round'
-      this.turnOwner = 'player'
-      return {
-        accepted: true,
-        phase: 'in_round',
-        text: `${this.partner.name}接受了你的邀约。`
-      }
-    }
-    return {
-      accepted: false,
-      phase: 'ended',
-      reason: decision.reason,
-      text: `${this.partner.name}婉拒了你的邀约。`
-    }
-  }
-
-  // 旅客对玩家指令的配合/拒绝判定（玩家 executeCommand 前由规则判定，见 IMPL §7.3）
+  // ===== 旅客对玩家指令的配合/拒绝判定（玩家 executeCommand 前由规则判定，见 IMPL §7.3）=====
+  // [REVIEW A2] openScene/SceneInvite 旧场景路由为死代码（grep 零调用），已移除；
+  //   场景配合/拒绝判定统一收敛到 GameRelax.confirmPlayerInvite（经 TravelerAutomationManager.resolveTravelerResponse），
+  //   场景动作入场统一走 GameMain.tryApplySceneAction → stageSceneActionX/beginEntryTravelerTurn，不再经 openScene。
   resolveTravelerResponse(state: CommandState): TravelerResponseDecision {
     return this.travelerAutomation.resolveTravelerResponse(this.partner.vitals.stamina)
   }
@@ -465,31 +432,19 @@ export class DateSessionManager {
         this.travelerState = null
         return null
       }
-      const lastKey = this.history.length > 0 ? this.stateKey(this.history[this.history.length - 1]) : ''
-      const weights: number[] = []
-      for (const c of candidates) {
-        weights.push(this.travelerAutomation.weightCandidate(c, this.travelerPreference, lastKey, (cc) => this.stateKey(cc.nextState)))
-      }
+      // [REVIEW S3] 加权挑选统一经 pickFromCandidates（收敛 beginTravelerTurn/beginTravelerTurnDual 重复）。
+      const picked = this.pickFromCandidates(candidates)
       // 旅客指令来源：词条 + 性格/职业（buildPreference 已合并）
       const traitNames = (this.partner.traits || []).join(',')
       travelerTrace(`[旅客指令] ${this.partner.name} 偏好来源：词条=[${traitNames}] 性格=[${this.partner.personality || '无'}] 职业=[${this.partner.profession || '无'}]`)
       travelerTrace(`[旅客指令] 偏好 postureWeights=${JSON.stringify(this.travelerPreference.postureWeights)} bodyWeights=${JSON.stringify(this.travelerPreference.bodyWeights)}`)
-      travelerTrace(`[旅客指令] 候选池=${candidates.length} 条，权重合计=${weights.reduce((a, b) => a + b, 0).toFixed(3)}`)
-      const picked = this.travelerAutomation.pickWeighted(candidates, weights)
+      travelerTrace(`[旅客指令] 候选池=${candidates.length} 条`)
       if (!picked) {
         this.travelerState = null
         return null
       }
-      // 找出选中候选的权重（供验证）
-      let pickedWeight = -1
-      for (let i = 0; i < candidates.length; i++) {
-        if (candidates[i] === picked) {
-          pickedWeight = weights[i]
-          break
-        }
-      }
       this.travelerState = this.cloneState(picked.nextState)
-      travelerTrace(`[旅客指令] ${this.partner.name} 发起：${this.tameDataManager.renderState(picked.nextState)}（权重=${pickedWeight >= 0 ? pickedWeight.toFixed(3) : '未知'}）`)
+      travelerTrace(`[旅客指令] ${this.partner.name} 发起：${this.tameDataManager.renderState(picked.nextState)}`)
       return picked
     }
     this.travelerState = null
@@ -548,9 +503,10 @@ export class DateSessionManager {
     //   避免生成机直接产出突兀的长延伸复合动作。
     const filtered: CommandCandidate[] = []
     for (const c of candidates) {
-      const act = c.categoryIndex === 0 ? '亲吻' : (c.categoryIndex === 1 ? '爱抚' : '操干')
+      // [REVIEW S4] 动作类型从结构化段取（不依赖 categoryList 下标顺序）：单段动作→亲吻/爱抚；无动作段→体位（操干）。
       const segs = c.nextState.segments && c.nextState.segments.length > 0 ? c.nextState.segments : []
-      if (act === '操干') {
+      const act = segs.length > 0 ? segs[0].action : ''
+      if (act !== '亲吻' && act !== '爱抚') {
         // 体位候选：仅接受**纯体位**（kind normal、posture 非空且**不含『到』转换**）；受体位冷却门控。
         const nextPosture = c.nextState.posture
         if (c.nextState.kind !== 'normal' || !nextPosture || nextPosture.indexOf('到') >= 0) {
@@ -583,13 +539,8 @@ export class DateSessionManager {
       this.travelerState = repeat
       return repeat
     }
-    // 从过滤后的候选按偏好加权挑一条
-    const lastKey = this.history.length > 0 ? this.stateKey(this.history[this.history.length - 1]) : ''
-    const weights: number[] = []
-    for (const c of filtered) {
-      weights.push(this.travelerAutomation.weightCandidate(c, this.travelerPreference, lastKey, (cc) => this.stateKey(cc.nextState)))
-    }
-    const picked = this.travelerAutomation.pickWeighted(filtered, weights)
+    // [REVIEW S3] 从过滤后的候选按偏好加权挑（统一经 pickFromCandidates）
+    const picked = this.pickFromCandidates(filtered)
     if (!picked) {
       this.travelerState = null
       return null
@@ -600,17 +551,9 @@ export class DateSessionManager {
   }
 
   // 校验该体位名是否为合法体位（option_parts 顶层键之一，含（主动）/（被动）标记）。转换态取末段体位判合法。
+  // [REVIEW S3] 委托 TameDataManager.isValidPosture（CommandSystem.validPostures 单一真源）。
   private isValidPosture(posture: string): boolean {
-    if (!posture) return false
-    const stay = posture.lastIndexOf('到')
-    const base = stay >= 0 ? posture.substring(stay + 1) : posture
-    const table = this.tameDataManager.getOptionPartsData()
-    for (const key of Object.keys(table)) {
-      if (key !== '' && key === base) {
-        return true
-      }
-    }
-    return false
+    return this.tameDataManager.isValidPosture(posture)
   }
 
   // [DUAL_ACTOR_COMMAND §19 第五轮第二批 问题四] 旅客体位指令被玩家配合后，把体位的「落点」回写为双主体共享体位基准：
@@ -622,9 +565,8 @@ export class DateSessionManager {
     return !!(state && state.kind === 'normal' && state.posture !== '')
   }
   private postureDestination(state: CommandState): string {
-    const posture = state.posture
-    const stay = posture.lastIndexOf('到')
-    return stay >= 0 ? posture.substring(stay + 1) : posture
+    // [REVIEW S3] 与 TameDataManager.postureStay（CommandSystem）等价，收敛单一实现。
+    return this.tameDataManager.postureStay(state.posture)
   }
   private applySharedPosture(bState: CommandState): void {
     if (!this.hasPostureBase(bState)) return
@@ -633,10 +575,12 @@ export class DateSessionManager {
     // [DUAL_ACTOR_COMMAND §19 问题三] 旅客体位指令本次**生效** → 启动 20 回合体位冷却。
     this.travelerPostureCooldown = TRAVELER_POSTURE_COOLDOWN_ROUNDS
     // 基于玩家当前结构化状态，仅替换体位为共享落点，保留玩家已有动作段，回写 currentState（同步 sustainPosture）。
+    // [REVIEW R4] 双主体共享体位回写是有意保留玩家旧段、强制应用落点体位（§19），旧段对新体位词集可能不匹配，
+    //   故显式 bypassValidation=true 放行（非「面板派生」路径，合法守卫不适用）。
     const tdm = this.tameDataManager
     const cur = tdm.currentCommand
     const curSegs = cur && cur.kind === 'normal' ? cur.segments : []
-    tdm.setCurrentCommand({ kind: 'normal', posture: newPosture, segments: curSegs })
+    tdm.setCurrentCommand({ kind: 'normal', posture: newPosture, segments: curSegs }, true)
     this.dualBase = tdm.currentCommand
     travelerTrace(`[旅客体位/回写] 旅客体位「${bState.posture}」配合后生效 → 玩家共享体位基准=${newPosture}，体位冷却=${TRAVELER_POSTURE_COOLDOWN_ROUNDS} 回合`)
   }
@@ -713,19 +657,8 @@ export class DateSessionManager {
     if (this.dualRoundActive && this.travelerState) {
       const label = this.tameDataManager.renderState(this.travelerState)
       this.tameDataManager.resetCommandState()
-      // 拒绝惩罚：欢愉/精力各扣（数值进 GameConfig）
-      const r = BattleEngine.settleRefusalPenalty(
-        this.partner.vitals.pleasureBar,
-        this.partner.vitals.energy,
-        this.partner.vitals.stamina,
-        REFUSAL_PLEASURE_PENALTY,
-        REFUSAL_ENERGY_PENALTY,
-        0
-      )
-      this.partner.vitals.pleasureBar = r.pleasureBar
-      this.partner.vitals.energy = r.energy
-      this.partner.vitals.stamina = r.stamina
-      this.partner.lustProfile.pleasureBar = r.pleasureBar
+      // 拒绝惩罚：欢愉/精力各扣（数值进 GameConfig，[REVIEW S3] 统一经 applyRefusalPenalty）
+      this.applyRefusalPenalty()
       // 拒绝统计
       this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
       // 清两拍暂存；X 基准不变（本次玩家动作已发生，仍可续）
@@ -744,19 +677,8 @@ export class DateSessionManager {
     const label = this.travelerState ? this.tameDataManager.renderState(this.travelerState) : ''
     // 拒绝打断当前指令：清空结构化指令状态（对齐 TameDataManager.resetCommandState）
     this.tameDataManager.resetCommandState()
-    // 拒绝惩罚：欢愉/精力/体力各扣（数值进 GameConfig）
-    const r = BattleEngine.settleRefusalPenalty(
-      this.partner.vitals.pleasureBar,
-      this.partner.vitals.energy,
-      this.partner.vitals.stamina,
-      REFUSAL_PLEASURE_PENALTY,
-      REFUSAL_ENERGY_PENALTY,
-      0
-    )
-    this.partner.vitals.pleasureBar = r.pleasureBar
-    this.partner.vitals.energy = r.energy
-    this.partner.vitals.stamina = r.stamina
-    this.partner.lustProfile.pleasureBar = r.pleasureBar
+    // 拒绝惩罚：欢愉/精力/体力各扣（数值进 GameConfig，[REVIEW S3] 统一经 applyRefusalPenalty）
+    this.applyRefusalPenalty()
     // 拒绝统计
     this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
     this.turnOwner = 'player'
@@ -786,18 +708,7 @@ export class DateSessionManager {
     // 旅客拒绝玩家指令：清空 + 惩罚 + 拒绝统计（turn 仍→traveler，旅客仍可自主发起）
     travelerTrace(`[旅客判定] ${this.partner.name} 拒绝了玩家的「${cmdText}」（${this.reasonName(decision.reason)}）`)
     this.tameDataManager.resetCommandState()
-    const r = BattleEngine.settleRefusalPenalty(
-      this.partner.vitals.pleasureBar,
-      this.partner.vitals.energy,
-      this.partner.vitals.stamina,
-      REFUSAL_PLEASURE_PENALTY,
-      REFUSAL_ENERGY_PENALTY,
-      0
-    )
-    this.partner.vitals.pleasureBar = r.pleasureBar
-    this.partner.vitals.energy = r.energy
-    this.partner.vitals.stamina = r.stamina
-    this.partner.lustProfile.pleasureBar = r.pleasureBar
+    this.applyRefusalPenalty()
     this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
     this.lastRefusalReason = decision.reason   // [M3] 供坚持判定
     this.turnOwner = 'traveler'
@@ -913,9 +824,11 @@ export class DateSessionManager {
     return allowed.indexOf(contact) >= 0
   }
 
-  // [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A] 玩家新动作段的空间兼容过滤（执行路径，GameMain.handleCommandExecute 调用）。
-  //   若玩家已派生命令 playerCmd 与「旅客此刻占位」空间冲突（§2.2 前置拦截），则按 §2.3 降级为「重复当前指令」
-  //   （复用玩家命令形态，语义：空间不可达→本回合玩家不产新动作，仅延续旅客占位），避免事后报非法。
+  // [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A + REVIEW R2] 玩家新动作段的空间兼容过滤（执行路径，GameMain.handleCommandExecute 调用）。
+  //   若玩家已派生命令 playerCmd 与「旅客此刻占位」空间冲突（§2.2 前置拦截），则按 §2.3 降级为「重复当前指令」——
+  //   返回上一单令基准 dualBase（X，即上一对已定动作的玩家单令），使本回合玩家「延续既有动作而不产新冲突动作」，
+  //   而非返回冲突的新令（原实现 return cloneState(playerCmd) 是空操作，降级从不生效）。
+  //   [R2] 无可用基准（dualBase 为空）时退化为返回原 playerCmd（沿用旧行为，无降级基准可重复）。
   //   无旅客占位或玩家命令无动作段 → 原样返回 playerCmd（不加约束）。
   applyPlayerDualReach(playerCmd: CommandState): CommandState {
     const tSeg = this.getTravelerOccupiedSegment()
@@ -929,6 +842,9 @@ export class DateSessionManager {
       return playerCmd
     }
     travelerTrace(`[双指令/玩家侧空间兼容] ${this.player ? this.player.name : '玩家'}的「${this.tameDataManager.renderState(playerCmd)}」与旅客占位冲突，降级为重复当前玩家指令`)
+    if (this.dualBase) {
+      return this.cloneState(this.dualBase)
+    }
     return this.cloneState(playerCmd)
   }
 
@@ -953,14 +869,17 @@ export class DateSessionManager {
     }
     const pref = sumTraitsToPreference(gains, actionCoeff)
     // 性格/职业层（priority: 词条 > 性格 > 职业）；仅叠加动作系数，不覆写词条已给的部位/体位
+    // [REVIEW S2] 性格/职业层返回 kiss/stroke/sex 动作权重，并入 pref.actionWeights（不再并入 bodyWeights 的魔法键）。
     const pp = TravelerAutomationManager.personalityWeights(
       this.partner && this.partner.personality ? this.partner.personality : '',
       this.partner && this.partner.profession ? this.partner.profession : ''
     )
-    if (pp && pref && pref.bodyWeights) {
-      for (const k of Object.keys(pp)) {
-        pref.bodyWeights[k] = (pref.bodyWeights[k] ?? 0) + pp[k]
-      }
+    if (pp && pref) {
+      const aw: TravelerActionWeights = pref.actionWeights ?? {}
+      if (pp.kiss) { aw.kiss = (aw.kiss ?? 0) + pp.kiss }
+      if (pp.stroke) { aw.stroke = (aw.stroke ?? 0) + pp.stroke }
+      if (pp.sex) { aw.sex = (aw.sex ?? 0) + pp.sex }
+      pref.actionWeights = aw
     }
     return pref
   }
@@ -974,16 +893,22 @@ export class DateSessionManager {
     return `${state.kind}|${state.posture}|${seg}`
   }
 
-  // 结构化状态 → 简短动作标签（用于文本展示，如「亲吻嘴唇」「操干」）
-  private stateLabel(state: CommandState): string {
-    if (state.kind === 'withdraw') return '拔出'
-    if (state.kind === 'ejaculate') return '射精'
-    if (state.segments.length > 0) {
-      const s = state.segments[0]
-      return `${s.action}${s.start}${s.end !== '' ? '到' + s.end : ''}`
+  // [REVIEW S3] 从候选池按旅客偏好加权挑一条（收敛 beginTravelerTurn / beginTravelerTurnDual 的重复「枚举→加权→挑选」）。
+  //   轮换抑制基准 = 上一条已执行指令；返回挑中的候选，无可选返回 null。
+  private pickFromCandidates(candidates: CommandCandidate[]): CommandCandidate | null {
+    if (candidates.length === 0) return null
+    const lastKey = this.history.length > 0 ? this.stateKey(this.history[this.history.length - 1]) : ''
+    const weights: number[] = []
+    for (const c of candidates) {
+      weights.push(this.travelerAutomation.weightCandidate(c, this.travelerPreference, lastKey, (cc) => this.stateKey(cc.nextState)))
     }
-    if (state.posture) return state.posture
-    return '调教'
+    return this.travelerAutomation.pickWeighted(candidates, weights)
+  }
+
+  // 结构化状态 → 简短动作标签（用于文本展示，如「亲吻嘴唇」「操干」）
+  // [REVIEW S3] 委托 TameDataManager.stateLabel 单一真源（收敛 CommandSystem / GameMain 的重复实现）。
+  private stateLabel(state: CommandState): string {
+    return this.tameDataManager.stateLabel(state)
   }
 
   private cloneState(state: CommandState): CommandState {
@@ -1011,16 +936,12 @@ export class DateSessionManager {
     }
   }
 
+  // [REVIEW A1 收敛] 拒绝原因中文名单一真源=configs/RefusalTexts.refusalReasonText；
+  //   （此前页内 map 的 state_exhausted='精力低下' 与 TextPolisher 的 '体力不支' 口径不一致）。
   private reasonName(reason?: RefusalReason): string {
     if (!reason) return '未知'
-    const map: Record<string, string> = {
-      'posture_conflict': '体位冲突',
-      'part_shame': '部位羞耻',
-      'oral_concern': '口唇顾虑',
-      'orientation_mismatch': '攻受不符',
-      'state_exhausted': '精力低下'
-    }
-    return map[reason] ?? reason
+    const txt = refusalReasonText(reason)
+    return txt.length > 0 ? txt : reason
   }
 
   // ===== 核心：统一执行指令 =====
@@ -1049,7 +970,7 @@ export class DateSessionManager {
     this.handlePartnerLustGain(lustGain)
 
     const energyGain = this.tameDataManager.calculateEnergyValueFor('partner', state, effProfile, initiator)
-    this.handlePartnerEnergyGain(energyGain)
+    this.handlePartnerEnergyGain(energyGain, initiator)
 
     // 玩家数值
     const pEff = this.playerEffProfile()
@@ -1118,7 +1039,7 @@ export class DateSessionManager {
     travelerTrace(`[双指令/结算] 结算令：${this.tameDataManager.renderState(state)}（发起方=${initiator}）`)
     const eff = this.effProfile()
     this.handlePartnerLustGain(this.tameDataManager.calculateLustValueFor('partner', state, eff, initiator))
-    this.handlePartnerEnergyGain(this.tameDataManager.calculateEnergyValueFor('partner', state, eff, initiator))
+    this.handlePartnerEnergyGain(this.tameDataManager.calculateEnergyValueFor('partner', state, eff, initiator), initiator)
     const pEff = this.playerEffProfile()
     this.handlePlayerLustGain(this.tameDataManager.calculateLustValueFor('player', state, pEff, initiator))
     this.handlePlayerEnergyGain(this.tameDataManager.calculateEnergyValueFor('player', state, pEff, initiator))
@@ -1157,12 +1078,13 @@ export class DateSessionManager {
   }
 
   // 约会对象精力累计（打满→射精：额外扣体力、精力归零、进入体位冷却）
-  private handlePartnerEnergyGain(gain: number): void {
+  // [R1 修复] 透传触发令的 initiator，供射精体力按「发起方」解析器官（主动位鸡巴归发起方）。
+  private handlePartnerEnergyGain(gain: number, initiator: CalcTarget = 'player'): void {
     if (gain <= 0) return
     const r = BattleEngine.settleEnergy(this.partner.vitals.energy, this.partner.vitals.energyCap, gain, true)
     this.partner.vitals.energy = r.energy
     if (r.ejac) {
-      this.handleEjac()
+      this.handleEjac(initiator)
     }
     numericLog(`[DateSession][约会对象] 精力 +${gain} → ${r.energy}/${this.partner.vitals.energyCap}`)
   }
@@ -1187,11 +1109,12 @@ export class DateSessionManager {
   }
 
   // 射精事件：额外扣体力 + 进入体位冷却
-  private handleEjac(): void {
-    const cost = this.tameDataManager.calculateEjacStaminaCostFor('partner', this.lastState, this.effProfile())
+  // [R1 修复] initiator 透传到 calculateEjacStaminaCostFor，使射精扣体力的器官（主动位鸡巴归发起方）与触发令一致。
+  private handleEjac(initiator: CalcTarget = 'player'): void {
+    const cost = this.tameDataManager.calculateEjacStaminaCostFor('partner', this.lastState, this.effProfile(), initiator)
     this.deductPartnerStamina(cost, '射精')
     // 玩家体力同扣
-    const pCost = this.tameDataManager.calculateEjacStaminaCostFor('player', this.lastState, this.playerEffProfile())
+    const pCost = this.tameDataManager.calculateEjacStaminaCostFor('player', this.lastState, this.playerEffProfile(), initiator)
     this.deductPlayerStamina(pCost, '射精')
     this.partner.ejacCools = EJAC_COOL_DURATION
     this.ejacTriggered = true
@@ -1210,6 +1133,23 @@ export class DateSessionManager {
     const r = BattleEngine.settleStamina(this.player.vitals.stamina, cost)
     this.player.vitals.stamina = r.stamina
     numericLog(`[DateSession][玩家体力] ${label} -${cost.toFixed(2)} → ${r.stamina.toFixed(2)}/${this.player.vitals.staminaCap}`)
+  }
+
+  // [REVIEW S3] 拒绝惩罚统一落账：对「约会对象」扣 欢愉/精力（体力惩罚初版传 0），并同步 lustProfile。
+  //   收敛原 3 处重复的 settleRefusalPenalty 调用块（refuseAsPlayer 双分支 / playerExecuteCommand 拒绝分支）。
+  private applyRefusalPenalty(): void {
+    const r = BattleEngine.settleRefusalPenalty(
+      this.partner.vitals.pleasureBar,
+      this.partner.vitals.energy,
+      this.partner.vitals.stamina,
+      REFUSAL_PLEASURE_PENALTY,
+      REFUSAL_ENERGY_PENALTY,
+      0
+    )
+    this.partner.vitals.pleasureBar = r.pleasureBar
+    this.partner.vitals.energy = r.energy
+    this.partner.vitals.stamina = r.stamina
+    this.partner.lustProfile.pleasureBar = r.pleasureBar
   }
 
   // ===== 快照与状态查询 =====

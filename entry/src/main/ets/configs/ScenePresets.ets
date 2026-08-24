@@ -1,18 +1,22 @@
 // configs/ScenePresets.ets
 // 场景预设动作库（TRAVELER_AUTOMATION_IMPL.md §4/§5，D5/D9）。
 // 纯配置叶节点：每条 ScenePresetAction 映射一个可直接入数值结算的指令状态
-// `TravelerCommandState`（结构与 CommandSystem.CommandState 逐字段一致）。
-// 预设动作经 GameRelax 弹窗选择后送给 DateSessionManager.openScene / 玩家 executeCommand 复账。
+// `CommandState`（单类型真源，models/CommandTypes）。
+// 预设动作经 GameRelax 弹窗选择后，以 CommandRouter 编码带入 GameMain（stageSceneActionX 复账），玩家 executeCommand 结算。
 // 预设合法性（candidateLegal）由 managers 层静态预校验并拦截非法预设。
-import { ScenePresetAction, TravelerCommandState } from '../models/TravelerAutomation'
+import { ScenePresetAction } from '../models/TravelerAutomation'
+import { CommandState } from '../models/CommandTypes'
+
+// [REVIEW Low] 场景展示名收敛到 config（GameRelax 不再内联硬编码 '酒吧'）。
+export const SCENE_BAR_NAME: string = '酒吧'
 
 // 亲吻 / 爱抚类预设：无体位，单动作段
-function actionState(action: string, start: string, end: string): TravelerCommandState {
+function actionState(action: string, start: string, end: string): CommandState {
   return { kind: 'normal', posture: '', segments: [{ action, start, end }] }
 }
 
 // 体位类预设：纯体位，无动作段
-function postureState(posture: string): TravelerCommandState {
+function postureState(posture: string): CommandState {
   return { kind: 'normal', posture, segments: [] }
 }
 

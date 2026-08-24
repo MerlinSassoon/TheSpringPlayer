@@ -5,7 +5,7 @@
 // 依赖方向：manager → configs（读工作注册表）+ models（类型）。
 import { TraitGains, TraitSource, CharacterInstance } from '../models/Character'
 import { TraitDef, getTraitById, getTraitByName } from '../configs/TraitConfig'
-import { TravelerPreference } from '../models/TravelerAutomation'
+import { TravelerPreference, TravelerActionWeights } from '../models/TravelerAutomation'
 
 // 聚合结果（增益 + 来源），供 sumTraitsDetailed 返回
 export interface TraitAggregateResult {
@@ -50,10 +50,15 @@ export function sumTraitsToPreference(
     postureWeights,
     bodyWeights
   }
-  // 把 kiss/stroke/sex 也并入 bodyWeights 的特殊键供生成器读动作系数
-  if (a.kiss !== undefined) bodyWeights['__action_kiss__'] = a.kiss
-  if (a.stroke !== undefined) bodyWeights['__action_stroke__'] = a.stroke
-  if (a.sex !== undefined) bodyWeights['__action_sex__'] = a.sex
+  // [REVIEW S2] 动作大类系数独立为 actionWeights 字段，不再把 '__action_kiss__' 等魔法键塞进 bodyWeights
+  //   （避免破坏「bodyWeights 只含 20 部位」不变式）。生成器/性格职业层改从 actionWeights 读写。
+  if (a.kiss !== undefined || a.stroke !== undefined || a.sex !== undefined) {
+    const aw: TravelerActionWeights = {}
+    if (a.kiss !== undefined) aw.kiss = a.kiss
+    if (a.stroke !== undefined) aw.stroke = a.stroke
+    if (a.sex !== undefined) aw.sex = a.sex
+    base.actionWeights = aw
+  }
   return base
 }
 
@@ -159,8 +164,10 @@ export function cleanTraits(traits: string[]): TraitCleanResult {
 }
 
 // 是否合法可见词条（用于创建页从自定义/历史词条中过滤：仅已注册的词条参与数值）
-export function isKnownTrait(name: string): boolean {
-  return getTraitByName(name) !== undefined
+// [REVIEW R3] 镜像 sumTraitsDetailed 的双查找（name 或 id），保证「判定」与「聚合」对同一词条形态一致，
+//   避免 traits 以 id 形态挂载时被 cleanTraits/cleanCharacterTraits 误删（此前只查名）。
+export function isKnownTrait(t: string): boolean {
+  return getTraitByName(t) !== undefined || getTraitById(t) !== undefined
 }
 
 // 清理一个角色的词条（同步顶层 traits 与 lustProfile.traits），返回「被移除的非法词条名」数量（去重）。

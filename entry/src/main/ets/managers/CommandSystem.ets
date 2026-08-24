@@ -8,14 +8,22 @@
 
 import util from '@ohos.util';
 import resourceManager from '@ohos.resourceManager';
-import { LustProfile, BodySensitivity, TraitGains, TraitSource } from '../models/Character'
+import { BodySensitivity, TraitSource } from '../models/Character'
 import { EJAC_COOL_DURATION, DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP } from '../configs/GameConfig'
 import { DUAL_TRACK_TEMPLATES, DUAL_TRACK_POSTURE_PREFIX } from '../configs/TextTemplates'
 import { TextLibrary, MARK, TextSchema } from '../utils/TextLibrary'
-import { sumTraits } from './TraitResolver'
 import { numericLog, travelerTrace } from '../utils/DebugLog'
+// [REVIEW S1] 人物参数提供者层（PersonaProvider/LustProfileProvider/emptyTraitSource）
+import { PersonaProvider, LustProfileProvider, emptyTraitSource } from './PersonaProvider'
 
-export type StringListDict = Record<string, string[]>;
+// [REVIEW S1] 词集/词表构建层已拆出至 `managers/CommandVocabulary.ets`（`StringListDict`/`ReachabilityTable`/`CommandVocabulary`/`buildVocabulary`）。
+// 下方 import：本模块内可直接使用，且向既有 `import { StringListDict } from './CommandSystem'`（GameDataLoader 等）重导出。
+// [REVIEW 双类型统一] 指令状态单类型真源迁至 `models/CommandTypes.ets`（CommandState/CommandKind/LustSegment）。
+// 本模块 import：既有 `import { CommandState } from './CommandSystem'`（DateSessionManager/GameMain/CommandRouter/TameDataManager 等）保持零改动。
+import { StringListDict, ReachabilityTable, CommandVocabulary, buildVocabulary } from './CommandVocabulary'
+import { CommandKind, LustSegment, CommandState } from '../models/CommandTypes'
+export { StringListDict, ReachabilityTable, CommandVocabulary, buildVocabulary }
+export { CommandKind, LustSegment, CommandState }
 
 // 数值结算主体：约会对象 or 玩家
 export type CalcTarget = 'partner' | 'player';
@@ -44,38 +52,7 @@ export interface ScenarioLookup {
   segParts: (ScenarioPart | null)[]
 }
 
-// 动作可达规则：键=起点目标词，值=允许延伸到的终点目标词数组
-export type ReachabilityTable = Record<string, string[]>;
-
-// 指令派生所需的三类合法词表
-export interface CommandVocabulary {
-  validPostures: string[];   // 合法体位，如 传教士位（主动）
-  validTargets: string[];    // 合法动作目标词（亲吻/爱抚可到达的部位）
-  reachability: ReachabilityTable; // 动作 X到Y 延伸可达性
-}
-
-// 单个动作段：亲吻X / 亲吻X到Y / 爱抚X / 爱抚X到Y
-export interface LustSegment {
-  action: string // 亲吻 | 爱抚
-  start: string  // 起点部位
-  end: string    // 终点部位（'' 表示单目标无延伸）
-}
-
-// 指令形态判别
-export type CommandKind =
-  | 'none'       // 空状态（未押单）
-  | 'normal'     // 常规：体位 + 动作段
-  | 'withdraw'   // 拔出
-  | 'ejaculate'  // 射精
-
-// 复合状态：指令形态 + 体位 + 动作段列表（亲吻/爱抚各最多一个）
-// 真源由「结构化字段」承载，不再依赖字符串序列化；
-// 字符串仅在需要文本查键/日志时才经 renderState() 瞬时生成。
-export interface CommandState {
-  kind: CommandKind // 指令形态判别
-  posture: string // 体位名（含标记）或 ''（无体位）；体位转换形如 'A到B'
-  segments: LustSegment[] // 0-2 段（亲吻/爱抚各最多一个）
-}
+// [REVIEW 双类型统一] CommandState/CommandKind/LustSegment 单类型真源已迁至 `models/CommandTypes.ets`（见文件顶部 import+export）。
 
 // 静态工厂：构造空 / 拔出 / 射精 等特殊态
 export const emptyCommandState = (): CommandState => ({ kind: 'none', posture: '', segments: [] })
@@ -121,98 +98,10 @@ export interface LustCommandInfo {
 }
 
 /**
- * 人物参数提供者（可插拔接口）。
- * 词条增益按「指令类型 / 体位 / 部位」分维度查询，取值来自对 LustProfile.traits 的即时聚合。
+ * [REVIEW S1] 人物参数提供者层已拆出至 `managers/PersonaProvider.ets`（`PersonaProvider`/`LustProfileProvider`/`emptyTraitSource`）。
+ * 从 './CommandSystem' 消费 `LustProfileProvider` 等的既有 import 保持零改动（import 已于文件顶部，此处仅重导出）。
  */
-export interface PersonaProvider {
-  getLustBaseValue(): number;
-  getBodySensitivity(body: string): BodySensitivity;
-  getKissBonus(): number; // 亲吻增伤（指令乘区）
-  getStrokeBonus(): number; // 爱抚增伤（指令乘区）
-  getPostureBonus(posture: string): number; // 体位增伤（按完整体位名）
-  getBodyBonus(body: string): number; // 身体增伤（按 20 部位名）
-  getEnergyBonus(): number; // 精力增伤（独立乘区）
-  getStaminaBonus(): number; // 体位行动扣体力
-  getSexBonus(): number; // 射精扣体力
-  getLustMultiplier(): number;
-  getPleasureBarCap(): number;
-  getTraitSource(): TraitSource; // 各维度来源词条名（供数值日志回显）
-}
-
-export class LustProfileProvider implements PersonaProvider {
-  private profile: LustProfile;
-  private gainsCache: TraitGains | null = null;
-  constructor(profile: LustProfile) {
-    this.profile = profile;
-  }
-  getLustBaseValue(): number {
-    return this.profile ? this.profile.lustBaseValue : 0;
-  }
-  getBodySensitivity(body: string): BodySensitivity {
-    const s = this.profile && this.profile.bodySensitivity ? this.profile.bodySensitivity[body] : undefined;
-    return s ? s : { base: 0, sync: 0 };
-  }
-  getKissBonus(): number {
-    return this.gains().kissBonus;
-  }
-  getStrokeBonus(): number {
-    return this.gains().strokeBonus;
-  }
-  getPostureBonus(posture: string): number {
-    const g = this.gains();
-    return g.postureBonuses[posture] ?? 0;
-  }
-  getBodyBonus(body: string): number {
-    const g = this.gains();
-    return g.bodyBonuses[body] ?? 0;
-  }
-  getEnergyBonus(): number {
-    return this.gains().energyBonus;
-  }
-  getStaminaBonus(): number {
-    return this.gains().staminaBonus;
-  }
-  getSexBonus(): number {
-    return this.gains().sexBonus;
-  }
-  getLustMultiplier(): number {
-    return this.profile ? this.profile.lustMultiplier : 0;
-  }
-  getPleasureBarCap(): number {
-    return this.profile ? this.profile.pleasureBarCap : 100;
-  }
-  // 词条增益优先取 buildProfile 已算好的一次性缓存（profile.traitGains），
-  // 缺失时懒算一次；同一 provider 实例内后续 get*Bonus 复用，避免多次重复聚合。
-  private gains() {
-    if (this.profile && this.profile.traitGains) {
-      return this.profile.traitGains;
-    }
-    if (!this.gainsCache) {
-      this.gainsCache = sumTraits(this.profile && this.profile.traits ? this.profile.traits : []);
-    }
-    return this.gainsCache;
-  }
-
-  // 各维度来源词条名（供数值日志回显）；无则回空 map
-  getTraitSource(): TraitSource {
-    if (this.profile && this.profile.traitSource) {
-      return this.profile.traitSource;
-    }
-    return emptyTraitSource();
-  }
-}
-
-// 空来源兜底
-let _emptySource: TraitSource | null = null;
-function emptyTraitSource(): TraitSource {
-  if (!_emptySource) {
-    _emptySource = {
-      kiss: [], stroke: [], energy: [], stamina: [], sex: [],
-      postures: {}, bodies: {}
-    };
-  }
-  return _emptySource;
-}
+export { PersonaProvider, LustProfileProvider, emptyTraitSource }
 
 // 指令引擎外部数据上下文
 export interface CommandSystemContext {
@@ -226,6 +115,15 @@ export interface CommandSystemContext {
 
 const KISS = '亲吻';
 const STROKE = '爱抚';
+// 发起方接触器官（R1 §5.1 双主体逆转）：亲吻用嘴唇、爱抚用手指
+const KISS_ORGAN = '嘴唇';
+const STROKE_ORGAN = '手指';
+// [REVIEW Low 魔法串收敛] 共享关键词常量，避免在派生/数值/文本逻辑里散落字面量。
+const TO_MARK = '到';
+const WITHDRAW = '拔出';
+const EJACULATE = '射精';
+const ACTIVE_MARK = '（主动）';
+const SEX_CAT = '操干';
 
 export class CommandSystem {
   readonly optionPartsData: Record<string, StringListDict[]> = {}
@@ -253,7 +151,7 @@ export class CommandSystem {
     this.lustRates = context.lustRates;
     this.textLibrary = new TextLibrary(context.scenarioInteraction);
 
-    const vocab = CommandSystem.buildVocabulary(context.optionPartsData, context.reachability);
+    const vocab = buildVocabulary(context.optionPartsData, context.reachability);
     this.validPostures = vocab.validPostures;
     this.validTargets = vocab.validTargets;
     this.reachability = vocab.reachability;
@@ -273,42 +171,6 @@ export class CommandSystem {
     this.persona = persona;
   }
 
-  private static buildVocabulary(
-    optionPartsData: Record<string, StringListDict[]>,
-    reachTable: ReachabilityTable
-  ): CommandVocabulary {
-    const postureSet: Set<string> = new Set();
-    for (const key of Object.keys(optionPartsData)) {
-      if (key.trim()) postureSet.add(key);
-    }
-    const targetSet: Set<string> = new Set();
-    const categoryKeys: string[] = ['面庞', '身躯', '手足', '阳物', '头部', '躯干', '四肢'];
-    for (const key of Object.keys(optionPartsData)) {
-      const layers: StringListDict[] = optionPartsData[key];
-      if (!Array.isArray(layers)) continue;
-      for (const layer of layers) {
-        if (!layer || typeof layer !== 'object') continue;
-        for (const catKey of categoryKeys) {
-          const words: string[] = layer[catKey];
-          if (Array.isArray(words)) {
-            for (const w of words) targetSet.add(w);
-          }
-        }
-      }
-    }
-    const filteredReach: ReachabilityTable = {};
-    for (const from of Object.keys(reachTable)) {
-      if (targetSet.has(from)) {
-        filteredReach[from] = reachTable[from].filter(w => targetSet.has(w));
-      }
-    }
-    return {
-      validPostures: Array.from(postureSet),
-      validTargets: Array.from(targetSet),
-      reachability: filteredReach
-    };
-  }
-
   getCategoryList(): string[] {
     return this.categoryList;
   }
@@ -320,12 +182,17 @@ export class CommandSystem {
   }
 
   // ===== 词集访问 =====
+  // [REVIEW S3/Low] 动作 → 词集层下标（亲吻=layer0、爱抚=layer1）。收敛 postureWords / optionPartsOfCategory 的层级约定。
+  private layerIndexOf(action: string): number {
+    return action === KISS ? 0 : 1
+  }
+
   private postureWords(posture: string, action: string): Set<string> {
     const key = posture === '' ? '' : posture;
     const layers = this.optionPartsData[key];
     const out: Set<string> = new Set();
     if (!layers) return out;
-    const layerIndex = action === KISS ? 0 : 1;
+    const layerIndex = this.layerIndexOf(action);
     const layer = layers[layerIndex];
     if (!layer) return out;
     const cats = ['面庞', '身躯', '手足', '阳物', '头部', '躯干', '四肢'];
@@ -356,11 +223,11 @@ export class CommandSystem {
       state.kind = 'none';
       return state;
     }
-    if (cmd === '拔出') {
+    if (cmd === WITHDRAW) {
       state.kind = 'withdraw';
       return state;
     }
-    if (cmd === '射精') {
+    if (cmd === EJACULATE) {
       state.kind = 'ejaculate';
       return state;
     }
@@ -398,8 +265,8 @@ export class CommandSystem {
   }
 
   renderState(state: CommandState): string {
-    if (state.kind === 'withdraw') return '拔出';
-    if (state.kind === 'ejaculate') return '射精';
+    if (state.kind === 'withdraw') return WITHDRAW;
+    if (state.kind === 'ejaculate') return EJACULATE;
     if (state.kind === 'none') return '';
     const segKeys: string[] = [];
     for (const s of state.segments) {
@@ -413,16 +280,30 @@ export class CommandSystem {
     return bodyKey;
   }
 
+  // [REVIEW S3] 简短动作标签（供双指令/旅客提示等文本展示用，如「亲吻嘴唇」「操干」「拔出」）。
+  //   单一真源，供 DateSessionManager/GameMain 等收敛重复的 stateLabel/sceneLabel。
+  stateLabel(state: CommandState): string {
+    if (state.kind === 'withdraw') return WITHDRAW
+    if (state.kind === 'ejaculate') return EJACULATE
+    if (state.kind === 'none') return ''
+    if (state.segments.length > 0) {
+      const s = state.segments[0]
+      return `${s.action}${s.start}${s.end !== '' ? '到' + s.end : ''}`
+    }
+    if (state.posture) return state.posture
+    return '调教'
+  }
+
   // ===== 指令派生（复合状态机） =====
   // V2 情欲专精降级：level 为「指令发出者（玩家）」的 lustLevel（见 LUST_LEVEL_SYSTEM.md §2.3）。
   // 未取到等级时按默认 1（最低档）处理，最保守不会跑出超等级形态。
   getCurrentCommand(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): void {
-    if (optionParts === '拔出') {
+    if (optionParts === WITHDRAW) {
       this.currentState = withdrawCommandState();
       this.afterCommit();
       return;
     }
-    if (optionParts === '射精') {
+    if (optionParts === EJACULATE) {
       this.currentState = ejaculateCommandState();
       this.afterCommit();
       return;
@@ -441,7 +322,7 @@ export class CommandSystem {
   // V2 语义：仅反映「基础可达/合法」（体位词集+可达+部位唯一），不再含等级闸门；
   // 等级受限目标经降级派生仍非 null → 可点，不置灰（见 LUST_LEVEL_SYSTEM.md §3）。
   canDerive(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): boolean {
-    if (optionParts === '拔出' || optionParts === '射精') {
+    if (optionParts === WITHDRAW || optionParts === EJACULATE) {
       return true;
     }
     return this.deriveCandidate(categoryIndex, categoryItem, optionParts, level) !== null;
@@ -452,7 +333,7 @@ export class CommandSystem {
   // 非法返回 null。与 getCurrentCommand 共用同一 deriveCandidate，但**不写入 currentState**，纯查询无副作用。
   deriveCandidateState(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): CommandState | null {
     const category = this.categoryList[categoryIndex];
-    if (category === KISS || category === STROKE || category === '操干') {
+    if (category === KISS || category === STROKE || category === SEX_CAT) {
       return this.deriveCandidate(categoryIndex, categoryItem, optionParts, level);
     }
     return null;
@@ -462,7 +343,9 @@ export class CommandSystem {
   // 一次性罗列「从当前 currentState 可派生的全部合法完整候选」（TRAVELER_AUTOMATION_IMPL.md §2.1）。
   // deriveCandidate 是纯函数（只读 currentState、返回新态、不 commit），故遍历枚举不改变状态。
   // 遍历 categoryList × 各类别可选词集，对每个 (categoryItem, optionParts) 派生并收集非 null 候选。
-  // 悬置闸门：非 normal 特殊态（拔出/射精）不进候选池（旅客候选只放动作）。
+  // [REVIEW A6] 注释订正：本入口返回「全部合法候选」——包含动作段（亲吻/爱抚）与纯体位/「A到B」转换态，
+  //   「旅客候选池只放单段动作 + 受体位冷却的门控纯体位」的细化（§19.4）在调用方 `beginTravelerTurnDual`
+  //   实现，不在本枚举层。本层只负责「不产 拔出/射精」特殊态（kind 非 normal 排除）。
   enumCommandCandidates(level: number = 1): CommandCandidate[] {
     const out: CommandCandidate[] = [];
     for (let ci = 0; ci < this.categoryList.length; ci++) {
@@ -470,7 +353,7 @@ export class CommandSystem {
       const items = this.categoryParts[ci] ?? [];
       for (const item of items) {
         // 操干类别排除「停止」（其产出 拔出/射精，旅客候选池只放动作）
-        if (category === '操干' && item === '停止') {
+        if (category === SEX_CAT && item === '停止') {
           continue;
         }
         const parts = this.optionPartsOfCategory(ci, item);
@@ -492,29 +375,33 @@ export class CommandSystem {
   // 取某类别下某可选项对应的「可选部位/动作词集」：
   //   亲吻/爱抚 → 全部位表（optionPartsData['']）对应动作层(layer 0/1)的词集；
   //   操干       → 全部位表 layer 2 对应主动/被动子项的体位基础名。
+  // [REVIEW S3] 层下标由「类别名」推导（categoryToLayerIndex），不再直接取 categoryIndex，
+  //   解耦「层级」与「categoryList 排序」——categoryList 重排/插入不再静默错配层。
   private optionPartsOfCategory(categoryIndex: number, categoryItem: string): string[] {
     const allTable = this.optionPartsData[''];
     if (!allTable) {
       return [];
     }
     const category = this.categoryList[categoryIndex];
-    if (category === KISS || category === STROKE) {
-      const layer = allTable[categoryIndex];
-      if (!layer) {
-        return [];
-      }
-      const words = layer[categoryItem];
-      return Array.isArray(words) ? words : [];
+    const layerIndex = this.categoryToLayerIndex(category);
+    if (layerIndex < 0) {
+      return [];
     }
-    if (category === '操干') {
-      const layer = allTable[2];
-      if (!layer) {
-        return [];
-      }
-      const words = layer[categoryItem];
-      return Array.isArray(words) ? words : [];
+    const layer = allTable[layerIndex];
+    if (!layer) {
+      return [];
     }
-    return [];
+    const words = layer[categoryItem];
+    return Array.isArray(words) ? words : [];
+  }
+
+  // [REVIEW S3] 类别 → 词集层下标（亲吻=0、爱抚=1、操干=2；其余类别无直接词集层，返回 -1）。
+  //   与 layerIndexOf(action)（按动作名亲吻/爱抚 → 0/1）配合，统一「层」约定，消除 categoryIndex 硬编码。
+  private categoryToLayerIndex(category: string): number {
+    if (category === KISS) return 0
+    if (category === STROKE) return 1
+    if (category === SEX_CAT) return 2
+    return -1
   }
 
   // 统一纯函数：派生 + 校验。返回合法候选状态，非法返回 null。直接消费结构化 currentState，无字符串往返。
@@ -524,7 +411,7 @@ export class CommandSystem {
     const cur = this.currentState;
 
     let nextState: CommandState | null;
-    if (category === '操干') {
+    if (category === SEX_CAT) {
       nextState = this.derivePostureState(cur, optionParts, categoryItem, level);
     } else if (category === KISS || category === STROKE) {
       nextState = this.deriveActionState(cur, category, optionParts, level);
@@ -547,6 +434,9 @@ export class CommandSystem {
     // 体位变更（新体位 ≠ 当前停留体位）：从「当前停留体位」单次转换到新体位。
     // 若当前已是转换态（含"到"），只取落点作为起点，保证最多一次「A到B」转换（不无限拼接成 A到B到C…）。
     // V2 ② 体位转换降级（§2.2）：体位转换（A到B）需 Lv2；Lv1 时直接确立 B（去"到"，无转换事件）。
+    // [REVIEW M1 显式弃段] 面板选体位 = 明确「重设为纯体位」动作（SEGMENTS 清空），与 setCurrentCommand
+    //   「体位+段共存」的共享体位回写路径语义不同——此处**有意丢弃已有亲吻/爱抚段**（选位即清动作）。
+    //   若需在换位时保留段（对齐共享体位语义），应走 setCurrentCommand/bypassValidation 路径，而非面板派生。
     if (state.posture && state.posture !== newPosture) {
       const from = this.postureStay(state.posture);
       if (from === newPosture) {
@@ -561,20 +451,24 @@ export class CommandSystem {
   }
 
   // 取体位串的「停留体位」：若已是转换态（含"到"），取最后一个"到"之后的落点；否则返回自身。
-  private postureStay(posture: string): string {
-    const idx = posture.lastIndexOf('到');
-    return idx >= 0 ? posture.substring(idx + 1) : posture;
+  // [REVIEW S3] public（单一真源）：供 DateSessionManager 等收敛跨文件重复实现。
+  postureStay(posture: string): string {
+    const idx = posture.lastIndexOf(TO_MARK);
+    return idx >= 0 ? posture.substring(idx + TO_MARK.length) : posture;
+  }
+
+  // [REVIEW S3] 校验体位名是否为合法体位（validPostures 列表之一，含（主动）/（被动）标记）。
+  //   转换态（A到B）取末段体位（postureStay）判合法。单一真源，供 DateSessionManager.isValidPosture 委托。
+  isValidPosture(posture: string): boolean {
+    if (!posture) return false
+    const stay = this.postureStay(posture)
+    return this.validPostures.indexOf(stay) >= 0
   }
 
   // 统计字符串中某子串出现次数
+  // [REVIEW Low] 简化为 split().length - 1（等价的子串计数，去掉手写 while 循环）。
   private countChar(s: string, sub: string): number {
-    let count = 0
-    let idx = s.indexOf(sub)
-    while (idx >= 0) {
-      count++
-      idx = s.indexOf(sub, idx + sub.length)
-    }
-    return count
+    return s.split(sub).length - 1
   }
 
   /**
@@ -698,16 +592,16 @@ export class CommandSystem {
   private candidateLegal(state: CommandState): boolean {
     if (state.kind !== 'normal') return true
     // 体位转换最多一处「A到B」：含多个"到"的多段体位链非法（防御 derivePostureState 之外的构造）
-    if (this.countChar(state.posture, '到') > 1) {
+    if (this.countChar(state.posture, TO_MARK) > 1) {
       return false;
     }
     // 体位合法（转换态直接取B落点，纯体位需在词表）
     const postureStay = this.postureStay(state.posture);
-    if (state.posture.indexOf('到') < 0 && state.posture !== '' && this.validPostures.indexOf(state.posture) < 0) {
+    if (state.posture.indexOf(TO_MARK) < 0 && state.posture !== '' && this.validPostures.indexOf(state.posture) < 0) {
       return false;
     }
     // 转换态：落点 B 须为合法体位
-    if (state.posture.indexOf('到') >= 0 && this.validPostures.indexOf(postureStay) < 0) {
+    if (state.posture.indexOf(TO_MARK) >= 0 && this.validPostures.indexOf(postureStay) < 0) {
       return false;
     }
     // 各段目标合法 + 延伸可达
@@ -750,7 +644,8 @@ export class CommandSystem {
         console.warn(`[CommandSystem] 指令合法但定位后仍无文本: ${cmdStr}`);
       }
     }
-    console.log(`[CommandSystem] 已更新 // instant: ${cmdStr}  sustain: ${this.sustainPosture}`);
+    // [REVIEW Low] 调试残留：状态更新 trace 走门控 numericLog（受 LOG_NUMERIC_DETAIL 控制），不再裸 console.log。
+    numericLog(`[CommandSystem] 已更新 // instant: ${cmdStr}  sustain: ${this.sustainPosture}`);
   }
 
   // B5-7：指令是否可通过任一渲染路径产文本：
@@ -815,7 +710,7 @@ export class CommandSystem {
       branch = '拔出收束'
       paragraph = this.getEndParagraph(this.postureStay(state.posture))
     } else if (state.kind === 'ejaculate') {
-      branch = '射精'
+      branch = EJACULATE
       paragraph = '两人一起射精'
     } else if (state.kind === 'none') {
       branch = '开场占位'
@@ -859,7 +754,11 @@ export class CommandSystem {
   //   items 为动作语素（体位前缀/动作/身体/…按分支各自拼好的段），result 为反应语素（末置）。
   private clause(items: string[], result: string, withoutResult: boolean): string {
     const head = items.join('，')
-    if (!head) return result ? `${result}。` : ''
+    if (!head) {
+      // [REVIEW R5] withoutResult 契约：即使 head 为空也返回 ''（不泄漏 result 反应语素）。
+      //   此前 `return result？...` 会无视 withoutResult 直接把 result 写出来，与 §17.2「去 result」矛盾。
+      return withoutResult ? '' : (result ? `${result}。` : '')
+    }
     return withoutResult ? `${head}。` : `${head}，${result}。`
   }
 
@@ -887,8 +786,8 @@ export class CommandSystem {
     const b = segs[1] ?? { action: '', body: '', result: '' }
     // 段序的 action 类型：亲吻→口系；爱抚→手系
     const kinds = state.segments.map((s) => s.action)
-    const kissPart = kinds[0] === '亲吻' ? a : b
-    const strokePart = kinds[0] === '亲吻' ? b : a
+    const kissPart = kinds[0] === KISS ? a : b
+    const strokePart = kinds[0] === KISS ? b : a
     const kissAct = this.dualTrackClause(kissPart)
     const strokeAct = this.dualTrackClause(strokePart)
     // 从常量池随机取一条连接模板并填占位符（不强拆词）
@@ -911,6 +810,9 @@ export class CommandSystem {
   }
 
   // 窄幅处理：去句首"你"，避免「你一边你…」式重复主语；不强拆词、不破坏自然度
+  // [REVIEW M5 说明] 因文本库主语已统一为 {origin} 占位（§5.2/§11.1，944 处「你」→{origin}），
+  //   本方法对当前库文本已是「空操作」（无字面「你」可去）；保留作为对「极少数未 {origin} 化的遗留文本」的防御性兜底。
+  //   主体首现语义（{origin} 左起首个=发起者）在 §11–§14 已由真人核验口径 A 正确，不作行为改动。
   private stripYou(sentence: string): string {
     if (!sentence) return sentence
     return sentence.startsWith('你') ? sentence.substring(1) : sentence
@@ -929,17 +831,46 @@ export class CommandSystem {
     this.currentState = emptyCommandState();
   }
 
-  // [DUAL_ACTOR_COMMAND §16.2 问题①] 直接把给定结构化指令设为 currentState（不经面板参数派生）。
+  // [DUAL_ACTOR_COMMAND §16.2 问题① + REVIEW R4] 直接把给定结构化指令设为 currentState（不经面板参数派生）。
   // 用途：局外带入的玩家初始指令 X 进局时写入 currentState，使玩家面板派生与
   //   旅客候选派生（getCurrentCommand / canDerive / enumCommandCandidates）的状态机基准都从 X 延续，
   //   避免带入令未设入 currentState 导致「选乳粒 → 独立爱抚乳粒」而非「爱抚胸肌到乳粒」的派生断连。
   // 与 getCurrentCommand 一致地回调 afterCommit（同步 sustainPosture / 文本告警 / 日志）。
-  setCurrentCommand(state: CommandState): void {
-    this.currentState = state ? {
+  //
+  // [R4 修复] 增加显式 bypassValidation 守卫：
+  //   - 默认（bypassValidation=false）：做轻量合法性检查（normal 态的体位须为已知真实体位，
+  //     且不含「A到B」转换态），非法时拒绝安装（保持与 getCurrentCommand「拒绝非法」一致），
+  //     避免安装到「体位词集与动作段不匹配」导致后续 deriveCandidate→candidateLegal 全 null（面板整屏置灰）。
+  //   - bypassValidation=true：仅「双主体共享体位回写」路径（DateSessionManager.applySharedPosture）使用，
+  //     该语义本就是「强制应用对偶/落点体位并保留玩家既有段」，旧段对新体位词集可能不匹配是**有意为之**（§19），
+  //     故显式放行并注释，避免误拦共享体位。**非该路径不得传 true**。
+  setCurrentCommand(state: CommandState, bypassValidation: boolean = false): void {
+    if (!state || state.kind !== 'normal') {
+      this.currentState = state ? {
+        kind: state.kind,
+        posture: state.posture,
+        segments: state.segments.map((s): LustSegment => ({ action: s.action, start: s.start, end: s.end }))
+      } : emptyCommandState();
+      this.afterCommit();
+      return;
+    }
+    if (!bypassValidation) {
+      // 轻量合法性守卫：体位若是真实体位（非转换态）则必须为已知体位，否则拒绝安装（对齐 getCurrentCommand 拒绝非法）。
+      const posture = state.posture
+      if (posture) {
+        const isConversion = posture.indexOf(TO_MARK) >= 0
+        const known = this.lustRates.postures[posture] !== undefined
+        if (!isConversion && !known) {
+          console.warn(`[CommandSystem] setCurrentCommand 拒绝安装非法体位：「${posture}」`)
+          return
+        }
+      }
+    }
+    this.currentState = {
       kind: state.kind,
       posture: state.posture,
       segments: state.segments.map((s): LustSegment => ({ action: s.action, start: s.start, end: s.end }))
-    } : emptyCommandState();
+    };
     this.afterCommit();
   }
 
@@ -977,7 +908,7 @@ export class CommandSystem {
   private posturePartOf(state: CommandState): ScenarioPart | null {
     if (state.kind !== 'normal') return null
     const posture = state.posture
-    if (!posture || posture.indexOf('到') >= 0) return null
+    if (!posture || posture.indexOf(TO_MARK) >= 0) return null
     return this.textLibrary.getHoldingRandom(posture) ?? this.textLibrary.getStart(posture)
   }
 
@@ -1069,10 +1000,10 @@ export class CommandSystem {
 
     // 停止类（拔出/射精）：取 stop 表倍率
     if (state.kind === 'withdraw') {
-      return { baseKind: '拔出', baseRate: this.lustRates.stop['拔出'] ?? 0, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
+      return { baseKind: WITHDRAW, baseRate: this.lustRates.stop[WITHDRAW] ?? 0, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     }
     if (state.kind === 'ejaculate') {
-      return { baseKind: '射精', baseRate: this.lustRates.stop['射精'] ?? 0, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
+      return { baseKind: EJACULATE, baseRate: this.lustRates.stop[EJACULATE] ?? 0, syncRate: 0, baseBody: '', syncBodies: [], syncActions: [] }
     }
 
     // 体位转换态：posture='A到B'，取 B 的体位倍率
@@ -1135,49 +1066,58 @@ export class CommandSystem {
   // 双方共用指令基础倍率(lust_stats)，但敏感度部位与 LustProfile 数据各自独立。
 
   // 解析某 target 的"敏感度部位"（欢愉值主体器官）：
-  //   亲吻：partner=目标部位，player=嘴唇
-  //   爱抚：partner=目标部位，player=手指
-  //   体位：主动/被动决定鸡巴/后穴。DUAL_ACTOR_COMMAND §5.1「主体与作用方向显式化」：
+  //   [R1 修复] 双主体方向逆转（DUAL_ACTOR_COMMAND §5.1「主体与作用方向显式化」）下，
+  //   initiator 须穿透到「动作分支」：
+  //     - 该 target 是「指令发起方」(target===initiator) 时，发起方用自己的接触器官（亲吻=嘴唇、爱抚=手指）；
+  //     - 该 target 是「被作用方」(target!==initiator) 时，用 baseBody（指令段 start 的部位）。
+  //   默认 initiator='player'（玩家发起）时 `target===initiator` ⟺ `target==='player'`，保持现有语义零变化；
+  //   旅客发起单指令传 'partner' 时动作分支随之翻转（修正此前「旅客亲吻脸颊→partner 算脸颊、player 算嘴唇」的反向错误）。
+  //   体位：主动/被动决定鸡巴/后穴。DUAL_ACTOR_COMMAND §5.1：
   //       主动位（鸡巴）归「指令发起方」activeActor（initiator），被动位（后穴）归相对方。
-  //       默认 initiator='player'（现有玩家发起语义不变）；旅客发起单指令时传 'partner' 使器官分配翻转。
-  // 统一式：organ = ((target===activeActor) === postureActive) ? '鸡巴' : '后穴'
+  //       统一式：organ = ((target===activeActor) === postureActive) ? '鸡巴' : '后穴'
   private resolveLustBody(target: CalcTarget, info: LustCommandInfo, initiator: CalcTarget = 'player'): string {
     const posture = info.baseKind
     const isPosture = this.lustRates.postures[posture] !== undefined
     if (isPosture) {
-      const active = posture.includes('（主动）')
+      const active = posture.includes(ACTIVE_MARK)
       const result = (target === initiator) === active ? '鸡巴' : '后穴'
       return result
     }
     const action = info.baseKind // 亲吻/爱抚
-    if (target === 'player') {
-      return action === '爱抚' ? '手指' : '嘴唇'
+    if (target === initiator) {
+      // 发起方自己接触器官
+      return action === STROKE ? STROKE_ORGAN : KISS_ORGAN
     }
+    // 被作用方接收 baseBody
     return info.baseBody
   }
 
-  // 解析某 target 的同调敏感度部位（与 syncBodies 一一对应；player 按同调段动作换器官）
-  private resolveSyncBodies(target: CalcTarget, info: LustCommandInfo): string[] {
-    if (target === 'partner') {
+  // 解析某 target 的同调敏感度部位（与 syncBodies 一一对应；发起方按同调段动作换器官）。
+  // [R1 修复] 增 initiator 参数：target===initiator 的一方按同调段动作取自己接触器官（亲吻=嘴唇/爱抚=手指），
+  //   相对方取 info.syncBodies（目标部位）。默认 'player' 语义不变。
+  private resolveSyncBodies(target: CalcTarget, info: LustCommandInfo, initiator: CalcTarget = 'player'): string[] {
+    if (target !== initiator) {
       return info.syncBodies
     }
     const out: string[] = []
     for (let i = 0; i < info.syncActions.length; i++) {
-      out.push(info.syncActions[i] === '爱抚' ? '手指' : '嘴唇')
+      out.push(info.syncActions[i] === STROKE ? STROKE_ORGAN : KISS_ORGAN)
     }
     return out
   }
 
-  // 解析某 target 的精力值性器官（亲吻/爱抚对玩家无性器官→返回''，敏感度置0计算；
-  // 体位：主动/被动决定鸡巴/后穴，主动位归 initiator（§5.1 显式化，默认'player'保持现有语义）。
+  // 解析某 target 的精力值性器官（亲吻/爱抚对「发起方」自己无性器官→返回''；
+  //   被作用方若 baseBody 恰为鸡巴/后穴则取之。体位：主动/被动决定鸡巴/后穴，主动位归 initiator（§5.1）。
+  // [R1 修复] 动作分支以 `target===initiator` 判定「发起方自己」，穿透 initiator 使旅客发起时方向逆转。
   private resolveEnergyOrgan(target: CalcTarget, info: LustCommandInfo, initiator: CalcTarget = 'player'): string {
     const isPosture = this.lustRates.postures[info.baseKind] !== undefined
     if (isPosture) {
-      const active = info.baseKind.includes('（主动）')
+      const active = info.baseKind.includes(ACTIVE_MARK)
       const result = (target === initiator) === active ? '鸡巴' : '后穴'
       return result
     }
-    if (target === 'player') {
+    if (target === initiator) {
+      // 发起方自己亲吻/爱抚，无性器官被刺激 → ''
       return ''
     }
     const body = info.baseBody
@@ -1201,7 +1141,7 @@ export class CommandSystem {
     const traitBonus = this.commandTraitBonus(info.baseKind, persona)
     const cmdTerm = 1 + info.baseRate * (1 + info.syncRate + traitBonus)
     const baseBodyNode = this.resolveLustBody(target, info, initiator)
-    const syncNodes = this.resolveSyncBodies(target, info)
+    const syncNodes = this.resolveSyncBodies(target, info, initiator)
     let bodyTerm = 1
     let baseSens = 0
     let syncSens = 0
@@ -1236,10 +1176,10 @@ export class CommandSystem {
     if (this.lustRates.postures[baseKind] !== undefined) {
       return src.postures[baseKind] ?? []
     }
-    if (baseKind === '亲吻') {
+    if (baseKind === KISS) {
       return src.kiss
     }
-    if (baseKind === '爱抚') {
+    if (baseKind === STROKE) {
       return src.stroke
     }
     return []
@@ -1267,10 +1207,10 @@ export class CommandSystem {
     if (this.lustRates.postures[baseKind] !== undefined) {
       return persona.getPostureBonus(baseKind)
     }
-    if (baseKind === '亲吻') {
+    if (baseKind === KISS) {
       return persona.getKissBonus()
     }
-    if (baseKind === '爱抚') {
+    if (baseKind === STROKE) {
       return persona.getStrokeBonus()
     }
     return 0
@@ -1290,7 +1230,6 @@ export class CommandSystem {
     const organ = this.resolveEnergyOrgan(target, info, initiator)
     const sens = organ ? persona.getBodySensitivity(organ).base : 0
     const value = sens * (1 + info.baseRate) * (1 + persona.getLustMultiplier()) * (1 + energyBonus)
-    this.energySettleCount++
     // ===== 计算过程日志（受 LOG_NUMERIC_DETAIL 控制）=====
     const enSrc = persona.getTraitSource().energy
     numericLog(`[数值/精力][${tag}] 指令=${cmd}，精力敏感度部位=${organ || '(无)'}，性器官敏感度.base=${sens}（亲吻/爱抚无性器官→置0），词条精力增伤=${energyBonus.toFixed(4)}，来源=[${enSrc.join(',')}]`)
@@ -1324,9 +1263,6 @@ export class CommandSystem {
   //   - 无体位（亲吻/爱抚）：取指令目标部位，若为鸡巴/后穴则取之，否则非性器官敏感度为 0。
   //   - 基础倍率：有体位取体位倍率，无体位取动作类（亲吻/爱抚）基础倍率。
 
-  // 精力值结算次数（供日志观察）
-  energySettleCount: number = 0
-
   // ===== 体力值计算 =====
   // 是否性交体位指令（used for 体位扣体 / 冷却禁体位）
   isPostureCommand(state: CommandState): boolean {
@@ -1334,7 +1270,7 @@ export class CommandSystem {
     const posture = state.posture
     if (!posture) return false
     // 是否为真实体位（不是“A到B”的转换态）
-    if (posture.indexOf('到') >= 0) return false
+    if (posture.indexOf(TO_MARK) >= 0) return false
     return this.lustRates.postures[posture] !== undefined
   }
 
