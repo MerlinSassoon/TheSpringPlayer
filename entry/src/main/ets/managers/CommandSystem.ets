@@ -441,6 +441,17 @@ export class CommandSystem {
     return this.deriveCandidate(categoryIndex, categoryItem, optionParts, level) !== null;
   }
 
+  // [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A] 派生但不 commit：
+  // 返回从当前 currentState 派生给定 (category,item,part) 的完整候选态（供双主体空间兼容「玩家侧」过滤用），
+  // 非法返回 null。与 getCurrentCommand 共用同一 deriveCandidate，但**不写入 currentState**，纯查询无副作用。
+  deriveCandidateState(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): CommandState | null {
+    const category = this.categoryList[categoryIndex];
+    if (category === KISS || category === STROKE || category === '操干') {
+      return this.deriveCandidate(categoryIndex, categoryItem, optionParts, level);
+    }
+    return null;
+  }
+
   // ===== 旅客自动化：枚举当前全部合法候选 =====
   // 一次性罗列「从当前 currentState 可派生的全部合法完整候选」（TRAVELER_AUTOMATION_IMPL.md §2.1）。
   // deriveCandidate 是纯函数（只读 currentState、返回新态、不 commit），故遍历枚举不改变状态。
@@ -883,6 +894,20 @@ export class CommandSystem {
   resetCommandState(): void {
     this.sustainPosture = '';
     this.currentState = emptyCommandState();
+  }
+
+  // [DUAL_ACTOR_COMMAND §16.2 问题①] 直接把给定结构化指令设为 currentState（不经面板参数派生）。
+  // 用途：局外带入的玩家初始指令 X 进局时写入 currentState，使玩家面板派生与
+  //   旅客候选派生（getCurrentCommand / canDerive / enumCommandCandidates）的状态机基准都从 X 延续，
+  //   避免带入令未设入 currentState 导致「选乳粒 → 独立爱抚乳粒」而非「爱抚胸肌到乳粒」的派生断连。
+  // 与 getCurrentCommand 一致地回调 afterCommit（同步 sustainPosture / 文本告警 / 日志）。
+  setCurrentCommand(state: CommandState): void {
+    this.currentState = state ? {
+      kind: state.kind,
+      posture: state.posture,
+      segments: state.segments.map((s): LustSegment => ({ action: s.action, start: s.start, end: s.end }))
+    } : emptyCommandState();
+    this.afterCommit();
   }
 
   getEndParagraph(sustainCommand: string): string {

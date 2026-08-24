@@ -68,6 +68,10 @@ export class TameDataManager {
   canDerive(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): boolean {
     return this.cs.canDerive(categoryIndex, categoryItem, optionParts, level);
   }
+  // [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A] 派生但不 commit（返回完整候选态，供双主体空间兼容「玩家侧」过滤）。
+  deriveCandidateState(categoryIndex: number, categoryItem: string, optionParts: string, level: number = 1): CommandState | null {
+    return this.cs.deriveCandidateState(categoryIndex, categoryItem, optionParts, level);
+  }
   // 【旅客自动化】枚举当前全部合法候选（透传，供旅客生成器挑权重）
   enumCommandCandidates(level: number = 1): CommandCandidate[] {
     return this.cs.enumCommandCandidates(level);
@@ -86,6 +90,11 @@ export class TameDataManager {
   // 重置指令状态（每局开始调用，避免跨页面残留）
   resetCommandState(): void {
     this.cs.resetCommandState();
+  }
+  // [DUAL_ACTOR_COMMAND §16.2 问题①] 直接将给定结构化指令设为当前指令状态（供局外带入令 X 进局写入，
+  // 使玩家/旅客派生状态机基准从 X 延续；透传 CommandSystem.setCurrentCommand）。
+  setCurrentCommand(state: CommandState): void {
+    this.cs.setCurrentCommand(state);
   }
   // 结构化状态 → 渲染串（供日志/验证用）
   renderState(state: CommandState): string {

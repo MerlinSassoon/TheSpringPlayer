@@ -5899,7 +5899,7 @@
       "from": "手臂",
       "to": "手指",
       "start": {
-        "action": "{origin}边将性器整根贯入{target}的花穴，边从上臂滑到前臂，然后用指节扣住{target}的指缝",
+        "action": "{origin}边将性器整根贯入{target}的后穴，边从上臂滑到前臂，然后用指节扣住{target}的指缝",
         "body": "{target}手掌张开，与{origin}十指交握",
         "result": "{target}指尖微微痉挛"
       }

@@ -17,9 +17,9 @@
 
 // 口/手双轨连接模板（占位符版本，供 {kiss}/{stroke} 填充）
 export const DUAL_TRACK_TEMPLATES: string[] = [
-  '你一边{kiss}，一边{stroke}',
-  '你{kiss}的同时，手上{stroke}',
-  '你身前{kiss}，身后手上{stroke}',
+  '一边{kiss}，一边{stroke}',
+  '{kiss}的同时，{stroke}',
+  '{kiss}，{stroke}',
 ]
 
 // 体位前缀拼接模板（posture 存在时包裹在双段句首）

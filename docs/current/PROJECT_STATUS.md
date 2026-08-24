@@ -76,6 +76,8 @@
 | **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿 + 落地硬化已形成。**核心机制已落地（待真机验收）**：局外场景开场（`GameRelax` 场景入口 + 弹窗占位响应）、局内回合严格交替、旅客自主发起（词条>性格>职业 分层偏好生成器，性格/职业为占位层）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁部位/暴露度骨架）；见 `TRAVELER_AUTOMATION.md` §12 / `TRAVELER_AUTOMATION_IMPL.md` §9 | `DateSessionManager`/`CommandSystem`/`TameDataManager`/新 `TravelerAutomationManager`，文档见 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` |
 | **双主体双指令（拼贴）四问题修复** | 真机复盘四问题修复已按 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §11/§12 落地（**待真机验证**）：① 单一文本来源（去 `onConfirmCommand` 双通道写文本 + 射精导出事件化）；② 口径 A 主体（`{origin}`→你 / `{target}`→首现名+其余他，视角按令收发方）；③ 回合严格交替 + 玩家回合后台配合合并句 + 旅客回合弹窗；④ 合并成一句（「同时」连接）+ 配合/拒绝衔接文本 | `CommandSystem`/`TameDataManager`/`DateSessionManager`/`GameMain`/`CommandPanel`/`TextTemplates` |
 | **双主体双指令（拼贴）第二轮修正** | §12 落地后功能测试四问题修复已按 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §13 落地（**待真机验证**）：① 反搭讪延时泄漏（`GameRelax` 存 id + 进局/卸载清除）；② 局外带入参与首回合（`stageSceneActionX` 暂存 X 基准 + 首句入对话流）；③ 同拍双生成→两拍时序（`handleCommandExecute` 拆拍，B 只生成一次；`executeDualCommand` 拍1 只结算玩家侧、拍2 配合才结算旅客 B / 拒绝不并 B）；④ `{origin}`/`{target}` 口径已由工作负责人解决 | `GameRelax`/`GameMain`/`DateSessionManager` |
+| **双主体双指令（拼贴）第三轮修正** | §14 落地后功能测试二问题修复已按 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §15 落地（**待真机验证**）：① 进局首回合旅客「拒绝/接受 B」弹窗（`beginEntryTravelerTurn` 生成首个 B + `GameMain.tryApplySceneAction` 弹窗）；② 双指令拼贴「体位唯一」渲染（`buildDualMergedText` + `withoutPosture`，旅客侧剥离体位仅取动作段） | `DateSessionManager`/`GameMain` |
+| **双主体双指令（拼贴）第四轮修正** | §15 落地后第四轮功能测试三问题修复已按 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §16 落地（**待真机验证**）：① 带入令写入 `currentState`（`CommandSystem.setCurrentCommand` + `stageSceneActionX`，修复玩家侧派生断连）；② 旅客候选池只提单段（`beginTravelerTurnDual` 丢弃带延伸复合令）；③ `dual_reach` 双向约束（选项 A：键名 `traveler_*`→`peer_*` + 玩家侧经 `isPlayerCandidateSpatiallyAllowed`/`applyPlayerDualReach` 过滤 + 删除 `reachability.json.dual_reach` 死数据收敛单一数据源） | `CommandSystem`/`TameDataManager`/`DateSessionManager`/`GameMain`/`DualReach`/`reachability.json` |
 
 ---
 
@@ -122,7 +124,7 @@
 | **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |
 | **玩家系统** | 从「与约会对象同构」演进到独立玩家职业/词条/成长 | `PlayerPanel` |
 | **战斗 / 休闲** | 从占位页落地为独立玩法 | `GameBattle`/`GameRelax` |
-| **旅客自动化系统** | ✅ **核心机制已落地（待真机验收）**：局外场景开场、局内回合严格交替、旅客词条>性格>职业 分层偏好生成器（后两层占位）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁/暴露度）、坚持规则与 AI 润色接口占位（`GameRelax`/`GameMain`/`DateSessionManager`/`TravelerAutomationManager`/`utils/TextPolisher`）；✅ **双指令四问题修复（§11）已落地（待真机验证）**；✅ **第二轮修正（§13）已落地（待真机验证）**：反搭讪延时泄漏清除、局外带入参与首回合（X 基准）+ 首句入对话流、双指令两拍时序（B 只生成一次）、拍2接受/拒绝分别结算/不并 B——见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §13/§14；待办：接 `recordDateSession` 进局口径细化、软/硬拒绝与性格/职业完整标签表 | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
+| **旅客自动化系统** | ✅ **核心机制已落地（待真机验收）**：局外场景开场、局内回合严格交替、旅客词条>性格>职业 分层偏好生成器（后两层占位）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁/暴露度）、坚持规则与 AI 润色接口占位（`GameRelax`/`GameMain`/`DateSessionManager`/`TravelerAutomationManager`/`utils/TextPolisher`）；✅ **双指令四问题修复（§11）已落地（待真机验证）**；✅ **第二轮修正（§13）已落地（待真机验证）**：反搭讪延时泄漏清除、局外带入参与首回合（X 基准）+ 首句入对话流、双指令两拍时序（B 只生成一次）、拍2接受/拒绝分别结算/不并 B——见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §13/§14；✅ **第三轮修正（§15）已落地（待真机验证）**：进局首回合旅客 B 弹窗 + 体位唯一渲染——见 §15/§15.5；✅ **第四轮修正（§16）已落地（待真机验证）**：带入令写入 currentState + 旅客候选只提单段 + `dual_reach` 双向约束（选项 A）——见 §16/§16.6；待办：接 `recordDateSession` 进局口径细化、软/硬拒绝与性格/职业完整标签表 | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
 
 > ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 
@@ -132,7 +134,7 @@
 
 > ⚠️ **双指令第三轮修正（代码已落地，待真机验证）**：§14 落地后功能测试暴露两点新问题（① 进局首回合缺少旅客「拒绝/接受 B」弹窗、② 双指令拼贴文本体位渲染两次）已按 §15 修复落地代码：进局带入令 X 后 `beginEntryTravelerTurn` 立即生成旅客 B 并弹窗（配合后拼首个 XA+B）；合并文本经 `buildDualMergedText` 体位唯一化（凡玩家令带体位：体位仅由玩家前主体令渲染一次，旅客侧经 `withoutPosture` 剥离体位只取亲吻/爱抚动作段并入；纯体位对偶位则不产旅客句）。详见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §15–§15.6（状态=✅ 待真人编译/真机验证）。
 
-> ⚠️ **双指令第四轮修正（待落地）**：§15 落地后第四轮功能性测试再曝三点——① 玩家侧派生断连（带入「爱抚胸肌」未设入 currentState，选「乳粒」应派生 `爱抚胸肌到乳粒` 却独立 `爱抚乳粒`）；② 旅客候选池含突兀长延伸复合令（应只提单段、延伸交后续状态机）；③ `dual_reach` 双向约束未落实（`dualReachableParts` 只在 `beginTravelerTurnDual` 单向用一次、只约束旅客），已拍板**选项 A（对称 cross-actor）**：键名 `traveler_*` 改中性 `peer_*` + 玩家侧也查表 + `DEFAULT_DUAL_REACH`/`reachability.json.dual_reach` 收敛单一数据源。修复方案与谬误勘清（P1–P5）见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §16（状态=方案待落地，未动代码）；落地后更新 §16 并勾除。
+> ⚠️ **双指令第四轮修正（代码已落地，待真机验证）**：§15 落地后第四轮功能性测试再曝三点——① 玩家侧派生断连（带入「爱抚胸肌」未设入 currentState，选「乳粒」应派生 `爱抚胸肌到乳粒` 却独立 `爱抚乳粒`）；② 旅客候选池含突兀长延伸复合令（应只提单段、延伸交后续状态机）；③ `dual_reach` 双向约束未落实（`dualReachableParts` 只在 `beginTravelerTurnDual` 单向用一次、只约束旅客），已拍板**选项 A（对称 cross-actor）**。已按 §16 落地：`CommandSystem.setCurrentCommand` + `stageSceneActionX` 把带入令写入 `currentState`（问题①）；`beginTravelerTurnDual` 过滤带延伸候选（问题②）；键名 `traveler_*`→`peer_*` + 玩家侧 `isPlayerCandidateSpatiallyAllowed`/`applyPlayerDualReach` 过滤 + 删除 `reachability.json.dual_reach` 死数据收敛单一数据源（问题③）。修复方案与谬误勘清（P1–P5）见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §16（状态=✅ 待真人编译/真机验证，落地记录 §16.6 / 验收清单 §16.7）。
 
 **演进原则**：
 - 每步小步、可构建、行为可控。

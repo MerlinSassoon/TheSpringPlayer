@@ -242,7 +242,13 @@ struct GameMain {
     const tdm = this.session.getTameDataManager()
     const level = this.playerLevel()
     tdm.getCurrentCommand(categoryIndex, categoryItem, optionParts, level)
-    const playerCmd = tdm.currentCommand
+    let playerCmd = tdm.currentCommand
+
+    // [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A] 玩家侧空间兼容前置过滤：旅客此刻占位时，
+    // 玩家新动作段若空间冲突则降级（§2.3 语义，沿用 playerCmd 形态）。
+    if (playerCmd) {
+      playerCmd = this.session.applyPlayerDualReach(playerCmd)
+    }
 
     // 数据流日志：玩家从面板选中的（派生后）结构化指令
     travelerTrace(`[玩家操作] 面板选中 category=${categoryIndex}/${categoryItem}/${optionParts} → 玩家令：${tdm.renderState(playerCmd)}（等级${level}派生）`)
@@ -281,12 +287,17 @@ struct GameMain {
   /**
    * 供 CommandPanel 查询某选项是否可派生（方案C：回调上抛，组件不直接依赖 Manager）
    * V2 语义：仅基础可达/合法才 false（置灰）；等级受限经降级派生仍返回 true。
+   * [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A] 叠加玩家侧空间兼容约束：旅客此刻占位时，
+   *   空间不可达的玩家部位也置灰（isPlayerCandidateSpatiallyAllowed）。
    */
   private handleCanDerive(categoryIndex: number, categoryItem: string, optionParts: string): boolean {
     if (!this.session) {
       return true
     }
-    return this.session.getTameDataManager().canDerive(categoryIndex, categoryItem, optionParts, this.playerLevel())
+    if (!this.session.getTameDataManager().canDerive(categoryIndex, categoryItem, optionParts, this.playerLevel())) {
+      return false
+    }
+    return this.session.isPlayerCandidateSpatiallyAllowed(categoryIndex, categoryItem, optionParts)
   }
 
   // V2 情欲专精：读取「指令发出者（玩家）」lustLevel 作为降级档；session/player 缺失时按 1（最低档）兜底。

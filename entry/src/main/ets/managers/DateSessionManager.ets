@@ -338,6 +338,10 @@ export class DateSessionManager {
   //   数值照 playerExecuteCommand 复账（保留动作发生语义），并把 X 首句经快照 lastActionText 带入对话流。
   stageSceneActionX(state: CommandState): DateSessionSnapshot {
     this.dualBase = this.cloneState(state)
+    // [DUAL_ACTOR_COMMAND §16.2 问题①] 把带入令一次性写入 CommandSystem.currentState，
+    // 使玩家面板派生（getCurrentCommand/canDerive）与旅客候选派生（enumCommandCandidates、beginTravelerTurnDual）
+    // 的状态机基准都从 X 延续——带入「爱抚胸肌」后选「乳粒」→ 连贯派生「爱抚胸肌到乳粒」，旅客首令也从中连贯派生。
+    this.tameDataManager.setCurrentCommand(state)
     // 数值复账（玩家发起动作，保留跨回合数值）；executeCommand 内已含体力/冷却/射精守卫
     this.executeCommand(state, 'player')
     this.history.push(this.cloneState(state))
@@ -488,7 +492,10 @@ export class DateSessionManager {
     const mySeg = playerCmd.segments && playerCmd.segments.length > 0 ? playerCmd.segments[0] : null
     const myAction = mySeg ? mySeg.action : ''
     const myPart = mySeg ? mySeg.start : ''
-    // 空间兼容前置过滤
+    // 空间兼容前置过滤 + 问题②「旅客只提单段动作」：
+    //   旅客候选只接受**单段**（亲吻/爱抚某部位，无延伸）——过滤掉带动作延伸（segments[*].end!==''）
+    //   的「X到Y」复合令（如「爱抚胸肌到鸡巴」）。延伸交后续回合状态机自然累进（§16.3 P5），
+    //   避免生成机直接产出突兀的长延伸复合动作。
     const filtered: CommandCandidate[] = []
     for (const c of candidates) {
       const act = c.categoryIndex === 0 ? '亲吻' : (c.categoryIndex === 1 ? '爱抚' : '操干')
@@ -496,12 +503,17 @@ export class DateSessionManager {
         // 操干为体位候选：本就由对偶体位（上文）接管，此处跳过以非操干动作兜底空间兼容
         continue
       }
+      const segs = c.nextState.segments && c.nextState.segments.length > 0 ? c.nextState.segments : []
+      if (segs.length === 0 || segs[0].end !== '') {
+        // 无动作段（纯体位）或带动作延伸（X到Y 复合令）→ 不作为旅客单段候选（问题②）
+        continue
+      }
       if (myAction === '') {
         // 玩家无动作段（纯体位但非空）→ 不施加空间过滤
         filtered.push(c)
         continue
       }
-      const start = c.nextState.segments.length > 0 ? c.nextState.segments[0].start : ''
+      const start = segs[0].start
       if (start !== '' && dualReachableParts(DEFAULT_DUAL_REACH, myAction, myPart, act).indexOf(start) >= 0) {
         filtered.push(c)
       }
@@ -750,6 +762,53 @@ export class DateSessionManager {
   // 剥离去掉 posture（保留动作段）的 CommandState：供「体位只渲染一次」时渲染另一侧动作段句。
   private withoutPosture(cmd: CommandState): CommandState {
     return { kind: 'normal', posture: '', segments: cmd.segments.map((s): LustSegment => ({ action: s.action, start: s.start, end: s.end })) }
+  }
+
+  // [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A] 「旅客此刻已定占位」的动作段（配合方当前待接受存量动作）。
+  //   玩家面板派生新动作段时的玩家侧空间兼容过滤，以该段为「my」占位、查 peer_kiss/peer_stroke 对玩家候选过滤。
+  //   无旅客带动作段的占位（travelerState 为空/纯体位）→ 返回 null（不加玩家侧约束，防死锁见 §16.4 注意事项）。
+  private getTravelerOccupiedSegment(): LustSegment | null {
+    const t = this.travelerState
+    if (t && t.kind === 'normal' && t.segments.length > 0) {
+      return t.segments[0]
+    }
+    return null
+  }
+
+  // [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A] 玩家面板某选项 (category,item,optionParts) 派生后，其首段目标部位
+  //   在「旅客此刻占位」下是否空间可达（对称 cross-actor 的玩家侧过滤）。不可达返回 false（置灰）。
+  //   无旅客占位 / 玩家候选非法 / 操干体位类别 → 不加空间约束（恒 true，交由原 canDerive 决定）。
+  isPlayerCandidateSpatiallyAllowed(categoryIndex: number, categoryItem: string, optionParts: string): boolean {
+    const tSeg = this.getTravelerOccupiedSegment()
+    if (!tSeg) return true
+    const level = (this.player && this.player.lustLevel && this.player.lustLevel > 0) ? this.player.lustLevel : 1
+    const cand = this.tameDataManager.deriveCandidateState(categoryIndex, categoryItem, optionParts, level)
+    if (!cand || cand.kind !== 'normal' || cand.segments.length === 0) return true
+    const pSeg = cand.segments[0]
+    const playerAction = pSeg.action === '爱抚' ? '爱抚' : '亲吻'
+    const allowed = dualReachableParts(DEFAULT_DUAL_REACH, tSeg.action, tSeg.start, playerAction)
+    // 玩家接触部位取「新引入目标」（延伸取 end、单段取 start）
+    const contact = pSeg.end !== '' ? pSeg.end : pSeg.start
+    return allowed.indexOf(contact) >= 0
+  }
+
+  // [DUAL_ACTOR_COMMAND §16.4 问题③ 选项A] 玩家新动作段的空间兼容过滤（执行路径，GameMain.handleCommandExecute 调用）。
+  //   若玩家已派生命令 playerCmd 与「旅客此刻占位」空间冲突（§2.2 前置拦截），则按 §2.3 降级为「重复当前指令」
+  //   （复用玩家命令形态，语义：空间不可达→本回合玩家不产新动作，仅延续旅客占位），避免事后报非法。
+  //   无旅客占位或玩家命令无动作段 → 原样返回 playerCmd（不加约束）。
+  applyPlayerDualReach(playerCmd: CommandState): CommandState {
+    const tSeg = this.getTravelerOccupiedSegment()
+    if (!tSeg) return playerCmd
+    if (!playerCmd || playerCmd.kind !== 'normal' || playerCmd.segments.length === 0) return playerCmd
+    const pSeg = playerCmd.segments[0]
+    const playerAction = pSeg.action === '爱抚' ? '爱抚' : '亲吻'
+    const allowed = dualReachableParts(DEFAULT_DUAL_REACH, tSeg.action, tSeg.start, playerAction)
+    const contact = pSeg.end !== '' ? pSeg.end : pSeg.start
+    if (allowed.indexOf(contact) >= 0) {
+      return playerCmd
+    }
+    travelerTrace(`[双指令/玩家侧空间兼容] ${this.player ? this.player.name : '玩家'}的「${this.tameDataManager.renderState(playerCmd)}」与旅客占位冲突，降级为重复当前玩家指令`)
+    return this.cloneState(playerCmd)
   }
 
   // 是否应提前结束（拒绝连续达阈值 + 概率命中）
