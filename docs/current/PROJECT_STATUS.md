@@ -132,6 +132,8 @@
 
 > ⚠️ **双指令第三轮修正（代码已落地，待真机验证）**：§14 落地后功能测试暴露两点新问题（① 进局首回合缺少旅客「拒绝/接受 B」弹窗、② 双指令拼贴文本体位渲染两次）已按 §15 修复落地代码：进局带入令 X 后 `beginEntryTravelerTurn` 立即生成旅客 B 并弹窗（配合后拼首个 XA+B）；合并文本经 `buildDualMergedText` 体位唯一化（凡玩家令带体位：体位仅由玩家前主体令渲染一次，旅客侧经 `withoutPosture` 剥离体位只取亲吻/爱抚动作段并入；纯体位对偶位则不产旅客句）。详见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §15–§15.6（状态=✅ 待真人编译/真机验证）。
 
+> ⚠️ **双指令第四轮修正（待落地）**：§15 落地后第四轮功能性测试再曝三点——① 玩家侧派生断连（带入「爱抚胸肌」未设入 currentState，选「乳粒」应派生 `爱抚胸肌到乳粒` 却独立 `爱抚乳粒`）；② 旅客候选池含突兀长延伸复合令（应只提单段、延伸交后续状态机）；③ `dual_reach` 双向约束未落实（`dualReachableParts` 只在 `beginTravelerTurnDual` 单向用一次、只约束旅客），已拍板**选项 A（对称 cross-actor）**：键名 `traveler_*` 改中性 `peer_*` + 玩家侧也查表 + `DEFAULT_DUAL_REACH`/`reachability.json.dual_reach` 收敛单一数据源。修复方案与谬误勘清（P1–P5）见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §16（状态=方案待落地，未动代码）；落地后更新 §16 并勾除。
+
 **演进原则**：
 - 每步小步、可构建、行为可控。
 - 「推进一个系统」= 让占位变成真实逻辑，而非只调占位数值。

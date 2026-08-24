@@ -7,6 +7,8 @@
 > **⚠️ 第二轮修正（当前准绳）**：§12 落地后功能测试暴露四点新问题（①延时泄漏进局内 ②局外带入未合并 ③同拍双生成 ④`{origin}`/`{target}` 已由工作负责人修改解决）。**§13 是当前唯一有效时序/修复方案**，并含前几轮谬误与正确结论记录（§13.1）。落地前请以 §13 为准，勿以 §11/§12 判读。**§13 四点已按 §14 落地（代码已改，状态＝✅ 待真人编译/真机验证）**。」
 >
 > **⚠️ 第三轮修正（本轮新增，未落地）**：§14 落地后功能性测试再曝两点——① 进局首回合缺少旅客「拒绝/接受 B」弹窗；② 双指令拼贴文本体位渲染两次（需体位唯一）。修复方案与谬误订正见 **§15**（状态＝方案待落地，未动代码）。落地前请以 §15 为准。
+>
+> **⚠️ 第四轮修正（本轮新增，未落地）**：§15 落地后第四轮功能性测试再曝三点——① 玩家侧派生断连（带入令未设入 currentState，应 `爱抚胸肌到乳粒` 却独立 `爱抚乳粒`）；② 旅客候选池含突兀长延伸复合令（只需提单段）；③ `dual_reach` 双向约束未落实（只约束旅客、单向），已拍板**选项 A（对称 cross-actor）**，键名中性化 + 双侧查询 + 数据源收敛。修复方案与谬误勘清见 **§16**（状态＝方案待落地，未动代码）。
 > **一句话**：把「旅客阶段 + 玩家阶段」从「严格交替、单主体单指令」演进为**局内一次双主体双指令拼贴**——两条各自独立的指令（分别约束/过滤/降级/算数值/产文本），以「且」关系拼贴为一条当前生效指令。
 > 关联：指令派生状态机 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2；文本系统 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；旅客自动化 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) / [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md)；部署路线 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) §4.2。
 
@@ -569,3 +571,60 @@ export const AND_TRACK_TEMPLATES: string[] = [
    - **体位+动作段**（`传教士位(主动)你亲吻额`X 等）：体位套路只渲染一次（玩家令承载），旅客侧只出现其亲吻/爱抚动作段叙述，不再重复体位套路文本；
    - 动作段（吻/抚）正常以「且」并入第二段。
 4. 视角（口径 A）、数值（主动/被动器官分配）、存读档回归仍符合 §13/§14。
+
+---
+
+## 16. §15 落地后第四轮功能测试 · 三问题 + 修复方案与谬误勘清
+
+> **状态：`☰ 方案待落地（未动代码）`**。§15（§13/§15 二问题修复）落地后，第四轮功能性测试暴露三个问题：① 玩家侧面板派生断连（带入令未设入 `currentState`）；② 旅客候选池含突兀的长延伸复合令；③ `dual_reach` 空间兼容表**双向约束未落实**（只约束旅客、单向），且键名/数据源问题。本轮用户已拍板**双向约束选 A（对称 cross-actor 双侧约束）**。
+>
+> **重要**：以下 §16.1 勘清本轮讨论中出现的谬误，先读避免重复踩坑。
+
+### 16.1 谬误勘清（记忆锚点）
+
+| # | 曾经的（错误）理解 | 勘清后的正确结论 |
+|---|---|---|
+| P1 | 第四轮问题①的焦点在**旅客首令**（带入「爱抚胸肌」后旅客应跳回胸部延续） | **否**。旅客首令（亲吻嘴唇）表现**正常**。真正的焦点在**玩家侧**：进局带入「爱抚胸肌」、情欲专精 3 级下，玩家在面板选「乳粒」**本应派生为 `爱抚胸肌到乳粒`**（连贯延伸），却因带入令未设入 `CommandSystem.currentState` 而被独立派生为 `爱抚乳粒`。 |
+| P2 | `dual_reach` 已实现"双向约束" | **否**。`dualReachableParts`（`DateSessionManager` L505）**只在 `beginTravelerTurnDual` 里被调用一次，只过滤旅客候选**；玩家侧在 `handleCommandExecute`→`deriveActionState` 派生新动作段**完全不查 dual_reach**。故是**名义双向、实际单向**（只约束旅客）。 |
+| P3 | `traveler_kiss`/`traveler_stroke` 键名可用作双向表 | **否**。键名把"我/对方"硬编码为玩家/旅客，**无法表达"旅客占位 → 约束玩家"的反向情形**。双向（选项 A：谁占位即 my、另一方即 other）需中性键名（如 `peer_kiss`/`peer_stroke`）。 |
+| P4 | `DEFAULT_DUAL_REACH`（代码）与 `reachability.json.dual_reach`（数据）一致 | **否**。两份表**内容不一致**（JSON 里 `亲吻*` 的 `traveler_kiss` 大多为空，代码里很丰富）；且运行时 import 的是 `DEFAULT_DUAL_REACH`，JSON 那份是**死数据/未加载覆盖**。需收敛为单一数据源。 |
+| P5 | 旅客候选池挑到带 `X到Y` 延伸的复合令（`爱抚胸肌到鸡巴`）可接受 | **否**。用户要求**旅客只提单段动作**（如 `亲吻嘴唇`），延伸交后续回合状态机自然累进；生成机不应直接产出突兀的 `X到Y` 复合令。 |
+
+### 16.2 问题① 玩家侧派生断连 → 带入令需设入 currentState
+
+**现象**（`16:12:57`）：带入「爱抚胸肌」后，玩家在面板选「乳粒」→ 玩家令被独立派生为 `爱抚乳粒`；**期待**：情欲专精 3 级下应从「胸肌」连贯延伸成 `爱抚胸肌到乳粒`。
+
+**根因**：`stageSceneActionX`（`DateSessionManager.ets` L339-351）把带入令暂存 `dualBase`、复账、回 `turn='player'`，但**未把带入令设为 `CommandSystem.currentState`**。而玩家面板派生基准是 `currentState`（`handleCommandExecute`→`getCurrentCommand`→`deriveActionState` 基于 `currentState`）。`currentState` 空/旧 → 选「乳粒」时派生不出 `爱抚胸肌到乳粒`，而独立得 `爱抚乳粒`（同理旅客候选 `enumCommandCandidates`→`deriveCandidate` 也基于 currentState，首令因此跳脱）。
+
+**修复**：进局 `stageSceneActionX` 把带入令**一并写入 `CommandSystem.currentState`**（经 `tameDataManager` 设置或将带入令作为 `getCurrentCommand` 的落点确立），使玩家面板派生与后续候选派生的状态机基准都延续「爱抚胸肌」。这样选「乳粒」→ `爱抚胸肌到乳粒`；旅客候选也从该基准连贯派生。
+
+### 16.3 问题② 旅客候选池含突兀长延伸 → 只提单段
+
+**现象**（`16:13:10`）：旅客令被生成为 `爱抚胸肌到鸡巴`（带长延伸的复合动作）。
+
+**根因**：`enumCommandCandidates` 枚举的是 `deriveCandidate` 产出的**最终完整态**（含 `X到Y` 延伸），`beginTravelerTurnDual` 从候选池按偏好加权挑，可能挑到带延伸的复合令。
+
+**修复**（用户已选 A：旅客只提单段，延伸交后续状态机）：旅客候选池**过滤掉带动作延伸（`segments[*].end !== ''`）的候选**，只保留单段动作（如 `亲吻嘴唇`/`爱抚乳粒`）；延伸由后续回合状态机自然累进。
+
+### 16.4 问题③ `dual_reach` 双向约束未落实 → 选项 A（对称 cross-actor）
+
+**现状核查**：`dualReachableParts` 只在 `beginTravelerTurnDual` 用一次，只约束旅客（P2）；键名 `traveler_*` 硬编码方向（P3）；`DEFAULT_DUAL_REACH` 与 `reachability.json.dual_reach` 数据漂移（P4）。
+
+**修复（选项 A，用户已拍板）**：把空间兼容表从"单向（玩家占位→约束旅客）"升级为**对称可互换**：
+- **键名改中性**：`traveler_kiss`/`traveler_stroke` → `peer_kiss`/`peer_stroke`（`DualReachNode` 与所有 `node()` 构造），表达"某人占位后、另一方（peer）在此空间占用下可亲吻/可爱抚的部位"。
+- **两侧都查询**：除旅客生成（`beginTravelerTurnDual`，my=玩家当前占位）外，**玩家侧也接入**——玩家面板派生新动作段时，以"旅客此刻占用的动作+部位"为 my、查 `peer_kiss`/`peer_stroke` 对玩家候选做空间兼容过滤。
+- **单一数据源**：收敛 `DEFAULT_DUAL_REACH` 与 `reachability.json.dual_reach` 为同一份（建议以代码 `DEFAULT_DUAL_REACH` 为准，同步 JSON 或从 JSON 加载，避免漂移）。
+
+**实现注意（防死锁）**：同一时刻只有"发起方在选新令"（配合方为待接受存量动作），查表以"对方当前已定占位"为准，不会双方同时新选；两者约束为"错位补位"设计，通常不冲突。落地时确认玩家侧降级路径（无可兼容部位→降级）。
+
+### 16.5 涉及文件（预计改造面）
+
+| 文件 | 改动 |
+|---|---|
+| `managers/DateSessionManager.ets` | `stageSceneActionX` 把带入令写入 currentState（问题①）；旅客候选池过滤带延伸候选（问题②）；玩家侧也经 `dualReachableParts` 过滤（问题③） |
+| `managers/CommandSystem.ets` | `currentState` 由带入令确立（或经 TameDataManager 设入）；`enumCommandCandidates` 或 `beginTravelerTurnDual` 侧过滤延伸候选 |
+| `configs/DualReach.ets` | 键名 `traveler_*` → `peer_*`（`DualReachNode`/`node()`/查询）；数据源收敛 |
+| `reachability.json` | 同步 `dual_reach` 单一数据源（问题③） |
+| `managers/TameDataManager.ets` | 透传 currentState 设入 / 候选过滤辅助 |
+
+> 实施遵循「小步、可构建、行为可控」。落地后更新本表状态、并 §13/§14/§15 勾除与 `PROJECT_STATUS.md` 登记。
