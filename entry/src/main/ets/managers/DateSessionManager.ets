@@ -350,6 +350,27 @@ export class DateSessionManager {
     return this.getSnapshot()
   }
 
+  // [DUAL_ACTOR_COMMAND §15.2 问题①] 进局首回合的旅客「拒绝/接受 B」弹窗。
+  // §14 落地后问题①：stageSceneActionX 把带入令 X 暂存为 dualBase、数值复账、X 首句入对话流后 turn='player'，
+  // 不生成旅客 B、不弹窗——须玩家在面板再选新动作才触发。修复：进局带入 A 后**立即**执行该首回合的
+  // 「旅客生成 B + 弹窗」——以带入 A 为玩家动作 base，beginTravelerTurnDual(A) 生成 B → setTurnOwnerForRound('traveler')
+  // → 弹「旅客想 B」配合/拒绝。玩家配合后补首个 X+A / XA+B 展示。
+  // 仅做「旅客令生成 + 两拍暂存 + 翻回合」：X 的数值已由 stageSceneActionX 复账，本处不重复结算/不入 history。
+  beginEntryTravelerTurn(x: CommandState): DateSessionSnapshot {
+    // 以带入令 X 为空间占用基座生成旅客首个 B（空间兼容 / 体位对偶 / §2.3 降级为重复玩家令）
+    const b = this.beginTravelerTurnDual(x)
+    const bState: CommandState = b ? b : x
+    this.currentDual = { playerCmd: this.cloneState(x), travelerCmd: this.cloneState(bState) }
+    // 两拍暂存（供拍2配合时拼 XA+B）：X 句（玩家视角）+ B 句（旅客视角）
+    this.dualRoundPlayerText = (this.tameDataManager.renderParagraphFor(x, '你', this.partner.name)).trim()
+    this.dualRoundTravelerText = (this.tameDataManager.renderParagraphFor(bState, this.partner.name, '你')).trim()
+    this.dualRoundActive = true
+    // 翻回合 → 弹「旅客想 B」（配合/拒绝走 acceptAsPlayer/refuseAsPlayer 双指令拍2分支）
+    this.turnOwner = 'traveler'
+    travelerTrace(`[双指令/进局首回合] 旅客首个令（待玩家接受）：${this.tameDataManager.renderState(bState)}`)
+    return this.getSnapshot()
+  }
+
   // ===== 旅客自动化：场景互动入口（IMPL §4）=====
   // openScene 接受玩家发起或旅客发起的搭讪请求，返回配合/拒绝结果。
   //   玩家发起：由 resolveTravelerResponse 判旅客配合 → accepted → 置 in_round + 开场文本；拒绝 → 停留场景。
@@ -535,9 +556,11 @@ export class DateSessionManager {
       this.history.push(bState)
       this.recordExposure(bState)
       this.executeCommand(bState, 'partner')
-      // XA+B 完整句：「拍1玩家句 且 拍2旅客句」以 AND_TRACK 模板拼贴（§13.4 ⑥）
+      // XA+B 完整句：「拍1玩家句 且 拍2旅客句」以 AND_TRACK 模板拼贴（§13.4 ⑥）。
+      // [DUAL_ACTOR_COMMAND §15.3 问题②] 体位只渲染一次（取前主体=玩家命令的体位，按实际主动/被动角色），
+      //   旅客为「纯体位」时其体位句不再渲染（该体位是对偶复制/重复）；其若为亲吻/爱抚动作段则并入第二段。
       if (this.dualRoundPlayerText || this.dualRoundTravelerText) {
-        const merged = this.composeDualText(this.dualRoundPlayerText, this.dualRoundTravelerText)
+        const merged = this.buildDualMergedText()
         this.pendingDualText = merged.text
         this.pendingActionText = merged.text
         travelerTrace(`[双指令/拍2] 拼贴生效文本：「${merged.text}」`)
@@ -699,6 +722,34 @@ export class DateSessionManager {
       text = b
     }
     return { text: text, playerText: a, travelerText: b }
+  }
+
+  // [DUAL_ACTOR_COMMAND §15.3 问题②] 双指令拼贴的「体位唯一」合并文本。
+  // 前主体（发起侧=玩家）自身的体位句只渲染一次（按该体位实际主动/被动角色，见 §15.1 N2 / N4）；
+  // 体位只由「玩家令（前主体）」承载，**旅客侧不再渲染体位**——只需取其亲吻/爱抚动作段作为合并句第二段。
+  // 数值层不动（§15.1 N1：体位取值对偶 + initiator 器官推导保持现状）——本方法仅收敛文本层。
+  private buildDualMergedText(): DualCommandText {
+    const playerText = (this.dualRoundPlayerText || '').trim()
+    const travelerText = (this.dualRoundTravelerText || '').trim()
+    const pCmd = this.currentDual ? this.currentDual.playerCmd : null
+    const tCmd = this.currentDual ? this.currentDual.travelerCmd : null
+    // 本回合若涉及体位（玩家令带 posture）→ 体位句由玩家令渲染一次，旅客侧剥离体位、仅取动作段
+    const roundHasPosture = !!pCmd && pCmd.kind === 'normal' && pCmd.posture !== ''
+    if (roundHasPosture && tCmd) {
+      // 旅客动作段：吻/抚（如有）作为第二段并入；无动作段（纯体位/对偶位）则不再产旅客句
+      const travelerClause = (tCmd.segments.length > 0)
+        ? (this.tameDataManager.renderParagraphFor(this.withoutPosture(tCmd), this.partner.name, '你')).trim()
+        : ''
+      // 体位句只保留玩家前主体版（playerText 已承载一次）；旅客侧动作段经 AND_TRACK 并入（空则退化为玩家句）
+      return this.composeDualText(playerText, travelerClause)
+    }
+    // 无体位（纯亲吻/爱抚动作令）→ 正常「且」拼贴
+    return this.composeDualText(playerText, travelerText)
+  }
+
+  // 剥离去掉 posture（保留动作段）的 CommandState：供「体位只渲染一次」时渲染另一侧动作段句。
+  private withoutPosture(cmd: CommandState): CommandState {
+    return { kind: 'normal', posture: '', segments: cmd.segments.map((s): LustSegment => ({ action: s.action, start: s.start, end: s.end })) }
   }
 
   // 是否应提前结束（拒绝连续达阈值 + 概率命中）

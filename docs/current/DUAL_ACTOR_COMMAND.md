@@ -494,7 +494,7 @@ export const AND_TRACK_TEMPLATES: string[] = [
 
 ## 15. §14 落地后第三轮功能测试 · 二问题 + 修复方案与谬误订正
 
-> **状态：`☰ 方案待落地（未动代码）`**。§14（§13 四点修复）落地后，第三轮功能性测试暴露两个新问题：① 进局首回合缺少旅客「拒绝/接受 B」弹窗；② 双指令拼贴文本中「体位」被渲染两次（对偶复制），需改为**体位唯一渲染**。本轮一并订正了讨论中出现的**对偶认识谬误**。
+> **状态：`✅ 代码已落地（待真人编译/真机验证）`**。§14（§13 四点修复）落地后，第三轮功能性测试暴露两个新问题：① 进局首回合缺少旅客「拒绝/接受 B」弹窗；② 双指令拼贴文本中「体位」被渲染两次（对偶复制），需改为**体位唯一渲染**。本轮一并订正了讨论中出现的**对偶认识谬误**。落地记录见 **§15.5**，真机验收清单见 **§15.6**。
 >
 > **重要**：以下 §15.1 记录本轮讨论订正的认知，先读避免重复踩坑。
 
@@ -536,3 +536,36 @@ export const AND_TRACK_TEMPLATES: string[] = [
 | `managers/TameDataManager.ets` | 透传体位渲染辅助 |
 
 > 实施遵循「小步、可构建、行为可控」。落地后更新本表状态，并同步 §9/§13/§14 勾除与 `PROJECT_STATUS.md` 登记。
+
+---
+
+## 15.5 第三轮修正 · 落地记录（§15 二问题实施）
+
+> **状态：`✅ 代码已落地（待真人编译/真机验证）`**。按 §15.2 / §15.3 实施；`CommandSystem.injectSubjects`/`TameDataManager.renderParagraphFor` 的 `{origin}`/`{target}` 口径与数值层（`resolveLustBody`/`resolveEnergyOrgan`/`executeCommand` initiator）均**不动**（§15.1 N1/N4）。
+
+### 15.5.1 逐条勾除（代码已改）
+
+- [x] **问题① 进局首回合旅客「拒绝/接受 B」弹窗**：
+  - `managers/DateSessionManager.ets`：新增 `beginEntryTravelerTurn(x)` —— 以带入令 X 为空间占用基座经 `beginTravelerTurnDual(x)` 生成旅客首个 B（空间兼容 / 体位对偶 / §2.3 降级为重复玩家令）；随即搭好两拍暂存（`currentDual={x,B}` + `dualRoundPlayerText`/`dualRoundTravelerText` + `dualRoundActive=true`），**不重复结算 X**（X 数值已由 `stageSceneActionX` 复账、不入 history），`setTurnOwnerForRound('traveler')` 并返回快照。
+  - `pages/GameMain.ets`：`tryApplySceneAction` 玩家分支在 `stageSceneActionX` 后改调 `beginEntryTravelerTurn`（替代原 `refreshTurnState`，原 refresh 见 turn=player 不会弹旅客窗），取 `getTravelerState()` 弹「旅客想 B」配合/拒绝窗。配合 → `acceptAsPlayer` 双指令拍2 → 拼首个 `XA+B`；拒绝 → `refuseAsPlayer` 双指令拍2（不并 B）。
+
+- [x] **问题② 双指令拼贴文本「体位唯一」渲染**：
+  - `managers/DateSessionManager.ets`：私有 `buildDualMergedText()` 取代原盲目 `composeDualText` 合并点。凡本回合**玩家令带体位**（`roundHasPosture`）时——体位只由「玩家前主体令」渲染一次：旅客侧经新私有 `withoutPosture(cmd)` **剥离体位、仅取其亲吻/爱抚动作段句**作为合并句第二段并入（`AND_TRACK` 模板「且」）；旅客为**纯体位/对偶位**（无动作段）则不再产旅客句，退化为仅玩家句。**覆盖纯体位与「体位+动作段」两类**（纯体位对偶复制、以及 `传教士位(主动)你亲吻X` 这类两令各自嵌入体位套路的重复）。数值层不动（体位取值对偶 + initiator 器官推导保持现状）。
+  - ⚠️ 初版实现只拦「旅客纯体位」（`isPostureOnlyCommand`），真机日志显示 `传教士位（主动）你亲吻额头`（体位+段）时玩家句/旅客句各嵌一次体位套路未退化，故升级为本实现（旅客侧剥离体位渲染动作段）。
+
+### 15.5.2 关键改动文件清单
+
+| 文件 | 改动要点 |
+|---|---|
+| `managers/DateSessionManager.ets` | `beginEntryTravelerTurn`（问题①）；`buildDualMergedText` + `withoutPosture` + `acceptAsPlayer` 合并点位体唯一（问题②，含体位+段） |
+| `pages/GameMain.ets` | `tryApplySceneAction` 玩家分支进局首回合弹旅客 B（问题①） |
+
+### 15.6 真机验收清单（待真人，依据 §15.2/§15.3 断言）
+
+1. DevEco/hvigor 编译通过：重点 `DateSessionManager`/`GameMain`（无新增 import 违反 `ARCHITECTURE.md` §0）。
+2. **问题①**：局外玩家发起搭讪（如「亲吻嘴唇」）进局 → 玩家句已展示 → **立即**弹出「旅客想 B」配合/拒绝窗；配合 → 展示首个 `XA+B` 合并句；拒绝 → 展示占位拒绝句（不并 B）。无需再在面板选新动作才触发。
+3. **问题②**：合并生效文本中——
+   - 纯体位（`传教士位(主动)` + 旅客对偶位）：**体位只渲染一次**（玩家前主体令，主动→主动版），旅客对偶位句不再出现；
+   - **体位+动作段**（`传教士位(主动)你亲吻额`X 等）：体位套路只渲染一次（玩家令承载），旅客侧只出现其亲吻/爱抚动作段叙述，不再重复体位套路文本；
+   - 动作段（吻/抚）正常以「且」并入第二段。
+4. 视角（口径 A）、数值（主动/被动器官分配）、存读档回归仍符合 §13/§14。

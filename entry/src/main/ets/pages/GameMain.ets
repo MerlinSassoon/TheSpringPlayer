@@ -124,13 +124,24 @@ struct GameMain {
       this.turnLabel = '旅客的回合'
       this.isPlayerTurn = false
     } else {
-      // 玩家预设动作：以 X 基准持有 + 数值复账 + X 首句入对话流（§13.3 问题②），不回弹旅客首令（由面板确认后 handleCommandExecute 生成）
+      // 玩家预设动作：以 X 基准持有 + 数值复账 + X 首句入对话流（§13.3 问题②）
       const snap = this.session.stageSceneActionX(state)
       this.applySnapshot(snap)
       if (snap.staminaExhausted) {
         this.checkStaminaExit()
+        return
       }
-      this.refreshTurnState()
+      // [DUAL_ACTOR_COMMAND §15.2 问题①] 进局首回合立即生成旅客 B 并弹「旅客想 B」配合/拒绝窗：
+      // 以带入令 X 为基座 beginEntryTravelerTurn 翻 turn→traveler；配合后经 acceptAsPlayer 拼首个 XA+B。
+      const entrySnap = this.session.beginEntryTravelerTurn(state)
+      this.applySnapshot(entrySnap)
+      const ts = this.session.getTravelerState()
+      if (ts) {
+        this.travelerPromptText = `${this.character?.name ?? '旅客'}想${this.sceneLabel(ts)}`
+        this.showTravelerPrompt = true
+        this.isPlayerTurn = false
+        this.turnLabel = '旅客的回合'
+      }
     }
   }
 
