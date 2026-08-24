@@ -12,6 +12,7 @@ import { AppExit } from '../utils/AppExit'
 import { Runtime } from '../utils/Runtime'
 import { NovelExporter } from '../utils/NovelExporter'
 import { CommandState } from '../managers/CommandSystem'
+import { travelerTrace } from '../utils/DebugLog'
 
 @Entry
 @Component
@@ -228,6 +229,9 @@ struct GameMain {
     tdm.getCurrentCommand(categoryIndex, categoryItem, optionParts, level)
     const playerCmd = tdm.currentCommand
 
+    // 数据流日志：玩家从面板选中的（派生后）结构化指令
+    travelerTrace(`[玩家操作] 面板选中 category=${categoryIndex}/${categoryItem}/${optionParts} → 玩家令：${tdm.renderState(playerCmd)}（等级${level}派生）`)
+
     // 旅客对偶/空间兼容令（无可派生时回退为重复玩家令）
     const travelerCmd = this.session.beginTravelerTurnDual(playerCmd)
     const travelerState: CommandState = travelerCmd ? travelerCmd : playerCmd
@@ -237,6 +241,9 @@ struct GameMain {
     const playerName = this.playerRef?.name ?? '我'
     const playerText = tdm.renderParagraphFor(playerCmd, partnerName, playerName)
     const travelerText = tdm.renderParagraphFor(travelerState, playerName, partnerName)
+
+    // 数据流日志：两令单句文本已产（主文本检索在 CommandSystem.renderParagraphFor 内，这里记一句话以便串联）
+    travelerTrace(`[文本产出] 玩家句「${playerText.replace(/\n/g, '')}」 · 旅客句「${travelerText.replace(/\n/g, '')}」`)
 
     // 双指令拼贴结算（含拼贴文本入快照 §7）
     const snap = this.session.executeDualCommand(playerCmd, travelerState, playerText, travelerText)

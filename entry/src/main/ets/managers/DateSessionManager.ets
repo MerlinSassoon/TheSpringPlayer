@@ -689,6 +689,8 @@ export class DateSessionManager {
     this.lastState = state
     this.ejacTriggered = false
 
+    // 数据流日志：单指令执行入口（严格交替回退路径）记录指令与发起方，供串联玩家/旅客动作序列。
+    travelerTrace(`[单指令执行] ${this.tameDataManager.renderState(state)}（发起方=${initiator}）`)
     this.handleStatsSettle(state)
 
     // 约会对象数值
@@ -728,6 +730,10 @@ export class DateSessionManager {
     const duo = this.composeDualText(playerText, travelerText)
     this.pendingDualText = duo.text
     this.pendingActionText = duo.text
+    // 数据流日志：双指令拼贴的玩家令/旅客令完成句与最终拼贴文本（供核对「双主体各产文本 + 且 拼贴」）。
+    travelerTrace(`[双指令] 玩家令：${this.tameDataManager.renderState(playerCmd)} → 玩家句「${duo.playerText}」`)
+    travelerTrace(`[双指令] 旅客令：${this.tameDataManager.renderState(travelerCmd)} → 旅客句「${duo.travelerText}」`)
+    travelerTrace(`[双指令] 拼贴生效文本：「${duo.text}」`)
 
     // 物理动作结算一次（cool 递减 + 体位扣体力），以玩家主令为准
     this.handleStatsSettle(playerCmd)
@@ -747,6 +753,7 @@ export class DateSessionManager {
 
   // 对一条单指令做双主体欢愉/精力结算（由 executeDualCommand 内部使用）。
   private settleDualCommand(state: CommandState, initiator: CalcTarget): void {
+    travelerTrace(`[双指令/结算] 结算令：${this.tameDataManager.renderState(state)}（发起方=${initiator}）`)
     const eff = this.effProfile()
     this.handlePartnerLustGain(this.tameDataManager.calculateLustValueFor('partner', state, eff, initiator))
     this.handlePartnerEnergyGain(this.tameDataManager.calculateEnergyValueFor('partner', state, eff, initiator))

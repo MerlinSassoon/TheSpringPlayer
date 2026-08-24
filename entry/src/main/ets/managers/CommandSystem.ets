@@ -13,7 +13,7 @@ import { EJAC_COOL_DURATION, DEFAULT_LUST_BASE_VALUE, DEFAULT_PLEASURE_BAR_CAP }
 import { DUAL_TRACK_TEMPLATES, DUAL_TRACK_POSTURE_PREFIX } from '../configs/TextTemplates'
 import { TextLibrary, MARK, TextSchema } from '../utils/TextLibrary'
 import { sumTraits } from './TraitResolver'
-import { numericLog } from '../utils/DebugLog'
+import { numericLog, travelerTrace } from '../utils/DebugLog'
 
 export type StringListDict = Record<string, string[]>;
 
@@ -787,36 +787,49 @@ export class CommandSystem {
   // 对任意 CommandState 产出一段（不 mutate currentState；供双指令拼贴渲染旅客令等非当前状态）。
   // 与 organizeLanguage 的当前态核心逻辑一致；withdraw 的收束句按该态自身体位取 end。
   organizeParagraph(state: CommandState): string {
+    let paragraph = ''
+    let branch = ''
     if (state.kind === 'withdraw') {
-      return this.getEndParagraph(this.postureStay(state.posture))
+      branch = '拔出收束'
+      paragraph = this.getEndParagraph(this.postureStay(state.posture))
+    } else if (state.kind === 'ejaculate') {
+      branch = '射精'
+      paragraph = '两人一起射精'
+    } else if (state.kind === 'none') {
+      branch = '开场占位'
+      paragraph = `准备开始调教{target}...`
+    } else {
+      const lookup = this.lookupScenario(state)
+      if (lookup.precise) {
+        // 整串精写命中：文学优先（保留原行为）[体位持续句前言?] + 精写
+        const holding = lookup.posturePart
+        branch = '整串精写'
+        paragraph = holding
+          ? `${holding.action}，${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
+          : `${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
+      } else if (state.segments.length === 1 && lookup.segParts[0]) {
+        const seg = lookup.segParts[0]
+        branch = '单段命中'
+        paragraph = lookup.posturePart
+          ? `${lookup.posturePart.action}，${seg.action}，${seg.body}，${seg.result}。\n`
+          : `${seg.action}，${seg.body}，${seg.result}。\n`
+      } else if (state.segments.length === 2 && lookup.segParts[0] && lookup.segParts[1]) {
+        branch = '双段口/手双轨'
+        paragraph = this.composeDualTrack(lookup, state)
+      } else if (state.segments.length === 0) {
+        const sp = this.getStartParagraph(this.renderState(state))
+        branch = sp ? '纯体位/转换直取' : '通用降级'
+        paragraph = sp
+          ? `${sp.action}，${sp.body}，${sp.result}。\n`
+          : this.fallbackParagraph(state)
+      } else {
+        branch = '通用降级'
+        paragraph = this.fallbackParagraph(state)
+      }
     }
-    if (state.kind === 'ejaculate') {
-      return '两人一起射精'
-    }
-    if (state.kind === 'none') {
-      return `准备开始调教{target}...`
-    }
-    const lookup = this.lookupScenario(state)
-    if (lookup.precise) {
-      // 整串精写命中：文学优先（保留原行为）[体位持续句前言?] + 精写
-      const holding = lookup.posturePart
-      return holding
-        ? `${holding.action}，${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
-        : `${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
-    } else if (state.segments.length === 1 && lookup.segParts[0]) {
-      const seg = lookup.segParts[0]
-      return lookup.posturePart
-        ? `${lookup.posturePart.action}，${seg.action}，${seg.body}，${seg.result}。\n`
-        : `${seg.action}，${seg.body}，${seg.result}。\n`
-    } else if (state.segments.length === 2 && lookup.segParts[0] && lookup.segParts[1]) {
-      return this.composeDualTrack(lookup, state)
-    } else if (state.segments.length === 0) {
-      const sp = this.getStartParagraph(this.renderState(state))
-      return sp
-        ? `${sp.action}，${sp.body}，${sp.result}。\n`
-        : this.fallbackParagraph(state)
-    }
-    return this.fallbackParagraph(state)
+    // 文本检索数据流日志：记录该指令实际产出的文本与命中的检索分支（供真机核对「调取的文本」）。
+    travelerTrace(`[文本检索] ${branch}：${this.renderState(state)} → ${paragraph.replace(/\n/g, '')}`)
+    return paragraph
   }
 
   // 对任意 CommandState 产出文本并注入主体（§5.2），供双指令拼贴渲染各令（玩家/旅客）完成句。

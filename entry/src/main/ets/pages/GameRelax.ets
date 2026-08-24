@@ -16,6 +16,7 @@ import {
   TRAVELER_ANTI_PICKUP_DELAY_MS
 } from '../configs/GameConfig'
 import { AppExit } from '../utils/AppExit'
+import { travelerTrace } from '../utils/DebugLog'
 
 @Entry
 @Component
@@ -101,12 +102,15 @@ struct GameRelax {
     if (!t || !preset.state) return
     // 旅客配合判定（初版占位：体力耗尽才拒绝，默认配合）
     const stamina = t.vitals ? t.vitals.stamina : 0
+    travelerTrace(`[场景/玩家搭讪] ${t.name} 收到邀约动作「${preset.label}」：待判配合`)
     if (stamina <= 0) {
       this.infoText = `${t.name}体力不支，婉拒了你。`
+      travelerTrace(`[场景判定] ${t.name} 拒绝了玩家的邀约（体力不支）：『${this.infoText}』`)
       return
     }
     // 配合 → 进局并执行该预设动作（复账在 GameMain 内）
     this.infoText = `${t.name}接受了你的邀约。`
+    travelerTrace(`[场景判定] ${t.name} 配合了玩家的邀约：『${this.infoText}』（预设=${preset.key}）`)
     this.gameStateManager.setCurrentCharacter(t)
     this.pushGameMain(preset.state, preset.key)
   }
@@ -121,6 +125,7 @@ struct GameRelax {
     const label = this.presetLabel(preset.state)
     this.pickupState = preset.state
     this.pickupText = `${t.name}想${label}。`
+    travelerTrace(`[场景/旅客反搭讪] ${t.name} 主动发起：想「${label}」：『${this.pickupText}』`)
     this.showPickupDialog = true
   }
 
@@ -142,6 +147,7 @@ struct GameRelax {
     if (!this.selected || !st) {
       return
     }
+    travelerTrace(`[场景判定] ${this.playerName()} 配合了${t?.name}的反搭讪「${this.presetLabel(st)}」，进局`)
     this.gameStateManager.setCurrentCharacter(t as CharacterInstance)
     this.pushGameMain(st, 'traveler_pickup_accept', true)
   }
@@ -161,6 +167,12 @@ struct GameRelax {
       }
     }
     this.infoText = `你拒绝了${t.name}。`
+    travelerTrace(`[场景判定] ${this.playerName()} 拒绝了${t.name}的反搭讪：『${this.infoText}』`)
+  }
+
+  private playerName(): string {
+    const p = this.gameStateManager.getPlayer()
+    return p ? p.name : '玩家'
   }
 
   // 进局：跳转 GameMain，携带初始指令（sceneState）与引导参数
