@@ -32,13 +32,16 @@
 | **人物系统** | [`current/CHARACTER_SYSTEM.md`](current/CHARACTER_SYSTEM.md) | 角色数据模型/管理层/面板 UI 定制（词条、部位敏感度）、职业性格定位、人物占位 |
 | **情欲专精等级系统** | [`current/LUST_LEVEL_SYSTEM.md`](current/LUST_LEVEL_SYSTEM.md) | 按 `lustLevel` 降级派生指令、进局计数/升级（100/500）、v1 置灰方案废弃留档 |
 | **文本系统（含文本库结构化）** | [`current/TEXT_SYSTEM.md`](current/TEXT_SYSTEM.md) | 指令空间硬约束、文本生成组合、文本库结构化 schema（§4）、文本待办 |
-| **旅客自动化系统（设计稿）** | [`current/TRAVELER_AUTOMATION.md`](current/TRAVELER_AUTOMATION.md) | 旅客自主行为闭环：局外开场、回合循环、配合/拒绝、旅客指令生成、拒绝统计（⸙ 设计稿 / 待立项） |
-| **旅客自动化（落地硬化）** | [`current/TRAVELER_AUTOMATION_IMPL.md`](current/TRAVELER_AUTOMATION_IMPL.md) | 实现级硬化：数据契约、现有类型改造面、里程碑验收标准（落地时配合设计稿使用） |
+| **旅客自动化系统（设计规范）** | [`current/TRAVELER_AUTOMATION.md`](current/TRAVELER_AUTOMATION.md) | 旅客自主行为闭环：定位/架构铁律、局外开场、双主体双指令回合、配合/拒绝、旅客生成器、AI/坚持、模块划分、规则冻结点、路线 —— 设计与规则唯一源 |
+| **旅客自动化（实现现状）** | [`current/TRAVELER_AUTOMATION_IMPL.md`](current/TRAVELER_AUTOMATION_IMPL.md) | 代码现状：落地模块与文件、数据契约、双主体双指令拼贴、生成器、配合/拒绝/统计/会话态、日志、待办（真机验收） —— 实现唯一源 |
 | **日志说明（数值/旅客自动化日志分类与开关）** | [`current/LOG_GUIDE.md`](current/LOG_GUIDE.md) | 统一日志门面 `DebugLog`、开关 `LOG_NUMERIC_DETAIL`/`LOG_TRAVELER_TRACE`、各日志标签含义 |
 | **词条 删除功能 / 展示编辑挂载 v2（历史实现流水账）** | [`archive/TRAIT_DELETE_FEATURE.md`](archive/TRAIT_DELETE_FEATURE.md) · [`archive/TRAIT_VIEW_REFACTOR.md`](archive/TRAIT_VIEW_REFACTOR.md) | 已完成的子功能实现/重构流水账；当前结论已收敛至 [`TRAIT_SYSTEM.md`](current/TRAIT_SYSTEM.md) |
 | **文本库结构化（方案二，原始稿）** | [`archive/REFACTOR_TEXT_SCHEMA.md`](archive/REFACTOR_TEXT_SCHEMA.md) | 结构化 schema 迁移的完整设计/论证；当前结论已并入 [`TEXT_SYSTEM.md`](current/TEXT_SYSTEM.md) §4 |
 | **文本库方案一（历史归档）** | [`archive/REFACTOR_TEXT_ADAPTER.md`](archive/REFACTOR_TEXT_ADAPTER.md) | 已被方案二取代，仅作演进依据 |
 | **存档页解耦（历史方案）** | [`archive/REFACTOR_SAVE_SLOT_SELECT.md`](archive/REFACTOR_SAVE_SLOT_SELECT.md) | 已完成的重构方案记录 |
+| **旅客自动化 · 初版 A–E 落地快照（历史归档）** | [`archive/TRAVELER_AUTOMATION_LANDING.md`](archive/TRAVELER_AUTOMATION_LANDING.md) | 初版落地核心机制与文件映射（交付快照）；当前实现现状已并入 [`TRAVELER_AUTOMATION_IMPL.md`](current/TRAVELER_AUTOMATION_IMPL.md) |
+| **双主体双指令拼贴（设计 + 5 轮修正流水账，历史归档）** | [`archive/DUAL_ACTOR_COMMAND.md`](archive/DUAL_ACTOR_COMMAND.md) | 双指令从设计到 5 轮修正的完整演进（含谬误订正、落地记录）；当前机制已并入 [`TRAVELER_AUTOMATION_IMPL.md`](current/TRAVELER_AUTOMATION_IMPL.md) §4 |
+| **旅客自动化 · 代码复盘重构意见（历史归档）** | [`archive/REVIEW_TRAVELER_AUTOMATION.md`](archive/REVIEW_TRAVELER_AUTOMATION.md) | 全部核心源码复盘（正确性/结构债/架构合规/Medium）；已落地并收敛至 [`TRAVELER_AUTOMATION_IMPL.md`](current/TRAVELER_AUTOMATION_IMPL.md) |
 | **采风参考：eraQueenA+ 词条系统** | [`references/eraQueenA+_词条_采风记录.md`](references/eraQueenA%2B_词条_采风记录.md) | 对 `references/` 下 eraQueenA+ 游戏「素質（词条）」系统的理解与迁移映射记录，供后续采风迁移入本项目词条系统的预备 |
 
 ---

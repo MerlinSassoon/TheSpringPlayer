@@ -1,10 +1,11 @@
-# 旅客自动化 · 代码复盘重构意见（临时文档 · 待归档）
+# 旅客自动化 · 代码复盘重构意见（历史归档）
 
-> **状态：`📄 临时文档（重构已多数落地 · 待真人编译/真机验证后归档）`** —— 本文档是旅客自动化（含双主体双指令）代码复盘的**重构意见终稿**。
-> **当前落地进度（截至 20 轮 + 本轮续作）**：P1 正确性 R1–R5 全部 `✅ 已修`；P2 结构债 S2/S4 全修、S3 收束 7 处重复 + 层下标按类别名推导已修、**S1 CommandSystem 五聚簇全部拆出 + TravelerAutomationManager 拆三件**（共享常量 `configs/CommandKeys` + 类型 `models/CommandTypes` 已下沉，`CommandSystem` 1363→426 行）；P3 架构 A1/A2/A3/A4/A6/A7 已修、**A5 已修（currentCommand copy-on-read + afterCommit/CommandDeriver 告警走 DebugLog.warnLog）**；P4 Medium M1/M3/M4/M6/M7/M8/M9/M10 全修、M2 核实、**M5 已评估**；**双类型已统一**；Low 可独立落地项基本清完。**本轮续作**：`GameRelax.presetLabel` 已随双类型统一接入 `TameDataManager.stateLabel` 单一真源（aboutToAppear 异步接线 + 未就绪兜底）、`selectTraveler` 副作用收敛为页内局部。**剩余项（DateSessionManager 拆分、GameMain.runPlayerRound 折叠与页内文案细项）需真人编译 + 真机回归确认**。
-> **用途**：在「按意见逐项修改」期间作为**工作清单/真源**；**全部修改完成后归档进 `archive/`**，归档后仅作为历史工程文档留存（对齐其它 archive 文档惯例）。
-> **归档目标**：`docs/archive/REVIEW_TRAVELER_AUTOMATION.md`。
-> **关联系统文档**：设计源 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) · 落地硬化 [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md) · 双主体双指令 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) · 进度真源 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
+> ⚠️ **历史归档文档**：本文档是旅客自动化（含双主体双指令）代码复盘的重构意见终稿，全部意见已落地且结论收敛至
+> [`../current/TRAVELER_AUTOMATION.md`](../current/TRAVELER_AUTOMATION.md)（设计）与
+> [`../current/TRAVELER_AUTOMATION_IMPL.md`](../current/TRAVELER_AUTOMATION_IMPL.md)（实现现状）。本文只作演进参考，不再更新。
+
+> **归档时点状态快照**（`20260821.2.03x`）：P1 正确性 R1–R5 全部 `✅ 已修`；P2 结构债 S2/S4 全修、S3 收束 7 处重复 + 层下标按类别名推导已修、**S1 CommandSystem 五聚簇全部拆出 + TravelerAutomationManager 拆三件**（共享常量 `configs/CommandKeys` + 类型 `models/CommandTypes` 已下沉，`CommandSystem` 1363→426 行）；P3 架构 A1/A2/A3/A4/A6/A7 已修、**A5 已修（currentCommand copy-on-read + afterCommit/CommandDeriver 告警走 DebugLog.warnLog）**；P4 Medium M1/M3/M4/M6/M7/M8/M9/M10 全修、M2 核实、**M5 已评估**；**双类型已统一**；Low 可独立落地项基本清完。**本轮续作**：`GameRelax.presetLabel` 已随双类型统一接入 `TameDataManager.stateLabel` 单一真源（aboutToAppear 异步接线 + 未就绪兜底）、`selectTraveler` 副作用收敛为页内局部。**剩余项（DateSessionManager 拆分、GameMain.runPlayerRound 折叠与页内文案细项）需真人编译 + 真机回归确认**。
+> **关联系统文档**：设计源 [`../current/TRAVELER_AUTOMATION.md`](../current/TRAVELER_AUTOMATION.md) · 实现现状 [`../current/TRAVELER_AUTOMATION_IMPL.md`](../current/TRAVELER_AUTOMATION_IMPL.md) · 双主体双指令流水账 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) · 进度真源 [`../current/PROJECT_STATUS.md`](../current/PROJECT_STATUS.md)。
 
 > 状态标记：`☐ 待修` · `◐ 修改中` · `✅ 已修`（每项修改完成即勾除，全勾 ✅ 后归档）。
 

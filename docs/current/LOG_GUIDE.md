@@ -50,7 +50,7 @@
 
 ## 3. 旅客自动化日志（`travelerTrace`，默认开启）
 
-用于真机验证「旅客自动化」的行为闭环（`TRAVELER_AUTOMATION_IMPL.md` §9 验收）。产出点分布在 `managers/DateSessionManager.ets`（会话/判定/结算）、`managers/CommandSystem.ets`（文本检索）、`pages/GameMain.ets`（局内双指令编排）、`pages/GameRelax.ets`（场景搭讪/反搭讪）。日志按时间顺序即可还原一场完整交互的数据流动（操作 → 指令 → 文本 → 结算）。
+用于真机验证「旅客自动化」的行为闭环（见 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) 设计 · [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md) 实现现状 §10 验收/待办）。产出点分布在 `managers/DateSessionManager.ets`（会话/判定/结算）、`managers/CommandSystem.ets`（文本检索）、`pages/GameMain.ets`（局内双指令编排）、`pages/GameRelax.ets`（场景搭讪/反搭讪）。日志按时间顺序即可还原一场完整交互的数据流动（操作 → 指令 → 文本 → 结算）。
 
 | 标签前缀 | 触发点 | 含义 |
 |---|---|---|

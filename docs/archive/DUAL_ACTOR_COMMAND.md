@@ -1,6 +1,9 @@
-# 双主体双指令 · 拼贴方案（DUAL_ACTOR_COMMAND · 设计留档）
+# 双主体双指令 · 拼贴方案（DUAL_ACTOR_COMMAND · 历史归档）
 
-> **状态：`◐ 已落地（待真人编译/真机验证）`**（原为设计留档；现双指令完整链路已按 §8 落地：数据/文本/派生约束/持有/结算/生成/UI 回合接入均已实现，见 §9 落地进度。剩余待办=真机验证与并入各系统文档）。
+> ⚠️ **历史归档文档**：本文档记录「双主体双指令拼贴」从设计到 5 轮修正的完整演进流水账（含设计决策、谬误订正、落地记录）。**当前生效机制已收敛至
+> [`../current/TRAVELER_AUTOMATION_IMPL.md`](../current/TRAVELER_AUTOMATION_IMPL.md) 的「双主体双指令拼贴」章节**，本文只作演进参考，不再更新。
+
+> **归档时点状态**：双指令完整链路已按 §8–§19 落地（数据/文本/派生约束/持有/结算/生成/UI 回合接入均已实现），待真人编译/真机验证。
 >
 > **⚠️ 真机复盘修复**：据真机日志发现的四个问题（前台文本来源、主体代词口径、回合并弹窗、双指令合并句）已按 **§11/§12** 修复落地（状态＝✅ 已落地，待真人编译/真机验证）。实施后已更新 §11–§12 与 §9。
 >
@@ -10,7 +13,7 @@
 >
 > **⚠️ 第四轮修正（本轮已落地）**：§15 落地后第四轮功能性测试再曝三点——① 玩家侧派生断连（带入令未设入 currentState，应 `爱抚胸肌到乳粒` 却独立 `爱抚乳粒`）；② 旅客候选池含突兀长延伸复合令（只需提单段）；③ `dual_reach` 双向约束未落实（只约束旅客、单向），已拍板**选项 A（对称 cross-actor）**，键名中性化 + 双侧查询 + 数据源收敛。修复方案与谬误勘清见 **§16**（状态＝✅ 已落地，待真人编译/真机验证）。
 > **一句话**：把「旅客阶段 + 玩家阶段」从「严格交替、单主体单指令」演进为**局内一次双主体双指令拼贴**——两条各自独立的指令（分别约束/过滤/降级/算数值/产文本），以「且」关系拼贴为一条当前生效指令。
-> 关联：指令派生状态机 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2；文本系统 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；旅客自动化 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) / [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md)；部署路线 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) §4.2。
+> 关联：指令派生状态机 [`../current/NUMERIC_SYSTEM.md`](../current/NUMERIC_SYSTEM.md) §2；文本系统 [`../current/TEXT_SYSTEM.md`](../current/TEXT_SYSTEM.md)；旅客自动化 [`../current/TRAVELER_AUTOMATION.md`](../current/TRAVELER_AUTOMATION.md) / [`../current/TRAVELER_AUTOMATION_IMPL.md`](../current/TRAVELER_AUTOMATION_IMPL.md)；部署路线 [`../current/PROJECT_STATUS.md`](../current/PROJECT_STATUS.md) §4.2。
 
 ---
 

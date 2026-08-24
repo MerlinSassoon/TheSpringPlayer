@@ -1,7 +1,10 @@
-# 旅客自动化 · 落地记录（阶段 A–E 交付说明）
+# 旅客自动化 · 落地记录（阶段 A–E · 历史归档）
 
-> 本文档记录本次按 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` 落地的核心机制与文件映射，供真机验收与后续轮次参考。**编译/真机验证按项目纪要由人工执行**（当前环境不具编译验证能力）。
-> 计划 `git b0d1807` `feat(traveler-automation): 旅客自动化系统核心机制落地 (阶段A-E)`。
+> ⚠️ **历史归档文档**：本文档记录旅客自动化系统**初版按 阶段 A–E 落地的核心机制与文件映射**（交付快照），随后系统经多轮修正与代码复盘重构，**当前实现现状已收敛至
+> [`../current/TRAVELER_AUTOMATION.md`](../current/TRAVELER_AUTOMATION.md)（设计）与
+> [`../current/TRAVELER_AUTOMATION_IMPL.md`](../current/TRAVELER_AUTOMATION_IMPL.md)（实现现状）**。本文只作演进参考，不再更新。
+
+> 原交付计划 `git b0d1807` `feat(traveler-automation): 旅客自动化系统核心机制落地 (阶段A-E)`。
 
 ---
 
