@@ -33,14 +33,14 @@ export struct CommandPanel {
   // 已完成初始化（数据就绪后仅初始化一次，避免 @Watch 对多个 prop 重复触发导致重复文本） 
   private initialized: boolean = false;
 
-  // 确认：通过回调上抛指令执行 → 刷新置灰 → 生成文本预览
-  onConfirmCommand(): string {
-    // 通知父级执行指令（体力/射精/冷却与双主体数值结算由父级统一处理）
+  // 确认按钮：只负责「触发执行」（问题① / DUAL_ACTOR_COMMAND §11.3，单一文本来源）。
+  // 指令文本统一由会话层（applySnapshot 带 dualText/lastActionText）产出入对话流；
+  // 不再并行 onOrganizeLanguage 返回整串精写并经 onConfirm 覆写——消除「一次确认双通道写文本」。
+  onConfirmCommand(): void {
+    // 通知父级执行指令（体力/射精/冷却与双主体数值结算由父级统一处理；合并句文本经快照入对话流）
     this.onExecuteCommand(this.currentCategoryIndex, this.selectedCategoryItem, this.selectedOptionParts)
     // 指令已变更，刷新可派生置灰状态
     this.refreshEnabled()
-    // 生成文本预览并交由父级展示
-    return this.onOrganizeLanguage(this.currentCategoryIndex, this.character?.name ?? '未知')
   }
 
   onChangeCommand(): string {
@@ -80,9 +80,9 @@ export struct CommandPanel {
     this.onChange(commandText)
     this.refreshEnabled()
     // 登记确认处理器（确认按钮位于 ScenarioInteractionArea 右上角）
+    // 问题①：仅触发执行（onExecuteCommand→会话层产合并句入对话流），不再 onConfirm 覆写文本。
     this.onRegisterConfirm(() => {
-      const confirmed: string = this.onConfirmCommand() ?? ''
-      this.onConfirm(confirmed)
+      this.onConfirmCommand()
     })
     console.log(`[CommandPanel] 4. categoryList: ${this.categoryList}`);
   }

@@ -770,6 +770,7 @@ export class CommandSystem {
   }
 
   // ===== 文本生成 =====
+  // organizeLanguage：玩家当前指令预览/确认文本（§11 口径 A — origin 传「你」即以你为主动者）。
   organizeLanguage(_currentCategoryIndex: number, replaceText: string, originName?: string): string {
     let paragraph = ''
     if (this.currentState.kind === 'withdraw') {
@@ -832,10 +833,14 @@ export class CommandSystem {
     return paragraph
   }
 
-  // 对任意 CommandState 产出文本并注入主体（§5.2），供双指令拼贴渲染各令（玩家/旅客）完成句。
-  renderParagraphFor(state: CommandState, replaceText: string, originName?: string): string {
+  // 对任意 CommandState 产出文本并注入主体（§5.2 / §11 口径 A），供双指令拼贴渲染各令（玩家/旅客）完成句。
+  // 视角参数（DUAL_ACTOR_COMMAND §11.2 口径 A，全局替换）：「你」恒指玩家（应用使用者）：
+  //   - 玩家令：originValue = '你'（发声主动者=玩家第二人称）、targetValue = 约会对象名。
+  //   - 旅客令：originValue = 约会对象名（发声主动者）、targetValue = '你'（玩家为接收者）。
+  // 原签名二参 (replaceText?=接收者名, originName?=发起者名)——为配合口径 A 更名为 originValue/targetValue。
+  renderParagraphFor(state: CommandState, originValue: string, targetValue?: string): string {
     const paragraph = this.organizeParagraph(state)
-    return this.injectSubjects(paragraph, originName, replaceText)
+    return this.injectSubjects(paragraph, originValue, targetValue)
   }
 
   // B5-4 双段组合：口/手工具双轨，零动词提炼。
@@ -932,20 +937,20 @@ export class CommandSystem {
     return null
   }
 
-  // 主体代词注入（DUAL_ACTOR_COMMAND.md §5.2）。
-  // 文本库已把主语占位统一为 {origin}（指令发起者） / {target}（指令接收者），两者语义互斥。
-  // 替换规则（在组合文本完成后统一执行，粒度=整条指令串内成立）：
-  //   - {origin}  → originName（发起者名；缺省回退为「我」）
-  //   - {target}  → 仅第一个出现的替换为 targetName（接收者名），其余出现的替换为「他/她」
-  //                 （旅客性别固定「他」，见 §5.2）
-  // 历史兼容：过去文本库只用 {target} 且全量替换为对象名；现按规则的「首现名+其余他」收敛。
-  injectSubjects(text: string, originName?: string, targetName?: string): string {
+  // 主体代词注入（DUAL_ACTOR_COMMAND §5.2 + §11 口径 A）。
+  // 文本库已把主语占位统一为 {origin}（指令发声主动者） / {target}（指令接收者），两者语义互斥。
+  // 替换规则（在组合文本完成后统一执行，粒度=整条指令串内成立；口径 A 全局替换）：
+  //   - {origin}  → originValue（发声主动者视角；玩家令传「你」、旅客令传旅客名；缺省回退为「你」）
+  //   - {target}  → 仅第一个出现的替换为 targetValue（接收者视角；玩家令传旅客名、旅客令传「你」），
+  //                 其余出现的替换为「他」（旅客性别固定「他」，见 §5.2）
+  // 历史兼容：过去 {target} 全量替换为对象名、{origin} 填发起者名；现按口径 A「你/旅客名·其余他」收敛。
+  injectSubjects(text: string, originValue?: string, targetValue?: string): string {
     if (!text) return text
-    // 先注入 {origin}（发起者视角）
-    const origin = (originName && originName.length > 0) ? originName : '我'
+    // 先注入 {origin}（发声主动者视角，缺省「你」）
+    const origin = (originValue && originValue.length > 0) ? originValue : '你'
     let out = text.replace(/{origin}/g, origin)
-    // 再按「首现名 + 其余他」注入 {target}
-    const target = (targetName && targetName.length > 0) ? targetName : ''
+    // 再按「首现名 + 其余他」注入 {target}（无 targetValue 时首现也回退「他」）
+    const target = (targetValue && targetValue.length > 0) ? targetValue : '他'
     if (out.indexOf('{target}') < 0) return out
     let used = false
     out = out.replace(/{target}/g, () => {

@@ -75,9 +75,10 @@ export class TameDataManager {
   organizeLanguage(currentCategoryIndex: number, replaceText: string, originName?: string): string {
     return this.cs.organizeLanguage(currentCategoryIndex, replaceText, originName);
   }
-  // [DUAL_ACTOR_COMMAND §4/§5] 对任意 CommandState 产文本并注入主体（供双指令拼贴渲染各令完成句）。
-  renderParagraphFor(state: CommandState, replaceText: string, originName?: string): string {
-    return this.cs.renderParagraphFor(state, replaceText, originName);
+  // [DUAL_ACTOR_COMMAND §4/§5 + §11 口径 A] 对任意 CommandState 产文本并注入主体（供双指令拼贴渲染各令完成句）。
+  // 视角参数（口径 A）：originValue = 发声主动者（玩家令传「你」、旅客令传旅客名）；targetValue = 接收者（反之）。
+  renderParagraphFor(state: CommandState, originValue: string, targetValue?: string): string {
+    return this.cs.renderParagraphFor(state, originValue, targetValue);
   }
   parseInstantCommand(instantCommand: string): CommandParseResult | null {
     return this.cs.parseInstantCommand(instantCommand);

@@ -2,7 +2,7 @@
 
 > **状态：`◐ 已落地（待真人编译/真机验证）`**（原为设计留档；现双指令完整链路已按 §8 落地：数据/文本/派生约束/持有/结算/生成/UI 回合接入均已实现，见 §9 落地进度。剩余待办=真机验证与并入各系统文档）。
 >
-> **⚠️ 真机复盘追加**：据真机日志发现四个问题（前台文本来源、主体代词口径、回合并弹窗、双指令合并句），修复方案见 **§11**（状态＝方案待落地，未动代码）。实施后请更新 §11 与 §9。
+> **⚠️ 真机复盘修复**：据真机日志发现的四个问题（前台文本来源、主体代词口径、回合并弹窗、双指令合并句）已按 **§11/§12** 修复落地（状态＝✅ 已落地，待真人编译/真机验证）。实施后已更新 §11–§12 与 §9。
 > **一句话**：把「旅客阶段 + 玩家阶段」从「严格交替、单主体单指令」演进为**局内一次双主体双指令拼贴**——两条各自独立的指令（分别约束/过滤/降级/算数值/产文本），以「且」关系拼贴为一条当前生效指令。
 > 关联：指令派生状态机 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2；文本系统 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；旅客自动化 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) / [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md)；部署路线 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) §4.2。
 
@@ -206,13 +206,13 @@ export const AND_TRACK_TEMPLATES: string[] = [
 - [x] **体位主动/被动对偶（§3.1）**：`DualReach.ets` 新增 `oppositePosture(posture)` 纯函数——给定「传教士位（主动）」返回「传教士位（被动）」等对偶体位。已用 Node 对照 `option_parts.json` 全部 10 个体位变体验证对偶存在且幂等（involutive）。
 - [x] **双指令拼贴执行 + 快照衔接文本（§4/§5.1/§7 增量）**：`DateSessionManager` 新增 `executeDualCommand(playerCmd, travelerCmd, playerText, travelerText)` 双指令拼贴执行路径——各令按 `initiator`（playerCmd='player'、travelerCmd='partner'）分算双主体欢愉/精力，物理动作（cool/体位体力）只结算一次（设计决策，见 §9），`composeDualText` 产拼贴文本；`executeCommand` 增可选 `initiator`；`DateSessionSnapshot` 增 `lastActionText?`/`dualText?`，`getSnapshot` 经 `pendingActionText`/`pendingDualText` 携带；`GameMain.applySnapshot` 于快照携带文本时统一入对话流（§7）。**additive**：不替换现有严格交替回合流，`executeDualCommand` 待 UI 接入调用。
 - [x] **空间兼容前置过滤生成器（§2.2/§2.3/§3.1 引擎）**：`DateSessionManager` 新增 `beginTravelerTurnDual(playerCmd)` 旅客单指令生成器——玩家体位指令→取 `oppositePosture` 对偶体位（§3.1）；玩家动作段→用 `dualReachableParts` 对旅客候选做空间兼容前置过滤（§2.2），无可达候选时降级为「重复当前指令」复用玩家指令形态（§2.3）。已用 Node 对照真实 `dual_reach` 验证过滤（亲吻脸颊→旅客可吻 额头/鼻梁/脖颈、可爱抚 手臂/胸肌，嘴唇/胸肌被吻阻挡）。**additive**：`beginTravelerTurn` 保持不变，UI 回合驱动（阶段 B）用本方法替代。
-- [x] **任意状态文本渲染（§4/§5.2 引擎补齐）**：`CommandSystem` 抽出 `organizeParagraph(state)`（按给定 CommandState 产句，不 mutate currentState）并新增 `renderParagraphFor(state, replaceText, originName)` 主体注入完成句；`TameDataManager` 透传。使双指令拼贴能渲染旅客令（非当前态）完成句。
-- [x] **接入回合流（§4 阶段 B）**：`GameMain.handleCommandExecute` 改为双指令回合驱动——玩家令（面板派生）「且」旅客令（`beginTravelerTurnDual`，无可派生回退为重复玩家令）→ `renderParagraphFor` 渲染两令完成句 → `executeDualCommand` 双结算 → 拼贴文本经快照 `dualText` 入对话流。回合归玩家（无严格交替）。现有单指令 `playerExecuteCommand` 路径保留供拒绝/降级场景回退。
-- [ ] **真机验证（交真人）**：编译 + DevEco 真机抽查双指令驱动回合（玩家/旅客双令拼贴、空间兼容降级、对偶体位、文本入对话流、存读档回归）。
+- [x] **任意状态文本渲染（§4/§5.2 引擎补齐；§11 视角签名）**：`CommandSystem` 抽出 `organizeParagraph(state)`（按给定 CommandState 产句，不 mutate currentState）并新增 `renderParagraphFor(state, originValue, targetValue?)` 主体注入完成句（§11 口径 A 视角签名）；`TameDataManager` 透传。使双指令拼贴能渲染旅客令（非当前态）完成句。
+- [x] **接入回合流（§4 阶段 B + §11 问题③ 修正）**：`GameMain.handleCommandExecute` 双指令回合驱动——玩家令（面板派生）「且」旅客令（`beginTravelerTurnDual`，无可派生回退为重复玩家令）→ `renderParagraphFor` 渲染两令完成句（口径 A）→ `executeDualCommand` 双结算 → 拼贴文本经快照 `dualText` 入对话流。**§11 修正**：合并展示后经 `setTurnOwnerForRound('traveler')` 翻回合 → `refreshTurnState` 触发 `beginTravelerTurn` 弹窗（严格交替；旅客回合配合/拒绝）。玩家回合合并句直接展示（非先展示玩家句）。现有单指令 `playerExecuteCommand` 路径保留供拒绝/降级场景回退。
+- [ ] **真机验证（交真人）**：编译 + DevEco 真机抽查双指令驱动回合（玩家/旅客双令拼贴、空间兼容降级、对偶体位、文本入对话流、§11 四问题修复、存读档回归）。验收清单见 §12.4。
 
 **押后（工作负责人明确 record、非本次落地）：**
 - [x] §2.3 / §2.4 重复指令**文本的特意匹配**（旅客侧无动作时降级为「重复当前指令」，该「重复」的文本需特意匹配——押后）。
-- [x] §6 射精 / 拔出 / 拒绝的精细文本。
+- [x] §6 射精 / 拔出 / 拒绝的精细文本（拒绝侧已落通用占位句「你轻轻推开了{旅客名}…」，§11 问题③；射精/拔出仍占位）。
 
 **已解决 / 澄清（工作负责人已确认）：**
 - **文本库主体占位改造**：✅ 已解决。仅 7 个「我」，已手动替换为「你」；一组文本中「你/`{origin}`」只代表指令**发起者**，「他/`{target}`」只代表指令**接收者**，两者互斥、无混乱。已自行替换：发起者 → `{origin}`，接收者 → `{target}`；**仅文本中第一次出现的 `{target}` 替换为旅客名**。替换规则见 §5.2。
@@ -230,9 +230,9 @@ export const AND_TRACK_TEMPLATES: string[] = [
 
 ---
 
-## 11. 真机验收复盘：四问题 + 修复方案（本轮待落地）
+## 11. 真机验收复盘：四问题 + 修复方案
 
-> **状态：`☰ 方案待落地（已定口径，未动代码）`**。由真机日志复盘出的四个问题，根因与修复方案如下。待用户确认后据此实施，实施后并入 §9 勾除并更新本表状态。
+> **状态：`✅ 已落地（待真人编译/真机验证）`**。四问题（① 单一文本来源 / ② 口径A主体 / ③ 回退严格交替+弹窗 / ④ 合并成一句）已按 §11.3 方案 + 用户补充分支实施（见 §12），待 DevEco 编译 + 真机抽查。实施后已并 §9/§12 勾除并更新本表状态。
 >
 > **背景**：真机日志显示双指令链路已跑通数值与文本产出，但前台展示与机械/语义存在四个问题。工作负责人已拍板两条口径：**口径 A（主体代词：玩家视角恒为「你」）**、**回合表现：保留拒绝/配合弹窗，旅客配合后才合并双指令文本**。
 
@@ -250,45 +250,96 @@ export const AND_TRACK_TEMPLATES: string[] = [
 1. **主体代词（口径 A）**：玩家视角恒为「你」；`{origin}` → 你 / `{target}` → 旅客名（首现）其余「他」适用于**玩家令**；**旅客令** `{origin}` → 旅客名、`{target}` → 你。全局替换（含单指令预览）。
 2. **回合并表现**：保留「旅客发起 → 拒绝/配合」弹窗；**旅客配合后**才把「玩家上一条已确认令文本」与「旅客这条配令文本」合并成一句连贯文本（统一视角 + 连接词）。
 
-### 11.3 修复方案（按问题分组）
+### 11.3 修复方案（按问题分组）· 已按此实施（✓）
 
-**问题① 单一文本来源（消灭双通道写文本）**
+**问题① 单一文本来源（消灭双通道写文本） ✓ 已实施（§12.1）**
 - `确定` 按钮只负责「触发执行 + 进回合」，**不再并行 `onOrganizeLanguage` 返回整串精写**。
 - 正文统一由会话层产出并经 `applySnapshot` 入对话流（配合/拒绝/拼接）。
 - 删除 `onConfirmCommand` 里 `onOrganizeLanguage`→`onConfirm` 的兜底写文本。
+- 射精小说导出改由快照事件 `ejacTriggered` 驱动（原挂在 onConfirm 双通道上）。
 
-**问题② `{origin}`→你 / `{target}`→旅cond名·其余他（口径 A，全局替换）**
+**问题② `{origin}`→你 / `{target}`→旅客名·其余他（口径 A，全局替换） ✓ 已实施（§12.1）**
 - 改 `CommandSystem.injectSubjects`：`{origin}` → **「你」**（发声主动者第二人称），`{target}` → 首现 `targetValue`、其余「他」。
 - 关键：`{origin}`/`{target}` 具体值由**这一令的发声方/接收方**决定，非全局固定。
 - 落点：`renderParagraphFor(state, originValue, targetValue)` 增加视角参数；玩家令传 `(你, 陆厉)`、旅客令传 `(陆厉, 你)`。
 - 副作用：玩家独立确认预览也会变「你…」，属口径 A 全局替换，已告知用户。
 
-**问题③ 恢复每回合弹窗（回合引擎回退严格交替 + 配合后合并）**
+**问题③ 恢复每回合弹窗（回合引擎回退严格交替 + 配合后合并） ✓ 已实施（§12.1）**
 - 回合引擎回退到**严格交替**：玩家确认 → turn→traveler → `beginTravelerTurn` 挑动作 → 弹窗 → 配合/拒绝。
-- 移除 `handleCommandExecute` 当前「静默自动拼贴双指令」（`beginTravelerTurnDual`+`executeDualCommand`）作为 UI 主路径（函数保留，不再由 UI 直接驱动或留存备用）。
-- 数值结算走既有严格交替路径（`playerExecuteCommand`→`acceptAsPlayer`，已存在，无需新造合并结算）。
+- `handleCommandExecute` 保留玩家回合双指令合并（`beginTravelerTurnDual`+`executeDualCommand` 产合并句），`executeDualCommand` 后经新 `DateSessionManager.setTurnOwnerForRound('traveler')` 翻回合触发弹窗（§11.3 原文「移除静默拼贴作为 UI 主路径」经用户澄清修正：玩家回合的「旅客后台配合 + 合并展示」保留，仅取其「翻回合→弹窗」）。
+- 数值结算走既有严格交替路径（`acceptAsPlayer`，旅客回合配合→executeCommand 复账）。
 
-**问题④ 合并成一句（统一视角 + 「同时」连接）**
+**问题④ 合并成一句（统一视角 + 「同时」连接） ✓ 已实施（§12.1）**
 - 配合那一刻把「玩家上一条已确认令文本（你…陆厉…）」+「旅客配令文本（陆厉…你…）」以连接词（复用/新增模板，如「…，同时…」）合并成一句，一次性入对话流。
 - 数值照旧各自/分步结算，不合并。
 - 期望输出对齐示例（口径 A）：`你亲吻陆厉的脸颊，嘴唇陷进柔软的肌肤，他耳根泛红，同时陆厉轻吻你的额头，嘴唇贴住温热的皮肤，你睫毛轻颤。`（示例省略了「他耳根泛红」子句，成品按库文本含该子句，属正常差异）。
 
-### 11.4 待确认小点（已向用户提出，实施前需答复）
+### 11.4 待确认小点（用户答复已记录，实施据此）
 
 1. 玩家确认指令、旅客弹窗出现前的瞬间：正文**先展示玩家自己的那句**，配合后并入旅客句成合并句刷新？（建议：是）
-2. ③=B 下**拒绝**那侧也应产一条拒绝衔接文本（当前 `refuseAsPlayer` 无文本），并在合并句基础上追加拒绝句，对吗？（建议：是）
+   - **用户答复**：不打散。明确流程为——局外主动方发起单主体指令（局外，无文本）→ 进局内被动方生成指令、主动方配合 → 得「主动方令 且 被动方令」合并句直接展示；进局内主动方再生成、被动方再配合 → 仍直展合并句。玩家令回合由旅客「后台选择配合」合并展示，随后旅客发起回合弹窗、玩家配合再合并展示。 → **本文档 §12 按此实现**。
+2. ③=B 下**拒绝**那侧也应产一条拒绝衔接文本（当前 `refuseAsPlayer` 无文本），对吗？（建议：是）
+   - **用户答复**：先占位。 → 已落通用占位句（§6）。
 
-### 11.5 涉及文件（预计改造面）
+### 11.5 涉及文件（预计改造面）· 全部已改
 
 | 文件 | 改动 |
 |---|---|
-| `managers/CommandSystem.ets` | `injectSubjects` 改「`{origin}`→你」；`renderParagraphFor` 增视角参数/签名；文本合并工具 |
-| `managers/DateSessionManager.ets` | 配合时产出合并句；拒绝侧补衔接文本；回合状态同步（弹窗路径） |
-| `pages/GameMain.ets` | `handleCommandExecute` 回退严格交替；`onConfirm` 文本来源单一化；配合/拒绝文本入对话流 |
-| `components/.../CommandPanel.ets` | `onConfirmCommand` 去掉 `onOrganizeLanguage`→`onConfirm` 兜底写文本 |
-| `configs/TextTemplates.ets` | 新增/复用合并连接词模板（如「…，同时…」） |
+| `managers/CommandSystem.ets` | ✅ `injectSubjects` 改「`{origin}`→视角参数（缺省你）」；`renderParagraphFor` 增 `originValue/targetValue` 视角签名 |
+| `managers/DateSessionManager.ets` | ✅ 配合时产出合并句；拒绝侧补占位衔接文本；新增 `setTurnOwnerForRound` 回合翻转 |
+| `pages/GameMain.ets` | ✅ `handleCommandExecute` 玩家令合并展示 + 翻 turn→traveler；`onConfirm` 文本来源单一化（仅承载初始预览）；射精导出移 applySnapshot |
+| `components/.../CommandPanel.ets` | ✅ `onConfirmCommand` 去掉 `onOrganizeLanguage`→`onConfirm` 兜底写文本（只触发执行） |
+| `configs/TextTemplates.ets` | ✅ `AND_TRACK_TEMPLATES` 收紧合并连接词（含「…，同时…」） |
+| `managers/TameDataManager.ets` | ✅ `renderParagraphFor` 包装同步视角签名为 `(originValue, targetValue)` |
 
-> 实施前置条件：11.4 两点答复齐备。实施遵循「小步、可构建、行为可控」，落地后更新 §9 勾除与本表状态，并同步 `PROJECT_STATUS.md` §1.2/§4.2 登记。
+> 实施遵循「小步、可构建、行为可控」。落地清单与逐条勾除见 §12；完成后已同步 `PROJECT_STATUS.md` §1.2/§4.2 登记（见 §12.3）。
+
+---
+
+## 12. §11 修复落地记录（阶段 A：四问题按口径 + 用户澄清实施）
+
+> **状态：`✅ 代码已落地（待真人编译/真机验证）`**。按 §11.3 + §11.4 用户答复实施，符合「小步、可构建、行为可控」。真机验收清单见 §12.4。
+
+### 12.1 逐条勾除（代码已改）
+
+- [x] **问题① 单一文本来源**：
+  - `components/gameMainComponents/CommandPanel.ets`：`onConfirmCommand() → void`；删除 `onOrganizeLanguage`→`onConfirm` 兜底写文本；`onRegisterConfirm` 处理器只调 `onConfirmCommand()`。
+  - `pages/GameMain.ets`：`onConfirm` 回调仅承载「初始预览」文本（`CommandPanel.initialize`），删射精特判。
+  - 射精小说导出移入 `GameMain.applySnapshot`（`s.ejacTriggered` 时 `NovelExporter.writeTxt`），保持行为不丢。
+- [x] **问题② 口径 A 主体**：
+  - `managers/CommandSystem.ets`：`injectSubjects` `{origin}` 注入 `originValue`（缺省「你」；原缺省「我」）、`{target}` 首现 `targetValue`（缺省「他」、其余「他」）；`renderParagraphFor(state, originValue, targetValue)` 视角签名。
+  - `managers/TameDataManager.ets`：`renderParagraphFor` 包装同步签名。
+  - `pages/GameMain.ets`：`handleCommandExecute` 玩家令传 `('你', partnerName)`、旅客令传 `(partnerName, '你')`；`handleOrganizeLanguage` 玩家预览传 `origin='你'`。
+- [x] **问题③ 每回合弹窗（严格交替 + 玩家回合后台配合合并）**：
+  - `managers/DateSessionManager.ets`：新增 `setTurnOwnerForRound(owner: TurnOwner)`（玩家回合合并处置后显式翻 `traveler`）。
+  - `pages/GameMain.ets`：`handleCommandExecute` 玩家令+旅客后台配合 `beginTravelerTurnDual` → `executeDualCommand`（合并句经快照入对话流）→ `setTurnOwnerForRound('traveler')` → `refreshTurnState()` 触发 `beginTravelerTurn` 弹窗。
+  - 玩家回合合并句不再「静默永不弹窗」；旅客回合弹窗复用既有 `acceptTraveler`/`refuseTraveler` 路径。
+- [x] **问题④ 合并成一句 + 衔接文本**：
+  - `configs/TextTemplates.ets`：`AND_TRACK_TEMPLATES` 收紧合并连接词（含「…，同时…」等）。
+  - `managers/DateSessionManager.ets`：`acceptAsPlayer` 配合后渲染旅客令完成句入 `lastActionText`（口径 A：origin=旅客名、target=你）；`refuseAsPlayer` 拒绝侧补占位衔接句（§11.4 答复①「先占位」→`你轻轻推开了{旅客名}，暂时失去兴致。`）。
+
+### 12.2 关键改动文件清单
+
+| 文件 | 改动要点 |
+|---|---|
+| `configs/TextTemplates.ets` | 合并连接词模板 |
+| `managers/CommandSystem.ets` | `injectSubjects`/`renderParagraphFor` 视角参数（口径 A） |
+| `managers/TameDataManager.ets` | `renderParagraphFor` 签名透传 |
+| `managers/DateSessionManager.ets` | `acceptAsPlayer`/`refuseAsPlayer` 衔接文本；`setTurnOwnerForRound` |
+| `components/gameMainComponents/CommandPanel.ets` | `onConfirmCommand` 去重写文本 |
+| `pages/GameMain.ets` | `onConfirm` 来源单一化；`handleCommandExecute` 翻回合；射精导出移 applySnapshot |
+
+### 12.3 文档同步
+
+- `docs/current/PROJECT_STATUS.md`：§1.2 / §4.2 已登记「旅客自动化：双指令四问题修复（§11）已落地（待真机验证）」与进度。
+
+### 12.4 真机验收清单（待真人，依据 §11.3/§11.4 断言）
+
+1. DevEco/hvigor 编译通过（无新违反 `ARCHITECTURE.md` §0 import）。
+2. 玩家回合：「选择指令并确定」→ 旅客后台配合 → 一次确认**仅在正文入一句合并句**（无「整串精写重复出现两次」的双通道）。
+3. 视角校验（口径 A）：玩家令正文以「你…」发起、旅客呼应「他」；旅客令正文以旅客名发起、玩家为「你」。
+4. 回合循环：玩家令合并展示 → 旅客发起弹窗 → 配合/拒绝；配合后再展示合并句、拒绝后展示占位拒绝句（不计数打散）。
+5. 射精小说导出仍触发（`applySnapshot` 事件驱动）；存读档回归。
 
 ---
 

@@ -25,10 +25,12 @@ export const DUAL_TRACK_TEMPLATES: string[] = [
 // 体位前缀拼接模板（posture 存在时包裹在双段句首）
 export const DUAL_TRACK_POSTURE_PREFIX = '{posture}，'
 
-// 双主体双指令「且」连接模板（DUAL_ACTOR_COMMAND.md §5.3）
+// 双主体双指令「且」连接模板（DUAL_ACTOR_COMMAND.md §5.3 + §11.3 问题④）
 // {a}/{b} 为两条各自独立产出的单指令句子（如 玩家「亲吻脸颊」句 且 旅客「爱抚胸肌」句）。
 // 与 DUAL_TRACK_TEMPLATES（同指令内双段「并」）并列，语义互为补充。
+// §11.3 问题④ 收紧：合并成「一句连贯文本」（视角统一 + 连接词），主用例用「同时」；运行时随机取一。
 export const AND_TRACK_TEMPLATES: string[] = [
+  '{a}，同时{b}',
   '{a}，与此同时{b}',
   '{a}；{b}',
   '{a}，{b}',

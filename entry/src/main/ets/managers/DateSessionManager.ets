@@ -302,6 +302,11 @@ export class DateSessionManager {
   setPhaseEnded(): void {
     this.phase = 'ended'
   }
+  // [DUAL_ACTOR_COMMAND §11.3 问题③] 回合引擎回退严格交替：玩家回合合并句处置后，由 UI 显式翻 turn→traveler，
+  // 使 GameMain.refreshTurnState 触发 beginTravelerTurn 弹窗（配合/拒绝）。语义=「下一轮归旅客自主发起」。
+  setTurnOwnerForRound(owner: TurnOwner): void {
+    this.turnOwner = owner
+  }
 
   // ===== 旅客自动化：场景互动入口（IMPL §4）=====
   // openScene 接受玩家发起或旅客发起的搭讪请求，返回配合/拒绝结果。
@@ -483,6 +488,10 @@ export class DateSessionManager {
       this.history.push(this.cloneState(this.travelerState))
       this.recordExposure(this.travelerState)
       this.executeCommand(this.travelerState)
+      // [§11.3 问题③/④] 配合侧衔接文本：以旅客令为发声主体渲染完成句（口径 A：origin=旅客名、target=你）
+      // 作为「旅客发起→玩家配合」回合的合并句入对话流（lastActionText）。
+      this.pendingActionText = this.tameDataManager.renderParagraphFor(this.travelerState, this.partner.name, '你')
+      this.pendingDualText = ''
     }
     // 配合使连续拒绝归零
     this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, false)
@@ -513,6 +522,9 @@ export class DateSessionManager {
     this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
     this.turnOwner = 'player'
     this.travelerState = null
+    // [§11.3 问题③/§6] 拒绝衔接文本（先占位）：拒绝侧产一条通用拒绝句入对话流（数值/统计照旧）。
+    this.pendingActionText = `你轻轻推开了${this.partner.name}，暂时失去兴致。`
+    this.pendingDualText = ''
     travelerTrace(`[玩家判定] ${this.player.name} 拒绝了旅客的「${label}」；拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
     return this.getSnapshot()
   }

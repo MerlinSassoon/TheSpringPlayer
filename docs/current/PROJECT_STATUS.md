@@ -74,6 +74,7 @@
 | **精力/体力规则** | `GameConfig` | 仅上限与扣减，无回复/消耗闭环 |
 | **难度/文本速度** | `GameState` | 枚举占位 |
 | **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿 + 落地硬化已形成。**核心机制已落地（待真机验收）**：局外场景开场（`GameRelax` 场景入口 + 弹窗占位响应）、局内回合严格交替、旅客自主发起（词条>性格>职业 分层偏好生成器，性格/职业为占位层）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁部位/暴露度骨架）；见 `TRAVELER_AUTOMATION.md` §12 / `TRAVELER_AUTOMATION_IMPL.md` §9 | `DateSessionManager`/`CommandSystem`/`TameDataManager`/新 `TravelerAutomationManager`，文档见 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` |
+| **双主体双指令（拼贴）四问题修复** | 真机复盘四问题修复已按 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §11/§12 落地（**待真机验证**）：① 单一文本来源（去 `onConfirmCommand` 双通道写文本 + 射精导出事件化）；② 口径 A 主体（`{origin}`→你 / `{target}`→首现名+其余他，视角按令收发方）；③ 回合严格交替 + 玩家回合后台配合合并句 + 旅客回合弹窗；④ 合并成一句（「同时」连接）+ 配合/拒绝衔接文本 | `CommandSystem`/`TameDataManager`/`DateSessionManager`/`GameMain`/`CommandPanel`/`TextTemplates` |
 
 ---
 
@@ -124,7 +125,7 @@
 
 > ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 
-> ⚠️ **双指令真机复盘（待落地）**：真机日志发现四个问题（① 前台文本来源双通道→显示整串精写、② 主体代词 `{origin}` 应补「你」、③ 回合并弹窗、④ 双指令合并句视角统一）。已拍板口径（玩家视角恒「你」+ 保留拒绝/配合弹窗、配合后合并）。修复方案见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §11（状态=方案待落地，未动代码）；实施后同步更新本表。
+> ⚠️ **双指令真机复盘修复（代码已落地，待真机验证）**：真机日志发现的四问题（① 前台文本来源双通道→显示整串精写、② 主体代词 `{origin}` 应补「你」、③ 回合并弹窗、④ 双指令合并句视角统一）已按口径 A（玩家视角恒「你」+ 保留拒绝/配合弹窗、配合后合并）修复并落地代码，详见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §11–§12（状态=✅ 待真人编译/真机验证）；实施清单与验收见 §12。
 
 **演进原则**：
 - 每步小步、可构建、行为可控。

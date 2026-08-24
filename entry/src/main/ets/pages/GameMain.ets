@@ -232,22 +232,20 @@ struct GameMain {
     // 数据流日志：玩家从面板选中的（派生后）结构化指令
     travelerTrace(`[玩家操作] 面板选中 category=${categoryIndex}/${categoryItem}/${optionParts} → 玩家令：${tdm.renderState(playerCmd)}（等级${level}派生）`)
 
-    // 旅客对偶/空间兼容令（无可派生时回退为重复玩家令）
+    // 旅客对偶/空间兼容令（无可派生时回退为重复玩家令），旅客「后台选择配合」不弹窗（§11.3 问题③ 口径）
     const travelerCmd = this.session.beginTravelerTurnDual(playerCmd)
     const travelerState: CommandState = travelerCmd ? travelerCmd : playerCmd
 
-    // 渲染两令完成句（§5.2 主体注入：玩家令 origin=玩家/target=旅客；旅客令反之）
+    // 渲染两令完成句（§11.2 口径 A：玩家视角恒为「你」→ 玩家令 origin=你/target=对象名，旅客令 origin=对象名/target=你）
     const partnerName = this.character?.name ?? '旅客'
-    const playerName = this.playerRef?.name ?? '我'
-    const playerText = tdm.renderParagraphFor(playerCmd, partnerName, playerName)
-    const travelerText = tdm.renderParagraphFor(travelerState, playerName, partnerName)
+    const playerText = tdm.renderParagraphFor(playerCmd, '你', partnerName)
+    const travelerText = tdm.renderParagraphFor(travelerState, partnerName, '你')
 
     // 数据流日志：两令单句文本已产（主文本检索在 CommandSystem.renderParagraphFor 内，这里记一句话以便串联）
     travelerTrace(`[文本产出] 玩家句「${playerText.replace(/\n/g, '')}」 · 旅客句「${travelerText.replace(/\n/g, '')}」`)
 
-    // 双指令拼贴结算（含拼贴文本入快照 §7）
+    // 双指令拼贴结算（含拼贴文本入快照 §7）→ 玩家回合合并句直接展示（由下方 refreshTurnState 的 applySnapshot 一次性入对话流，避免重复追加）
     const snap = this.session.executeDualCommand(playerCmd, travelerState, playerText, travelerText)
-    this.applySnapshot(snap)
 
     // 体力耗尽检查（由页面做 UI 提示）
     if (snap.staminaExhausted) {
@@ -255,7 +253,8 @@ struct GameMain {
       return
     }
 
-    // 双指令各自行动后回合归玩家（无严格交替）；刷新状态条/拒绝统计
+    // 问题③（§11.3）：玩家回合合并句展示后，翻 turn→traveler 让旅客自主发起并弹窗（配合/拒绝）
+    this.session.setTurnOwnerForRound('traveler')
     this.refreshTurnState()
   }
 
@@ -283,9 +282,8 @@ struct GameMain {
     if (!this.session) {
       return ''
     }
-    // §5.2 主体注入：本条为玩家发起指令，origin=玩家名、target=约会对象名
-    const originName = this.playerRef?.name ?? '我'
-    return this.session.getTameDataManager().organizeLanguage(categoryIndex, characterName, originName)
+    // §11.2 口径 A：玩家独立确认/预览的文本在玩家视角下恒为「你」做发起者（origin=你、target=约会对象名）
+    return this.session.getTameDataManager().organizeLanguage(categoryIndex, characterName, '你')
   }
 
   /**
@@ -321,6 +319,15 @@ struct GameMain {
       if (this.textParagraph !== toAppend) {
         this.textParagraph = toAppend
         this.textList.push(toAppend)
+      }
+    }
+    // 问题①：射精小说导出改由「事务快照」事件驱动（原挂在 onConfirm 双通道上，已移除）
+    if (s.ejacTriggered) {
+      const ctx = this.hostContext
+      if (ctx) {
+        (async () => {
+          await NovelExporter.writeTxt(ctx, ctx.filesDir + '/novel.txt', this.textList)
+        })();
       }
     }
   }
@@ -413,16 +420,11 @@ struct GameMain {
               this.confirmCommand = handler
             },
             onConfirm: (textParagraph) => {
+              // 问题①：onConfirm 现仅承载「初次展示/预览」文本（CommandPanel.initialize 初始预览）；
+              // 指令确认文本统一经 applySnapshot（dualText/lastActionText）入对话流，避免双通道覆写。
+              // 射精小说导出已移至 applySnapshot（按 ejacTriggered 事件触发）。
               this.textParagraph = textParagraph
               this.textList.push(textParagraph)
-              if (textParagraph === '两人一起射精') {
-                const ctx = this.hostContext
-                if (ctx) {
-                  (async () => {
-                    await NovelExporter.writeTxt(ctx, ctx.filesDir + '/novel.txt', this.textList)
-                  })();
-                }
-              }
             },
             onChange: (commandText) => { this.commandText = commandText },
             onExecuteCommand: (categoryIndex, categoryItem, optionParts) => {
