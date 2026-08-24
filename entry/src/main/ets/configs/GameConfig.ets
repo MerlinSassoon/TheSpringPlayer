@@ -72,7 +72,9 @@ export const PERSISTENCE_MAX_ATTEMPTS = 3
 // 通过 utils/DebugLog.ets 集中控制；这里只定义开关值。
 //  - LOG_NUMERIC_DETAIL：数值系统结算细节日志（欢愉/精力/体力/射精 的乘区拆分、敏感度、词条来源回显）。默认 false（隐藏）。
 //  - LOG_TRAVELER_TRACE：旅客自动化行为跟踪（玩家/旅客指令、配合/拒绝、指令权重与偏好来源）。默认 true（开启，便于真机验证）。
+//  - LOG_DETAIL_WARN：告警日志门面（[REVIEW A5] 合法但无文本/非法输入告警走 DebugLog.warnLog，而非裸 console.warn）。默认 true。
 // 真机调试/验证时把对应开关置 true 即可恢复全部日志，无需改业务代码。
 // 各日志标签说明见 docs/current/LOG_GUIDE.md。
 export const LOG_NUMERIC_DETAIL = false
 export const LOG_TRAVELER_TRACE = true
+export const LOG_DETAIL_WARN = true

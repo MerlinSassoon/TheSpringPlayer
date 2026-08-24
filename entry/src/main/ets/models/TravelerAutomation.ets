@@ -66,3 +66,9 @@ export interface TravelerActionWeights {
   stroke?: number
   sex?: number
 }
+
+// [REVIEW S1/TravelerAutomationManager 拆分] 旅客对指令的配合/拒绝判定结果（接口，供响应决策器返回）。
+export interface TravelerResponseDecision {
+  accepted: boolean
+  reason?: RefusalReason
+}

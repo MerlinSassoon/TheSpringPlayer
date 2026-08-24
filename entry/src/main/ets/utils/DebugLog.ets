@@ -8,7 +8,7 @@
 //   - 关键事件日志（升级、坚持、场景/会话阶段）直接走 console.log，不属于细节类别。
 //
 // 调试/真机验证时，把 configs/GameConfig.ets 中对应开关置 true 即可恢复全部日志，无需改业务代码。
-import { LOG_NUMERIC_DETAIL, LOG_TRAVELER_TRACE } from '../configs/GameConfig'
+import { LOG_NUMERIC_DETAIL, LOG_TRAVELER_TRACE, LOG_DETAIL_WARN } from '../configs/GameConfig'
 
 /**
  * 数值系统结算细节日志（默认隐藏）。
@@ -27,5 +27,15 @@ export function numericLog(message: string): void {
 export function travelerTrace(message: string): void {
   if (LOG_TRAVELER_TRACE) {
     console.log(message)
+  }
+}
+
+/**
+ * 告警日志门面（[REVIEW A5] 供 afterCommit 等「合法但无文本/非法输入」告警走统一日志层，
+ * 而非业务代码散落裸 console.warn；受独立开关 LOG_DETAIL_WARN 控制）。
+ */
+export function warnLog(message: string): void {
+  if (LOG_DETAIL_WARN) {
+    console.warn(message)
   }
 }

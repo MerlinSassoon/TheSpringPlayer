@@ -1,7 +1,7 @@
 # 旅客自动化 · 代码复盘重构意见（临时文档 · 待归档）
 
 > **状态：`📄 临时文档（重构已多数落地 · 待真人编译/真机验证后归档）`** —— 本文档是旅客自动化（含双主体双指令）代码复盘的**重构意见终稿**。
-> **当前落地进度（截至 20 轮 + 本轮续作）**：P1 正确性 R1–R5 全部 `✅ 已修`；P2 结构债 S2/S4 全修、S3 收束 7 处重复 + 层下标按类别名推导已修、**S1 Persona + 词表构建两层已拆**；P3 架构 A1/A3/A4/A6 全修、**A2/A7 亦已修（openScene 死代码移除 + 按钮文案/边框色迁资源）**；P4 Medium M1/M3/M4/M6/M7/M8/M9/M10 全修、M2 核实、**M5 已评估（stripYou 空操作注释化，主体语义真人已核验，行为不改）**；**双类型已统一**（`CommandState` 单真源入 `models/CommandTypes`）；Low 可独立落地项基本清完。**剩余项（S1 其余 3 聚簇[派生/文本/数值]的实例态耦合拆分、A5 状态私有化、TravelerAutomationManager 拆三件、GameRelax.presetLabel 待 TameDataManager 异步接线）均与 CommandSystem 实例状态强耦合或属大型架构重构，需真人编译 + 真机回归确认**。
+> **当前落地进度（截至 20 轮 + 本轮续作）**：P1 正确性 R1–R5 全部 `✅ 已修`；P2 结构债 S2/S4 全修、S3 收束 7 处重复 + 层下标按类别名推导已修、**S1 CommandSystem 五聚簇全部拆出 + TravelerAutomationManager 拆三件**（共享常量 `configs/CommandKeys` + 类型 `models/CommandTypes` 已下沉，`CommandSystem` 1363→426 行）；P3 架构 A1/A2/A3/A4/A6/A7 已修、**A5 已修（currentCommand copy-on-read + afterCommit/CommandDeriver 告警走 DebugLog.warnLog）**；P4 Medium M1/M3/M4/M6/M7/M8/M9/M10 全修、M2 核实、**M5 已评估**；**双类型已统一**；Low 可独立落地项基本清完。**剩余项（DateSessionManager 拆分、GameRelax.presetLabel 待 TameDataManager 异步接线）需真人编译 + 真机回归确认**。
 > **用途**：在「按意见逐项修改」期间作为**工作清单/真源**；**全部修改完成后归档进 `archive/`**，归档后仅作为历史工程文档留存（对齐其它 archive 文档惯例）。
 > **归档目标**：`docs/archive/REVIEW_TRAVELER_AUTOMATION.md`。
 > **关联系统文档**：设计源 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) · 落地硬化 [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md) · 双主体双指令 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) · 进度真源 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
@@ -67,12 +67,12 @@
 - `CommandSystem.ets`（原 1363 行，5 责任聚簇）：
   1. Persona 层 `PersonaProvider`/`LustProfileProvider`（+ `emptyTraitSource`）→ **`managers/PersonaProvider.ets`（✅ 已拆）**：`CommandSystem` 经 import+export 重导出，消费方零改动；`CommandSystemContext` 仍留 CommandSystem
   2. 词表构建 `buildVocabulary` + 类型 `StringListDict`/`ReachabilityTable`/`CommandVocabulary` → **`managers/CommandVocabulary.ets`（✅ 已拆）**：`CommandSystem` 经 import+export 重导出，GameDataLoader 等消费方零改动；`postureWords`/`canReach`/`isTargetIn`/`optionPartsOfCategory` 实例方法仍留 CommandSystem（依赖实例状态）
-  3. 派生+状态机 → `managers/CommandDeriver.ets`（待）
-  4. 文本组合 → `managers/CommandTextComposer.ets`（待）
-  5. 数值引擎 → `managers/LustCalculator.ets`（待）
+  3. 派生+状态机 → **`managers/CommandDeriver.ets`（✅ 已拆）**：纯派生/校验类，构造注入 `DeriverContext`（`categoryList`/`categoryParts`/`optionPartsData`/`validPostures`/`validTargets`/`reachability` + `currentState()` 只读回调）；`CommandSystem` 构造实例化，`getCurrentCommand` 保留状态落盘（deriver.deriveCandidate → 写 currentState → afterCommit），`canDerive`/`deriveCandidateState`/`enumCommandCandidates`/`postureStay`/`isValidPosture` 委托之（签名不变）；`CommandCandidate` 类型下沉 models/CommandTypes；移除 CommandSystem 词集访问死方法（layerIndexOf/postureWords/canReach/isTargetIn）
+  4. 文本组合 → **`managers/CommandTextComposer.ets`（✅ 已拆）**：纯文本生成/定位类，构造注入 `TextComposerContext`（`textLibrary` + `parseState`/`renderState`/`postureStay` 回调 + `currentState`/`sustainPosture` 读取 + `resetCommandState` 变更），`CommandSystem` 构造实例化并保留委托门面（`organizeLanguage`/`organizeParagraph`/`renderParagraphFor`/`parseInstantCommand`）签名不变；`afterCommit` 改走 `textComposer.lookupScenario`/`hasAnyLocatedText`；文本类型 `ScenarioPart`/`ScenarioLookup`/`CommandParseResult`/`RenderOptions` 下沉至 `models/CommandTypes.ets`
+  5. 数值引擎 → **`managers/LustCalculator.ets`（✅ 已拆）**：纯计算类，构造注入 `LustCalcContext`（`lustRates` + `renderState` 日志回调），`CommandSystem` 构造时实例化并保留「委托门面」方法（`parseLustInfo`/`calculateLustValueFor`/`calculateEnergyValueFor`/`ejacStaminaCostFor`/`isPostureCommand`/`postureRateOf`/`staminaCostByPosture`）签名不变；前置：魔法串常量 `KISS`/`STROKE`/`TO_MARK`/`WITHDRAW`/`EJACULATE`/`ACTIVE_MARK`/`KISS_ORGAN`/`STROKE_ORGAN`/`SEX_CAT` 下沉至 **`configs/CommandKeys.ets`**，数值类型 `CalcTarget`/`CategoryRate`/`LustRates`/`LustCommandInfo` 下沉至 **`models/CommandTypes.ets`**
 - `DateSessionManager.ets`（1282 行）。
-- `TravelerAutomationManager` → 拆三件（待）。
-- 状态：`◐ 部分已修`（Persona + 词表构建两层已拆；派生/文本/数值与 DateSessionManager/TravelerAutomationManager 拆分待真人编译后推进）
+- `TravelerAutomationManager` → **✅ 拆三件**：`TravelerPreferencePicker`（偏好加权/挑选/性格职业映射）· `TravelerResponseResolver`（配合拒绝判定/坚持规则）· `TravelerRefusalTracker`（拒绝统计/提前结束）；原 `TravelerAutomationManager.ets` 保留为「组合门面」（持有三件并转发，既有 DateSessionManager/GameRelax 的 import/方法调用零改动）；`TravelerResponseDecision` 迁至 `models/TravelerAutomation` 并重导出。
+- 状态：`◐ 部分已修`（**CommandSystem 五聚簇全部拆出 + TravelerAutomationManager 拆三件已完成**，共享常量/类型已下沉；DateSessionManager 拆分待真人编译后推进）
 
 ### S2 `TravelerPreference` 魔法键 `'__action_kiss__'` 等塞进 `bodyWeights`
 - **定位**：`models/TravelerAutomation.ets`(L82-85) + `TraitResolver` + `TravelerAutomationManager` + `DateSessionManager.buildPreference`(L954-964)
@@ -103,7 +103,7 @@
 - **A2** `pages/GameRelax` 越层 + **`openScene` 死代码**【③重点】：`DateSessionManager.openScene`/`SceneInvite`（grep **零调用**，真死代码）；`confirmPlayerInvite`(L117-133) 内联重复 `TravelerAutomationManager.resolveTravelerResponse` 的体力拒约规则与文案（L124/L129）；`SceneInviteResult.text` 从未被用。→ 场景流程路由到 `openScene`，删页面内联规则/文案。状态：`✅ 已修`（`confirmPlayerInvite` 配合/拒绝判定已改经 `TravelerAutomationManager.resolveTravelerResponse` 单一规则，删页内手写体力拒约；`openScene` 死代码已移除并经注释说明场景入场径统一走 `GameMain.tryApplySceneAction → stageSceneActionX/beginEntryTravelerTurn`——`SceneInvite`/`SceneInviteResult`/`PlayerResponse` 现为未调用契约类型保留在 models）
 - **A3** `GameRelax.refusePickup` 直接改 `getDateList()` 活对象 + 重写 `BattleEngine.settleRefusalPenalty`(L178-185)。`refuseAsPlayer`(L717-728) 已有同逻辑。→ 经 manager/BattleEngine 单一路径，页面只重读状态。状态：`✅ 已修`（`refusePickup` 改走 `BattleEngine.settleRefusalPenalty` 单一路径）
 - **A4** `GameMain.onConfirm` 残留直写 `textParagraph`+`textList`(L479-485)，绕过 `applySnapshot` 与去重(L359)；`CommandPanel.initialize` 预览通道。scene-entry 时序会把未执行预览句入历史。→ 只 seed 展示 @State 或独立 preview 通道。状态：`✅ 已修`（`onConfirm` 仅 seed `textParagraph` 展示 @State，不再 `textList.push` 未执行预览句；执行文本统一经 `applySnapshot` merged 句入 list 含去重）
-- **A5** `CommandSystem` 状态副作用：公有 `currentState` + `TameDataManager.currentCommand` 返回活引用；`organizeLanguage`(L791-803) 在 withdraw/ejaculate 时 **reset 状态**（潜在时序危害）；`afterCommit`(L742-754) 每提交查库+warn+log（隐藏耦合）。→ 状态私有化（copy-on-read）、`commit` 与纯派生分离、warn 改可注入 logger。状态：`☐ 待修`
+- **A5** `CommandSystem` 状态副作用：公有 `currentState` + `TameDataManager.currentCommand` 返回活引用；`organizeLanguage`(L791-803) 在 withdraw/ejaculate 时 **reset 状态**（潜在时序危害）；`afterCommit`(L742-754) 每提交查库+warn+log（隐藏耦合）。→ 状态私有化（copy-on-read）、`commit` 与纯派生分离、warn 改可注入 logger。状态：`✅ 已修`（`TameDataManager.currentCommand` 改经 `CommandSystem.copyCurrentCommand()` 返回结构化副本（copy-on-read），外部不可经引用改写内部状态，写回一律走 `getCurrentCommand`/`setCurrentCommand`；`commit` 与纯派生分离已由 S1 `CommandDeriver` 拆分承载；`afterCommit` 与 `CommandDeriver` 的告警改走 `utils/DebugLog.warnLog`（`LOG_DETAIL_WARN` 开关，不再裸 `console.warn`））
 - **A6**【②】`enumCommandCandidates`(L465-490) 注释「旅客候选只放动作」但体位 + **A到B 转换令**进池（§19.4 过滤在 `beginTravelerTurnDual` 而非此处）；双生成器并存（`GameMain.refreshTurnState` L172 兜底仍走旧 `beginTravelerTurn`）。→ 单点强制或统一走 `beginTravelerTurnDual`。状态：`✅ 已修`（`enumCommandCandidates` 注释已订正为「返回全部合法候选，单段/体位冷却细化在 beginTravelerTurnDual」；且 M8 已删 `refreshTurnState` 的旧 `beginTravelerTurn` 死调用——现旅客指令生成单点收敛于 `beginTravelerTurnDual`）
 - **A7**【③】`ScenarioInteractionArea` 用 `@Link` 承载只读展示串（L12-19）；按钮文案 `离开/确定`(L91-92)、边框色 `#EFCCC6`(L86) 硬编码。→ 展示串改 `@Prop`；文案/颜色迁资源或 config。状态：`✅ 已修`（`textParagraph/travelerText/connector` 三处 `@Link` → `@Prop` 单向只读；按钮文案迁 `app.string.ScenarioArea_btn_leave/confirm`（含标题注释）；边框色迁 `app.color.Card_embedded_border_color`（=#EFCCC6）；`circularButton` 入参类型放宽为 `string | Resource`）
 
@@ -171,8 +171,8 @@
 
 > **归档动作仅在下方 `[x]` 全部勾除后执行**（当前剩余勾除项均需真人编译+真机回归后确认，已完成项见上方各优先级状态）：
 - [x] R1–R5（第一优先级）全部 → `✅ 已修`
-- [ ] S1–S4（结构债）全部处理完毕（S2/S4 已修、S3 已修[惩罚统一/stateLabel/postureStay/isValidPosture/枚举加权挑选/buildTravelerPrompt/layerIndexOf/categoryToLayerIndex 层下标]、**S1 Persona 层 + 词表构建层已拆，其余 3 聚簇待真人编译后推进**；**双类型已统一**）
-- [ ] A1–A7（架构合规）与 M1–M10（Medium）处理完毕（A1/A3/A4/A6/A7 已修、A2 已修[openScene 死代码移除]、A5 待修；M1/M3/M4/M6/M7/M8/M9/M10 已修、M2 核实、M5 已评估[stripYou 空操作注释化/主体语义待真人复核]）
+- [ ] S1–S4（结构债）全部处理完毕（S2/S4 已修、S3 已修[惩罚统一/stateLabel/postureStay/isValidPosture/枚举加权挑选/buildTravelerPrompt/layerIndexOf/categoryToLayerIndex 层下标]、**S1 CommandSystem 五聚簇全部拆出 + TravelerAutomationManager 拆三件，双类型已统一**；DateSessionManager 拆分待真人编译后推进）
+- [ ] A1–A7（架构合规）与 M1–M10（Medium）处理完毕（A1/A2/A3/A4/A6/A7 已修、**A5 已修[currentCommand copy-on-read + afterCommit/CommandDeriver 告警走 DebugLog.warnLog]**；M1/M3/M4/M6/M7/M8/M9/M10 已修、M2 核实、M5 已评估[stripYou 空操作注释化/主体语义待真人复核]）
 - [~] Low 清单按需清理（基本完成：`TravelerCandidate`/`presetKey`/`energySettleCount`/`openScene` 删、`isPlayerTurn` 逻辑、`onEjacTriggered`、`reasonName`、`countChar`、魔法串收敛、日志门控、场景名迁 config、按钮文案/边框色迁资源）
 - [x] `PROJECT_STATUS.md` §4.2 登记本轮重构移除项
 

@@ -41,8 +41,10 @@ export class TameDataManager {
   }
 
   // ===== 指令状态 =====
+  // [REVIEW A5] currentCommand 改「复制只读」（copy-on-read）：返回 currentState 的结构化副本，
+  //   外部读取方（GameMain/DateSessionManager 等）不得通过引用改写内部状态；写回一律经 getCurrentCommand/setCurrentCommand。
   get currentCommand(): CommandState {
-    return this.cs.currentState;
+    return this.cs.copyCurrentCommand();
   }
   get sustainPosture(): string {
     return this.cs.sustainPosture;

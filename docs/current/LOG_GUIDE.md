@@ -13,6 +13,7 @@
 |---|---|---|---|
 | `numericLog(msg)` | 数值系统结算细节（乘区拆分 / 敏感度 / 词条来源回显） | `LOG_NUMERIC_DETAIL` | `false`（**隐藏**） |
 | `travelerTrace(msg)` | 旅客自动化行为跟踪（指令流向 / 配合拒绝 / 权重及来源） | `LOG_TRAVELER_TRACE` | `true`（开启，便于真机验证） |
+| `warnLog(msg)` | 告警日志（[REVIEW A5] 合法但无文本 / 非法输入等，统一走门面而非裸 `console.warn`） | `LOG_DETAIL_WARN` | `true`（开启） |
 
 > 关键事件日志（情欲专精升级、坚持成功/失败、角色解析等）**不走门面**、始终输出，因为它们属于会话/系统事件而非可隐藏的细节。
 
