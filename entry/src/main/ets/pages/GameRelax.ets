@@ -19,7 +19,9 @@ import {
 import { AppExit } from '../utils/AppExit'
 import { BattleEngine } from '../managers/BattleEngine'
 import { TravelerAutomationManager } from '../managers/TravelerAutomationManager'
+import { TameDataManager } from '../managers/TameDataManager'
 import { encodeSceneAction, ROUTE_KEY_CHARACTER, ROUTE_KEY_INITIATOR } from '../managers/CommandRouter'
+import { Runtime } from '../utils/Runtime'
 import { travelerTrace } from '../utils/DebugLog'
 
 @Entry
@@ -46,6 +48,10 @@ struct GameRelax {
   // [DUAL_ACTOR_COMMAND §13.2 问题①] 反搭讪延时定时器：进局/卸载时须清除，防止进局后被压栈页面仍触发局外反搭讪。
   private pickupTimer: number = -1
 
+  // [REVIEW S3] 指令门面（用于状态标签单一真源 stateLabel，收敛本页 presetLabel）。
+  //   TameDataManager 为异步单例，页面 aboutToAppear 时接线缓存；presetLabel 仅在获取后委托之。
+  private tameDataManager: TameDataManager | null = null
+
   aboutToAppear(): void {
     // 从 Hub 进入时定位到当前约会对象；否则取第一个在场旅客
     const params = this.getUIContext().getRouter().getParams() as Record<string, string>
@@ -55,6 +61,12 @@ struct GameRelax {
         this.gameStateManager.setCurrentCharacter(target)
       }
     }
+    // [REVIEW S3] 异步接线 TameDataManager（presetLabel 委托 stateLabel 单一真源前先取实例）。
+    TameDataManager.getInstance(Runtime.contextOf(this.getUIContext())).then((tdm) => {
+      this.tameDataManager = tdm
+    }).catch((e: Error) => {
+      console.error('[GameRelax] 获取指令门面失败:', e.message)
+    })
     this.refreshTravelers()
     this.armPickupTimer()
   }
@@ -104,10 +116,12 @@ struct GameRelax {
   }
 
   private selectTraveler(i: number): void {
+    // [REVIEW Low] 选中仅页内局部（this.selected），不再副作用写全局 currentCharacter——
+    //   与 refreshTravelers 的「只设 selected」口径一致；currentCharacter 实际写入收敛在进局前
+    //   （confirmPlayerInvite 配合 / acceptPickup 两处均先 setCurrentCharacter 再 push）。
     const t = this.travelers[i]
     if (!t) return
     this.selected = t
-    this.gameStateManager.setCurrentCharacter(t)
   }
 
   // 玩家搭讪：弹窗选预设动作
@@ -162,6 +176,11 @@ struct GameRelax {
   }
 
   private presetLabel(s: CommandState): string {
+    // [REVIEW S3] 委托指令门面 stateLabel 单一真源（收敛 CommandSystem/DateSessionManager/GameMain 与
+    //   本页重复的 label 实现；双类型已统一为 CommandState）。实例未就绪时的兜底保持等价输出。
+    if (this.tameDataManager) {
+      return this.tameDataManager.stateLabel(s)
+    }
     if (s.kind === 'withdraw') return '拔出'
     if (s.kind === 'ejaculate') return '射精'
     if (s.segments.length > 0) {

@@ -1,7 +1,7 @@
 # 旅客自动化 · 代码复盘重构意见（临时文档 · 待归档）
 
 > **状态：`📄 临时文档（重构已多数落地 · 待真人编译/真机验证后归档）`** —— 本文档是旅客自动化（含双主体双指令）代码复盘的**重构意见终稿**。
-> **当前落地进度（截至 20 轮 + 本轮续作）**：P1 正确性 R1–R5 全部 `✅ 已修`；P2 结构债 S2/S4 全修、S3 收束 7 处重复 + 层下标按类别名推导已修、**S1 CommandSystem 五聚簇全部拆出 + TravelerAutomationManager 拆三件**（共享常量 `configs/CommandKeys` + 类型 `models/CommandTypes` 已下沉，`CommandSystem` 1363→426 行）；P3 架构 A1/A2/A3/A4/A6/A7 已修、**A5 已修（currentCommand copy-on-read + afterCommit/CommandDeriver 告警走 DebugLog.warnLog）**；P4 Medium M1/M3/M4/M6/M7/M8/M9/M10 全修、M2 核实、**M5 已评估**；**双类型已统一**；Low 可独立落地项基本清完。**剩余项（DateSessionManager 拆分、GameRelax.presetLabel 待 TameDataManager 异步接线）需真人编译 + 真机回归确认**。
+> **当前落地进度（截至 20 轮 + 本轮续作）**：P1 正确性 R1–R5 全部 `✅ 已修`；P2 结构债 S2/S4 全修、S3 收束 7 处重复 + 层下标按类别名推导已修、**S1 CommandSystem 五聚簇全部拆出 + TravelerAutomationManager 拆三件**（共享常量 `configs/CommandKeys` + 类型 `models/CommandTypes` 已下沉，`CommandSystem` 1363→426 行）；P3 架构 A1/A2/A3/A4/A6/A7 已修、**A5 已修（currentCommand copy-on-read + afterCommit/CommandDeriver 告警走 DebugLog.warnLog）**；P4 Medium M1/M3/M4/M6/M7/M8/M9/M10 全修、M2 核实、**M5 已评估**；**双类型已统一**；Low 可独立落地项基本清完。**本轮续作**：`GameRelax.presetLabel` 已随双类型统一接入 `TameDataManager.stateLabel` 单一真源（aboutToAppear 异步接线 + 未就绪兜底）、`selectTraveler` 副作用收敛为页内局部。**剩余项（DateSessionManager 拆分、GameMain.runPlayerRound 折叠与页内文案细项）需真人编译 + 真机回归确认**。
 > **用途**：在「按意见逐项修改」期间作为**工作清单/真源**；**全部修改完成后归档进 `archive/`**，归档后仅作为历史工程文档留存（对齐其它 archive 文档惯例）。
 > **归档目标**：`docs/archive/REVIEW_TRAVELER_AUTOMATION.md`。
 > **关联系统文档**：设计源 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) · 落地硬化 [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md) · 双主体双指令 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) · 进度真源 [`PROJECT_STATUS.md`](PROJECT_STATUS.md)。
@@ -82,7 +82,7 @@
 
 ### S3 重复逻辑块
 - **拒绝惩罚 ×4**：`DateSessionManager` L717-728 / L748-759 / L789-800 + `GameRelax.refusePickup` 手写；stamina 三处硬传 `0`（假参数）。→ 抽 `applyRefusalPenalty` 统一落账。（**已修**：`DateSessionManager` 3 处已收敛为私有 `applyRefusalPenalty`；`GameRelax.refusePickup` 改走 `BattleEngine.settleRefusalPenalty` 单一路径。）
-- **CommandState→label ×3**：`GameRelax.presetLabel` / `GameMain.sceneLabel` / `DateSessionManager.stateLabel`。→ 收敛单 `stateLabel`（`TameDataManager`/`CommandSystem` 暴露）。（**部分已修**：`CommandSystem.stateLabel` 新增为单一真源 + `TameDataManager.stateLabel` 透传；`DateSessionManager.stateLabel`/`GameMain.sceneLabel` 委托之；`GameRelax.presetLabel` 因 `TravelerCommandState` 类型未统一暂留）
+- **CommandState→label ×3**：`GameRelax.presetLabel` / `GameMain.sceneLabel` / `DateSessionManager.stateLabel`。→ 收敛单 `stateLabel`（`TameDataManager`/`CommandSystem` 暴露）。（**已修**：`CommandSystem.stateLabel` 新增为单一真源 + `TameDataManager.stateLabel` 透传；`DateSessionManager.stateLabel`/`GameMain.sceneLabel` 委托之；`GameRelax.presetLabel` 已随双类型统一后委托 `TameDataManager.stateLabel`（aboutToAppear 异步接线实例，未就绪时兜底等价输出），三处重复全部收敛）
 - **「旅客想X」句**：`GameMain` 3 处 `${name}想${sceneLabel}`、`GameRelax` L144、`openScene` L430 → 快照 `travelerPromptText` 承载。（**部分已修**：`GameMain` 抽 `buildTravelerPrompt(state)` 单一构造，3 处重复收敛；`GameRelax`/`openScene` 场景侧句与快照承载仍待）
 - **枚举→加权→挑选 ×2**：`DateSessionManager` L469-478 / L585-592。→ 并入 `picker.pickCandidate`。（**已修**：抽 `DateSessionManager.pickFromCandidates` 帮手，`beginTravelerTurn` 与 `beginTravelerTurnDual` 均委托之，消重复）
 - **`postureStay`/`isValidPosture` 跨文件重复**：`CommandSystem` 与 `DateSessionManager`。（**已修**：`CommandSystem.postureStay`/`isValidPosture` 提升为 public 单一真源 + `TameDataManager` 透传；`DateSessionManager.isValidPosture`/`postureDestination` 委托之，消除重叠实现）
@@ -135,7 +135,7 @@
 - **小项**：`countChar`(L570-578)→`split(...,'到').length-1`（**已修**）；零注入随机（L895/getHoldingRandom）`TextLibrary` 薄透传(L946-956)；`fallbackParagraph` 冗余三目(L922)；`getCurrentCommand` 面板生成本就经 `deriveCandidateState` 查询过（双派生）。
 - **UI 细节**【③】：
   - `GameRelax` L30 `sceneName='酒吧'` + L105/L124/L129/L186 页内文案；→ 迁 config 或来自 `SceneInviteResult.text`（**场景名已迁 `configs/ScenePresets.SCENE_BAR_NAME`**；页内其余文案仍硬编码待迁）
-  - `selectTraveler`(L95-100) 选中即 `setCurrentCharacter`（`refreshTravelers` 只设 `selected`）→ 副作用不一致；选中应页内局部
+  - `selectTraveler`(L95-100) 选中即 `setCurrentCharacter`（`refreshTravelers` 只设 `selected`）→ 副作用不一致；选中应页内局部。（**已修**：`selectTraveler` 仅设页内 `selected`，删冗余 `setCurrentCharacter`；currentCharacter 实际写入收敛在进局前 `confirmPlayerInvite` 配合 / `acceptPickup` 两处）
   - `GameMain` L544 `if (this.turnLabel === '旅客的回合')` 用展示串做逻辑；→ 用 `isPlayerTurn`/枚举。（**已修**：改 `if (!this.isPlayerTurn)`）
   - `GameMain` L270-271 `handleCommandExecute` 重复渲染双句（manager `beginEntryTravelerTurn` L405-406 已渲）→ `session.runPlayerRound` 折叠两拍
   - `GameMain` L380-387 `NovelExporter.writeTxt` 在 `applySnapshot` 内 fire-and-forget 无错误处理→ 独立 `onEjacTriggered`。（**已修**：抽 `onEjacTriggered()` 独立回调 + `.catch` 错误处理）
