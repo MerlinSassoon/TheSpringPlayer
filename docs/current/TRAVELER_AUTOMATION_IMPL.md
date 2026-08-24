@@ -192,6 +192,8 @@ export interface TravelerResponseDecision { accepted: boolean; reason?: RefusalR
 
 > ⚠️ **首要风险项**：旅客自动化 + 双指令机制均**代码已落地，待真人编译 + DevEco 真机验收**（截至 `20260821.2.036` 编译第三轮通过，真机行为验证待收尾）。
 
+> **模拟器 UI 驱动路径（替代真机，无签名也可验收）**：本系统验收可改在 **HarmonyOS 模拟器**（Pura 90 · API 24，`127.0.0.1:5555`）上执行——模拟器**放行未签名 hap**，绕开真机签名/`devecocli auth login` 堵点。操作手册与进入局内的指定路径（**继续游戏→玩家槽「林安」→第一个存档槽(2026-8-24 15:29)→约会→搭讪→亲吻嘴唇→进局**）见 [`UI_DRIVE_ACCEPTANCE.md`](UI_DRIVE_ACCEPTANCE.md)。下方清单即该路径要逐步断言的项。
+
 **验收清单（交真人）**：
 1. DevEco/hvigor 编译通过，无新增 import 违反 `ARCHITECTURE.md` §0。
 2. 场景→搭讪→进局：玩家带入令 X 入对话流；进局首回合立即弹「旅客想 B」；配合 → `XA+B` 合并句。

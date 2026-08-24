@@ -34,6 +34,7 @@
 | **文本系统（含文本库结构化）** | [`current/TEXT_SYSTEM.md`](current/TEXT_SYSTEM.md) | 指令空间硬约束、文本生成组合、文本库结构化 schema（§4）、文本待办 |
 | **旅客自动化系统（设计规范）** | [`current/TRAVELER_AUTOMATION.md`](current/TRAVELER_AUTOMATION.md) | 旅客自主行为闭环：定位/架构铁律、局外开场、双主体双指令回合、配合/拒绝、旅客生成器、AI/坚持、模块划分、规则冻结点、路线 —— 设计与规则唯一源 |
 | **旅客自动化（实现现状）** | [`current/TRAVELER_AUTOMATION_IMPL.md`](current/TRAVELER_AUTOMATION_IMPL.md) | 代码现状：落地模块与文件、数据契约、双主体双指令拼贴、生成器、配合/拒绝/统计/会话态、日志、待办（真机验收） —— 实现唯一源 |
+| **模拟器 UI 驱动验收（操作手册）** | [`current/UI_DRIVE_ACCEPTANCE.md`](current/UI_DRIVE_ACCEPTANCE.md) | 在模拟器（Pura 90 · API 24）用「编译→装包→启动→UI 驱动→文本断言」验收功能（无签名替代路径）；含已跑通路径 + 指定「继续游戏→林安→搭讪→亲吻嘴唇」进局路径 |
 | **日志说明（数值/旅客自动化日志分类与开关）** | [`current/LOG_GUIDE.md`](current/LOG_GUIDE.md) | 统一日志门面 `DebugLog`、开关 `LOG_NUMERIC_DETAIL`/`LOG_TRAVELER_TRACE`、各日志标签含义 |
 | **词条 删除功能 / 展示编辑挂载 v2（历史实现流水账）** | [`archive/TRAIT_DELETE_FEATURE.md`](archive/TRAIT_DELETE_FEATURE.md) · [`archive/TRAIT_VIEW_REFACTOR.md`](archive/TRAIT_VIEW_REFACTOR.md) | 已完成的子功能实现/重构流水账；当前结论已收敛至 [`TRAIT_SYSTEM.md`](current/TRAIT_SYSTEM.md) |
 | **文本库结构化（方案二，原始稿）** | [`archive/REFACTOR_TEXT_SCHEMA.md`](archive/REFACTOR_TEXT_SCHEMA.md) | 结构化 schema 迁移的完整设计/论证；当前结论已并入 [`TEXT_SYSTEM.md`](current/TEXT_SYSTEM.md) §4 |
