@@ -126,6 +126,8 @@
 > ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 
 > ⚠️ **双指令真机复盘修复（代码已落地，待真机验证）**：真机日志发现的四问题（① 前台文本来源双通道→显示整串精写、② 主体代词 `{origin}` 应补「你」、③ 回合并弹窗、④ 双指令合并句视角统一）已按口径 A（玩家视角恒「你」+ 保留拒绝/配合弹窗、配合后合并）修复并落地代码，详见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §11–§12（状态=✅ 待真人编译/真机验证）；实施清单与验收见 §12。
+>
+> ⚠️ **双指令第二轮修正（待落地）**：§12 落地后功能测试暴露四点新问题——① 局外反搭讪延时定时器泄漏进局内（`GameRelax.setTimeout` 未 `clearTimeout`）、② 局外带入的起始指令未参与进局首回合合并（被 `tryApplySceneAction`+`acceptAsPlayer` 拆到不同入口）、③ `handleCommandExecute` 同拍生成两个旅客令（`beginTravelerTurnDual` 合并 + `beginTravelerTurn` 弹窗叠加）、④ `{origin}`/`{target}` 已由工作负责人按口径 A 修改解决。**当前唯一有效时序与修复方案见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §13**（含前几轮谬误/正确结论记录 §13.1）；落地后更新 §13 并勾除。
 
 **演进原则**：
 - 每步小步、可构建、行为可控。

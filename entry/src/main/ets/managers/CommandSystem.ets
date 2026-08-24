@@ -940,25 +940,67 @@ export class CommandSystem {
   // 主体代词注入（DUAL_ACTOR_COMMAND §5.2 + §11 口径 A）。
   // 文本库已把主语占位统一为 {origin}（指令发声主动者） / {target}（指令接收者），两者语义互斥。
   // 替换规则（在组合文本完成后统一执行，粒度=整条指令串内成立；口径 A 全局替换）：
-  //   - {origin}  → originValue（发声主动者视角；玩家令传「你」、旅客令传旅客名；缺省回退为「你」）
-  //   - {target}  → 仅第一个出现的替换为 targetValue（接收者视角；玩家令传旅客名、旅客令传「你」），
-  //                 其余出现的替换为「他」（旅客性别固定「他」，见 §5.2）
+  //   {origin}（发声者）：
+  // 第一个出现 → 替换为 originValue
+  // 后续出现 → 如果 originValue 是「你」（玩家），用「你」；如果是旅客名，用「他」
+  //   {target}（接收者）：
+  // 第一个出现 → 替换为 targetValue
+  // 后续出现 → 如果 targetValue 是「你」（玩家），用「你」；如果是旅客名，用「他」
   // 历史兼容：过去 {target} 全量替换为对象名、{origin} 填发起者名；现按口径 A「你/旅客名·其余他」收敛。
   injectSubjects(text: string, originValue?: string, targetValue?: string): string {
+    // 如果文本为空，直接返回空字符串，无需处理
     if (!text) return text
-    // 先注入 {origin}（发声主动者视角，缺省「你」）
+
+    // 处理 {origin} 占位符（发声主动者视角）
+    // originValue 为空或未传时，默认使用「你」
     const origin = (originValue && originValue.length > 0) ? originValue : '你'
-    let out = text.replace(/{origin}/g, origin)
-    // 再按「首现名 + 其余他」注入 {target}（无 targetValue 时首现也回退「他」）
+
+    // 确定 {origin} 后续出现时的替代词
+    // 如果 origin 是「你」（玩家），后续也用「你」
+    // 如果 origin 是旅客名，后续用「他」
+    const originSubsequent = (origin === '你') ? '你' : '他'
+
+    // 检查文本中是否存在 {origin} 占位符
+    if (text.indexOf('{origin}') >= 0) {
+      // 用特殊逻辑替换 {origin}：
+      // - 第一个出现的 {origin} 替换为 origin 值
+      // - 后续出现的 {origin} 根据身份替换为「你」或「他」
+      let originUsed = false  // 标记是否已经替换过第一个 {origin}
+      text = text.replace(/{origin}/g, () => {
+        // 如果是第一个 {origin}，使用 origin 值
+        // 否则根据身份使用「你」或「他」
+        const v = originUsed ? originSubsequent : origin
+        originUsed = true  // 标记已处理过第一个
+        return v
+      })
+    }
+
+    // 处理 {target} 占位符（接收者视角）
+    // targetValue 为空或未传时，默认使用「他」
     const target = (targetValue && targetValue.length > 0) ? targetValue : '他'
-    if (out.indexOf('{target}') < 0) return out
-    let used = false
-    out = out.replace(/{target}/g, () => {
-      const v = used ? '他' : target
-      used = true
-      return v
-    })
-    return out
+
+    // 确定 {target} 后续出现时的替代词
+    // 如果 target 是「你」（玩家），后续也用「你」
+    // 如果 target 是旅客名，后续用「他」
+    const targetSubsequent = (target === '你') ? '你' : '他'
+
+    // 检查文本中是否存在 {target} 占位符
+    if (text.indexOf('{target}') >= 0) {
+      // 用特殊逻辑替换 {target}：
+      // - 第一个出现的 {target} 替换为 target 值
+      // - 后续出现的 {target} 根据身份替换为「你」或「他」
+      let targetUsed = false  // 标记是否已经替换过第一个 {target}
+      text = text.replace(/{target}/g, () => {
+        // 如果是第一个 {target}，使用 target 值
+        // 否则根据身份使用「你」或「他」
+        const v = targetUsed ? targetSubsequent : target
+        targetUsed = true  // 标记已处理过第一个
+        return v
+      })
+    }
+
+    // 返回处理后的文本
+    return text
   }
 
   // ===== 数值计算 =====
