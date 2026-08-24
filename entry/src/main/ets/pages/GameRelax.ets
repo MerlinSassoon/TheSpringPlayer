@@ -39,6 +39,9 @@ struct GameRelax {
   // 信息提示
   @State infoText: string = ''
 
+  // [DUAL_ACTOR_COMMAND §13.2 问题①] 反搭讪延时定时器：进局/卸载时须清除，防止进局后被压栈页面仍触发局外反搭讪。
+  private pickupTimer: number = -1
+
   aboutToAppear(): void {
     // 从 Hub 进入时定位到当前约会对象；否则取第一个在场旅客
     const params = this.getUIContext().getRouter().getParams() as Record<string, string>
@@ -49,10 +52,24 @@ struct GameRelax {
       }
     }
     this.refreshTravelers()
-    // 场景内规则触发反搭讪（旅客主动）：延迟触发一次
-    setTimeout(() => {
+    // 场景内规则触发反搭讪（旅客主动）：延迟触发一次；保存 id 以便进局/卸载时清除（§13.2 问题①）
+    this.clearPickupTimer()
+    this.pickupTimer = setTimeout(() => {
       this.maybeTravelerPickup()
     }, TRAVELER_ANTI_PICKUP_DELAY_MS)
+  }
+
+  aboutToDisappear(): void {
+    // 组件卸载时取消延时，杜绝「进局后被压栈页面仍触发反搭讪」的局内泄漏（§13.2 问题①）
+    this.clearPickupTimer()
+  }
+
+  // 清除反搭讪延时定时器（进局跳转 / 组件卸载共用）
+  private clearPickupTimer(): void {
+    if (this.pickupTimer >= 0) {
+      clearTimeout(this.pickupTimer)
+      this.pickupTimer = -1
+    }
   }
 
   onPageShow(): void {
@@ -178,6 +195,8 @@ struct GameRelax {
   // 进局：跳转 GameMain，携带初始指令（sceneState）与引导参数
   private pushGameMain(state: TravelerCommandState, presetKey: string, isTravelerInitiated: boolean = false): void {
     if (!this.selected) return
+    // §13.2 问题①：进局跳转前取消反搭讪延时，防止进局后被压栈触发局外反搭讪
+    this.clearPickupTimer()
     const params: Record<string, string> = {}
     params['characterId'] = this.selected.instanceId
     params['sceneStateKind'] = state.kind

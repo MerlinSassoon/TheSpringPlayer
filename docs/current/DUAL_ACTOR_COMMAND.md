@@ -4,7 +4,9 @@
 >
 > **⚠️ 真机复盘修复**：据真机日志发现的四个问题（前台文本来源、主体代词口径、回合并弹窗、双指令合并句）已按 **§11/§12** 修复落地（状态＝✅ 已落地，待真人编译/真机验证）。实施后已更新 §11–§12 与 §9。
 >
-> **⚠️ 第二轮修正（当前准绳）**：§12 落地后功能测试暴露四点新问题（①延时泄漏进局内 ②局外带入未合并 ③同拍双生成 ④`{origin}`/`{target}` 已由工作负责人修改解决）。**§13 是当前唯一有效时序/修复方案**，并含前几轮谬误与正确结论记录（§13.1）。落地前请以 §13 为准，勿以 §11/§12 判读。」
+> **⚠️ 第二轮修正（当前准绳）**：§12 落地后功能测试暴露四点新问题（①延时泄漏进局内 ②局外带入未合并 ③同拍双生成 ④`{origin}`/`{target}` 已由工作负责人修改解决）。**§13 是当前唯一有效时序/修复方案**，并含前几轮谬误与正确结论记录（§13.1）。落地前请以 §13 为准，勿以 §11/§12 判读。**§13 四点已按 §14 落地（代码已改，状态＝✅ 待真人编译/真机验证）**。」
+>
+> **⚠️ 第三轮修正（本轮新增，未落地）**：§14 落地后功能性测试再曝两点——① 进局首回合缺少旅客「拒绝/接受 B」弹窗；② 双指令拼贴文本体位渲染两次（需体位唯一）。修复方案与谬误订正见 **§15**（状态＝方案待落地，未动代码）。落地前请以 §15 为准。
 > **一句话**：把「旅客阶段 + 玩家阶段」从「严格交替、单主体单指令」演进为**局内一次双主体双指令拼贴**——两条各自独立的指令（分别约束/过滤/降级/算数值/产文本），以「且」关系拼贴为一条当前生效指令。
 > 关联：指令派生状态机 [`NUMERIC_SYSTEM.md`](NUMERIC_SYSTEM.md) §2；文本系统 [`TEXT_SYSTEM.md`](TEXT_SYSTEM.md)；旅客自动化 [`TRAVELER_AUTOMATION.md`](TRAVELER_AUTOMATION.md) / [`TRAVELER_AUTOMATION_IMPL.md`](TRAVELER_AUTOMATION_IMPL.md)；部署路线 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) §4.2。
 
@@ -347,7 +349,7 @@ export const AND_TRACK_TEMPLATES: string[] = [
 
 ## 13. §12 落地后真机复盘（功能性测试）· 第二轮修正
 
-> **状态：`⚠️ 方案待落地（§12 已实现但功能测试暴露四点新问题，需按 §13 修正）`**。本文档如实记录**前几轮讨论中的谬误与正确结论**，避免重复理解；§13 是当前**唯一有效**的双指令回合时序与修复准绳。
+> **状态：`✅ 代码已落地（待真人编译/真机验证）`**。§12 落地后功能测试暴露的四点新问题已按 §13 修正（问题①延时泄漏、问题②局外带入未合并、问题③同拍双生成；问题④`{origin}`/`{target}` 已由工作负责人修改解决）。实施与勾除见 **§14**，真机验收清单见 §14.4。
 >
 > **背景**：§12 按初版口径落地后，真机功能性测试发现四点问题。其中**第 4 点已在讨论中确认由工作负责人修改 `{origin}`/`{target}` 规则解决（口径 A 已生效）**；第 1/2/3 点根因见 §13.2，修正见 §13.3。
 >
@@ -370,9 +372,9 @@ export const AND_TRACK_TEMPLATES: string[] = [
 
 | # | 测试现象 | 根因（对照代码） |
 |---|---|---|
-| ① | 局内触发了局外反搭讪延时 | `GameRelax.aboutToAppear`（`GameRelax.ets` L53-55）`setTimeout` 无 `clearTimeout`；约 `TRAVELER_ANTI_PICKUP_DELAY_MS`（延时长于玩家搭讪→进局耗时）后，虽已跳转 `GameMain`（`GameRelax` 压栈），回调仍执行 `maybeTravelerPickup` → 局内冒出 `[场景/旅客反搭讪]`。**当前代码未修复**。 |
-| ② | 局外搭讪指令未带入局内合并（进局带「亲吻嘴唇」，旅客首令「爱抚手臂」，配合后前台只见「爱抚手臂」） | `GameMain.tryApplySceneAction`（L126-127）用 `playerExecuteCommand(state)` **单独复账**带入令；旅客令在 `acceptAsPlayer` 另套入口处理。两令被拆到**不同入口分别落文本**，`亲吻嘴唇` 文本根本没进对话流，**无 X+A 合并**。 |
-| ③ | 一次玩家操作触发两套旅客生成（如 `13:00:12`：先 `[旅客指令/双] 爱抚脖颈` 合并文本，又 `[旅客指令]…爱抚额头` 弹窗） | `handleCommandExecute`（L236-258）同一拍：`beginTravelerTurnDual` 生成 B + `executeDualCommand` 合并 + `setTurnOwnerForRound('traveler')` 后 `refreshTurnState`→`beginTravelerTurn` 又生成一条 B′ 弹窗。**同拍生成两个旅客令**（双生成噪音）。 |
+| ① | 局内触发了局外反搭讪延时 | `GameRelax.aboutToAppear`（`GameRelax.ets` L53-55）`setTimeout` 无 `clearTimeout`；约 `TRAVELER_ANTI_PICKUP_DELAY_MS`（延时长于玩家搭讪→进局耗时）后，虽已跳转 `GameMain`（`GameRelax` 压栈），回调仍执行 `maybeTravelerPickup` → 局内冒出 `[场景/旅客反搭讪]`。✅ **已按 §13.3 修复**（见 §14）。 |
+| ② | 局外搭讪指令未带入局内合并（进局带「亲吻嘴唇」，旅客首令「爱抚手臂」，配合后前台只见「爱抚手臂」） | `GameMain.tryApplySceneAction`（L126-127）用 `playerExecuteCommand(state)` **单独复账**带入令；旅客令在 `acceptAsPlayer` 另套入口处理。两令被拆到**不同入口分别落文本**，`亲吻嘴唇` 文本根本没进对话流，**无 X+A 合并**。✅ **已按 §13.3 修复**（见 §14）。 |
+| ③ | 一次玩家操作触发两套旅客生成（如 `13:00:12`：先 `[旅客指令/双] 爱抚脖颈` 合并文本，又 `[旅客指令]…爱抚额头` 弹窗） | `handleCommandExecute`（L236-258）同一拍：`beginTravelerTurnDual` 生成 B + `executeDualCommand` 合并 + `setTurnOwnerForRound('traveler')` 后 `refreshTurnState`→`beginTravelerTurn` 又生成一条 B′ 弹窗。**同拍生成两个旅客令**（双生成噪音）。✅ **已按 §13.3 修复**（见 §14）。 |
 | ④ | （已解决）`{origin}`/`{target}` 替换 | 你已修改 `CommandSystem.injectSubjects`，口径 A 已生效（日志玩家句「你…陆厉…他…」、旅客句「陆厉…你…」）。**此项不再列为问题**，仅记录结论 M2。 |
 
 ### 13.3 修复方案（按 13.4 时序修正）
@@ -429,4 +431,108 @@ export const AND_TRACK_TEMPLATES: string[] = [
 
 ---
 
+## 14. §13 第二轮修正 · 落地记录（阶段 B：问题①②③按两拍时序实施）
+
+> **状态：`✅ 代码已落地（待真人编译/真机验证）`**。按 §13.3 + §13.4 两拍时序实施；`CommandSystem.injectSubjects`/`TameDataManager.renderParagraphFor` 的 `{origin}`/`{target}` 口径不动（§13.2 问题④已由工作负责人解决）。真机验收清单见 §14.4。
+
+### 14.1 逐条勾除（代码已改）
+
+- [x] **问题① 延时泄漏**：
+  - `pages/GameRelax.ets`：新增成员 `pickupTimer` 存储 `setTimeout` id；`aboutToAppear` 先 `clearPickupTimer()` 再起新延时；新增 `aboutToDisappear()` 卸载时 `clearTimeout`；进局跳转 `pushGameMain` 开头也 `clearPickupTimer()`。职责清晰：局外才允许触发，进局/卸载即取消。
+
+- [x] **问题② 局外带入参与首回合（X 基准 + 首句入对话流）**：
+  - `managers/DateSessionManager.ets`：新增 `stageSceneActionX(state)` —— 把带入令暂存为 `dualBase`（玩家单令基准 X）、数值按 `executeCommand(state,'player')` 复账、并把 X 首句经 `pendingActionText` 带入对话流，最后回 `turn='player'`（首回合旅客 B 由玩家面板确认后经 `handleCommandExecute` 生成）。
+  - `pages/GameMain.ets`：`tryApplySceneAction` 玩家接入分支由 `playerExecuteCommand` 改为 `stageSceneActionX(state)`（不再单独落文本，杜绝「亲吻嘴唇」没进对话流）。
+
+- [x] **问题③ 同拍双生成 → 两拍时序分离（B 只生成一次）**：
+  - `managers/DateSessionManager.ets`：
+    - `executeDualCommand` **只结算玩家侧动作**（拍1，initiator='player'）、并把两令单句文本存 `dualRoundPlayerText`/`dualRoundTravelerText`、置 `dualRoundActive=true`；拍1 只展示「玩家句」（X+A 首拍，不含旅客 B 预览，避免「拒绝却已展示/结算 B」）。
+    - `acceptAsPlayer` 新增**双指令拍2接受分支**：结算旅客 B（initiator='partner'）+ 以 AND_TRACK 模板拼贴成 `XA+B` 完整句入对话流；刷新 `dualBase`（下一轮 X=本回合玩家令）；清两拍暂存。
+    - `refuseAsPlayer` 新增**双指令拍2拒绝分支**：不结算 B（§13.4 ⑥「拒绝 → 惩罚，不并 B」），仅拒绝惩罚 + 统计；清两拍暂存。
+  - `pages/GameMain.ets`：`handleCommandExecute` **不再走 `refreshTurnState` 的 `beginTravelerTurn` 重新生成**——拍1 `executeDualCommand` 后 `setTurnOwnerForRound('traveler')` + `applySnapshot`，拍2 直接复用已生成的 `travelerState` 弹「旅客想 B」。`acceptTraveler`/`refuseTraveler` 走 acceptAsPlayer/refuseAsPlayer 双指令分支。
+
+- [x] **问题④**：不涉及代码改动（`{origin}`→你/target 首现名·其余他 的 `injectSubjects` 口径已由工作负责人改好）。
+
+### 14.2 两拍时序落地映射（对照 §13.4）
+
+```
+回合 T（玩家恒为面板发起方）：
+ ① 进局带入 X：stageSceneActionX 数值复账 + X 首句入对话流（问题②）
+ ② 玩家面板确认 A：handleCommandExecute 读 tdm.currentCommand
+ ③ 拍1 executeDualCommand：旅客后台配合、只结算玩家侧 A、展示玩家句（X+A 首拍）
+ ④ 旅客 B：beginTravelerTurnDual(A) 生成一次并暂存 travelerState → 弹「旅客想 B」
+ ⑤ 玩家配合/拒绝（弹窗）
+ ⑥ 配合 → acceptAsPlayer 拍2分支：结算 B + 拼接 XA+B 完整句
+    拒绝 → refuseAsPlayer 拍2分支：不并 B，仅惩罚 + 统计
+ ⑦ 下一回合：dualBase = 本回合玩家令 A
+```
+
+- **每回合旅客动作 B 只生成一次**（`beginTravelerTurnDual`），消灭 §13.2 问题③「同拍双生成」噪音。
+- 数值分步：拍1 结算玩家动作 A、拍2 结算旅客动作 B，各算各、不合并（§13.4 贯穿规则；数值口径待真机核验）。
+
+### 14.3 关键改动文件清单
+
+| 文件 | 改动要点 |
+|---|---|
+| `pages/GameRelax.ets` | `pickupTimer` 存 id + `aboutToDisappear`/`pushGameMain` 清除（问题①） |
+| `managers/DateSessionManager.ets` | `dualBase`/`dualRoundActive`/`dualRound*Text` 字段；`setDualBase`/`getDualBase`/`isDualRoundActive`；`stageSceneActionX`；`executeDualCommand` 改拍1只结算玩家侧；`acceptAsPlayer`/`refuseAsPlayer` 双指令拍2分支（问题②③） |
+| `pages/GameMain.ets` | `tryApplySceneAction` 走 `stageSceneActionX`；`handleCommandExecute` 拆两拍、复用已生成 B、删同拍 `beginTravelerTurn`（问题②③） |
+
+### 14.4 真机验收清单（待真人，依据 §13.4 断言）
+
+1. DevEco/hvigor 编译通过：无新增 import 违反 `ARCHITECTURE.md` §0；重点编译 `GameMain`/`GameRelax`/`DateSessionManager`。
+2. **问题①**：从酒吧搭讪进局后，等待超过 `TRAVELER_ANTI_PICKUP_DELAY_MS` 不再局内冒出「[场景/旅客反搭讪]」；返回酒吧仍能正常触发一次反搭讪延时。
+3. **问题②**：进局带「亲吻嘴唇」→ 该玩家句**进入对话流**；面板选出首个局内动作 → 旅客配合 → 拍1 展示玩家句、「旅客想 B」弹窗 → 配合后展示 `XA+B` 完整拼贴句。
+4. **问题③**：一次玩家操作**只生成一个旅客动作**（日志无同拍两条 `[旅客指令…]`）；拒绝时不出现被拒动作的并 B 文本/结算。
+5. 视角（口径 A）与存读档回归：旅客令正文以旅客名发起、玩家为「你」；存读档后数值/文本一致。
+
+---
+
 *维护提示：落地时把本方案并入对应系统文档（数值/文本/旅客），并从 §9 押后项逐条勾除；保持「小步、可构建、行为可控」铁律。*
+
+---
+
+## 15. §14 落地后第三轮功能测试 · 二问题 + 修复方案与谬误订正
+
+> **状态：`☰ 方案待落地（未动代码）`**。§14（§13 四点修复）落地后，第三轮功能性测试暴露两个新问题：① 进局首回合缺少旅客「拒绝/接受 B」弹窗；② 双指令拼贴文本中「体位」被渲染两次（对偶复制），需改为**体位唯一渲染**。本轮一并订正了讨论中出现的**对偶认识谬误**。
+>
+> **重要**：以下 §15.1 记录本轮讨论订正的认知，先读避免重复踩坑。
+
+### 15.1 谬误订正（记忆锚点）
+
+| # | 曾经的（错误）理解 | 订正后的正确结论 |
+|---|---|---|
+| N1 | 去掉对偶体位＝数值层也改、或删掉被动体位标记 | **否**。**数值层完全保留现状**：两主体分别计算（各用各 `.ets` `LustProfile`）、体位**取值对偶**（`beginTravelerTurnDual` 生成 `oppositePosture`）、鸡巴/后穴靠「体位标记（主动/被动）+ `initiator`」推导（`resolveLustBody`/`resolveEnergyOrgan`）。这部分不可变，否则器官结算算反。 |
+| N2 | 体位文本唯一化＝把体位取对偶到另一侧再渲染 | **否**。体位文本不是"对偶取另一侧"，而是**按"前一个主体指令"自带体位标记（主动/被动）实际角色选对应体位句**渲染一次。 |
+| N3 | "体位归属侧不一定是玩家、可能是旅客" | **属实**。体位归属侧 = **前一个主体指令**（局外那条指令由谁发出决定归属侧）。 |
+| N4 | 体位文本的主体注入也套口径 A 的"发起/接收"约定 | **无需特殊**。体位文本就是**按前一个主体的视角正常注入**：`{origin}`=前一个主体名、`{target}`=另一侧名。与口径 A 一致，不因体位标记做 `{origin}`/`{target}` 交换。 |
+
+### 15.2 问题① 进局首回合缺少旅客「拒绝/接受 B」弹窗（新）
+
+**现象**：局外玩家发起搭讪（如「亲吻嘴唇」A）→ 进局 → `[单指令执行] 亲吻嘴唇` 玩家句已展示 → 但**没有旅客弹窗**，须玩家在面板再选一个新动作 `A2` 才触发 `[旅客指令/双] …`。
+
+**根因**：`stageSceneActionX`（`DateSessionManager.ets` L339-351）把带入令暂存为 `dualBase`、数值复账、X 首句入对话流后，`turnOwner='player'`（L349），**不生成旅客 B、不弹窗**。B 的生成只在 `handleCommandExecute`（玩家面板确认新动作）时发生。
+
+**修复**：进局带入 A 后，**立即**执行该首回合的「旅客生成 B + 弹窗」——以带入 A 为玩家动作 base，`beginTravelerTurnDual(带入A)` 生成 B → `setTurnOwnerForRound('traveler')` → 弹「旅客想 B」配合/拒绝。玩家配合后补首个 `X+A` / `XA+B` 展示。即：局外玩家发起 → 进局首回合旅客立即询问接受/拒绝 B。
+
+### 15.3 问题② 双指令文本中体位渲染两次（对偶复制）→ 体位唯一（新）
+
+**现象**：玩家/旅客选定纯体位后，两令分别产文本，体位句出现两次（如玩家 `传教士位（主动）` + 旅客 `传教士位（被动）` 都被渲染）。
+
+**根因**：`beginTravelerTurnDual` 对"玩家纯体位"强制取 `oppositePosture` 作为旅客令；而双指令拼贴时两令各自的体位句都被 `renderParagraphFor` 渲染并套进 AND_TRACK 拼接 → 体位语义重复。
+
+**修复（只改文本层，数值层不动，见 N1）**：拼贴时**体位只渲染一次**，取**前一个主体指令**（体位归属侧）的体位句：
+- 体位文本选**该体位标记对应版本**：前主体体位 `（主动）`→主动版句、`（被动）`→被动版句（即按实际体位角色，非对偶取另一侧，见 N2）。
+- 主体注入：`{origin}`=前一个主体名、`{target}`=另一侧名（见 N4）。
+- 另一侧主体指令的体位句**不再渲染**（其动作段若为亲吻/爱抚则作为合并句第二段并入）。
+
+### 15.4 涉及文件（预计改造面）
+
+| 文件 | 改动 |
+|---|---|
+| `managers/DateSessionManager.ets` | 首回合（进局带入）即生成旅客 B + 弹窗（问题①）；合并文本时体位只渲染前主体一次（问题②） |
+| `pages/GameMain.ets` | 进局带入分支补弹首回合旅客 B（问题①） |
+| `managers/CommandSystem.ets` | （如需）位置文本选主动/被动版、前主体视角注入的辅助（问题②，可能收敛在 DateSessionManager 拼接处即可） |
+| `managers/TameDataManager.ets` | 透传体位渲染辅助 |
+
+> 实施遵循「小步、可构建、行为可控」。落地后更新本表状态，并同步 §9/§13/§14 勾除与 `PROJECT_STATUS.md` 登记。

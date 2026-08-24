@@ -134,6 +134,16 @@ export class DateSessionManager {
   private pendingActionText: string = ''
   private pendingDualText: string = ''
 
+  // [DUAL_ACTOR_COMMAND §13 第二轮修正] 双指令两拍回合的局内状态：
+  //   dualBase           —— X：上一对已定动作的「玩家单令基准」（首回合=局外带入令；每回合确认后更新）。
+  //   dualRoundActive    —— 本回合双指令处于「拍1已结算玩家侧动作、待拍2接受/拒绝旅客动作」的状态。
+  //   dualRoundPlayerText —— 拍1 玩家侧动作完成句（X/A 语料），供拍2接受时拼接 XA+B。
+  //   dualRoundTravelerText —— 拍2 旅客侧动作完成句（B 语料），供拍2接受时拼接 XA+B。
+  private dualBase: CommandState | null = null
+  private dualRoundActive: boolean = false
+  private dualRoundPlayerText: string = ''
+  private dualRoundTravelerText: string = ''
+
   private constructor(
     partner: CharacterInstance,
     player: CharacterInstance,
@@ -306,6 +316,38 @@ export class DateSessionManager {
   // 使 GameMain.refreshTurnState 触发 beginTravelerTurn 弹窗（配合/拒绝）。语义=「下一轮归旅客自主发起」。
   setTurnOwnerForRound(owner: TurnOwner): void {
     this.turnOwner = owner
+  }
+
+  // [DUAL_ACTOR_COMMAND §13.5] 双指令「玩家单令基准」X 的持有/读取。
+  // X = 上一对已定动作的玩家单令（首回合由局外带入令暂存），供首回合双指令按 §13.4 时序展示 X+A。
+  setDualBase(state: CommandState | null): void {
+    this.dualBase = state ? this.cloneState(state) : null
+  }
+  getDualBase(): CommandState | null {
+    return this.dualBase
+  }
+  // 是否处于「双指令两拍回合」的待接受阶段（拍1玩家侧已结算、拍2旅客侧待接）。
+  // 供 acceptAsPlayer/refuseAsPlayer 区分「双指令拍2确认」与「严格交替旅客主动回合」。
+  isDualRoundActive(): boolean {
+    return this.dualRoundActive
+  }
+
+  // [DUAL_ACTOR_COMMAND §13.3 问题②] 局外带入的受邀约动作 X（玩家发起搭讪场景进局）。
+  // 不再由调用方经 playerExecuteCommand 单独复账落文本（§13 口径），改为：
+  //   把 X 暂存为双指令「玩家单令基准」dualBase，以便首回合按 §13.4 展示 X+A；
+  //   数值照 playerExecuteCommand 复账（保留动作发生语义），并把 X 首句经快照 lastActionText 带入对话流。
+  stageSceneActionX(state: CommandState): DateSessionSnapshot {
+    this.dualBase = this.cloneState(state)
+    // 数值复账（玩家发起动作，保留跨回合数值）；executeCommand 内已含体力/冷却/射精守卫
+    this.executeCommand(state, 'player')
+    this.history.push(this.cloneState(state))
+    this.recordExposure(state)
+    // X 首句进对话流（§13.2 问题②：此前「亲吻嘴唇」文本根本没入对话流）
+    this.pendingActionText = this.tameDataManager.renderParagraphFor(state, '你', this.partner.name)
+    this.pendingDualText = ''
+    // 回到玩家回合，让玩家在面板选出首个局内动作 A（随后 handleCommandExecute 生成旅客 B）
+    this.turnOwner = 'player'
+    return this.getSnapshot()
   }
 
   // ===== 旅客自动化：场景互动入口（IMPL §4）=====
@@ -481,7 +523,37 @@ export class DateSessionManager {
   }
 
   // 玩家配合旅客指令：走 executeCommand 复账（含射精/冷却），turn→player，history 追加。
+  // [DUAL_ACTOR_COMMAND §13.4 两拍] 双指令回合的「拍2接受」分支：拍1已结算玩家侧动作并展示 X+A，
+  //   此处把旅客侧 B 实际结算（initiator='partner'）+ 拼接成 XA+B 完整句入对话流。
+  //   严格交替（beginTravelerTurn 触发的旅客主动回合并无拍1）走原有 executeCommand 复账路径。
   acceptAsPlayer(): DateSessionSnapshot {
+    // —— 双指令两拍：拍2接受旅客 B ——
+    if (this.dualRoundActive && this.travelerState) {
+      const bState = this.cloneState(this.travelerState)
+      travelerTrace(`[玩家判定] ${this.player.name} 配合旅客的 「${this.tameDataManager.renderState(bState)}」（双指令拍2确认）`)
+      // 旅客侧动作实际结算（发起方=partner，主动位鸡巴归旅客）
+      this.history.push(bState)
+      this.recordExposure(bState)
+      this.executeCommand(bState, 'partner')
+      // XA+B 完整句：「拍1玩家句 且 拍2旅客句」以 AND_TRACK 模板拼贴（§13.4 ⑥）
+      if (this.dualRoundPlayerText || this.dualRoundTravelerText) {
+        const merged = this.composeDualText(this.dualRoundPlayerText, this.dualRoundTravelerText)
+        this.pendingDualText = merged.text
+        this.pendingActionText = merged.text
+        travelerTrace(`[双指令/拍2] 拼贴生效文本：「${merged.text}」`)
+      }
+      // 配合使连续拒绝归零
+      this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, false)
+      // 下一轮 X = 本回合玩家令（基准更新）；清空两拍暂存
+      this.dualBase = this.currentDual ? this.cloneState(this.currentDual.playerCmd) : null
+      this.dualRoundActive = false
+      this.dualRoundPlayerText = ''
+      this.dualRoundTravelerText = ''
+      this.turnOwner = 'player'
+      this.travelerState = null
+      return this.getSnapshot()
+    }
+    // —— 原（严格交替 / 旅客主动回合）路径 ——
     if (this.travelerState) {
       const label = this.tameDataManager.renderState(this.travelerState)
       travelerTrace(`[玩家判定] ${this.player.name} 配合了旅客的「${label}」`)
@@ -495,13 +567,48 @@ export class DateSessionManager {
     }
     // 配合使连续拒绝归零
     this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, false)
+    // [双指令两拍] 非旅客主动回合的配合也刷新 X 基准（当前玩家已定动作）
+    if (this.currentDual) {
+      this.dualBase = this.cloneState(this.currentDual.playerCmd)
+    }
     this.turnOwner = 'player'
     this.travelerState = null
     return this.getSnapshot()
   }
 
   // 玩家拒绝旅客指令：清空指令 + 拒绝惩罚（欢愉/精力/体力），turn→player，拒绝统计累计。
+  // [DUAL_ACTOR_COMMAND §13.4 ⑤⑥] 双指令两拍「拒绝」分支：不结算旅客 B（拍1已展示玩家 X+A），仅惩罚 + 统计。
   refuseAsPlayer(): DateSessionSnapshot {
+    // —— 双指令两拍：拒绝旅客 B（不并 B，§13.4 ⑥「拒绝 → 惩罚，不并 B」）——
+    if (this.dualRoundActive && this.travelerState) {
+      const label = this.tameDataManager.renderState(this.travelerState)
+      this.tameDataManager.resetCommandState()
+      // 拒绝惩罚：欢愉/精力各扣（数值进 GameConfig）
+      const r = BattleEngine.settleRefusalPenalty(
+        this.partner.vitals.pleasureBar,
+        this.partner.vitals.energy,
+        this.partner.vitals.stamina,
+        REFUSAL_PLEASURE_PENALTY,
+        REFUSAL_ENERGY_PENALTY,
+        0
+      )
+      this.partner.vitals.pleasureBar = r.pleasureBar
+      this.partner.vitals.energy = r.energy
+      this.partner.vitals.stamina = r.stamina
+      this.partner.lustProfile.pleasureBar = r.pleasureBar
+      // 拒绝统计
+      this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
+      // 清两拍暂存；X 基准不变（本次玩家动作已发生，仍可续）
+      this.dualRoundActive = false
+      this.dualRoundPlayerText = ''
+      this.dualRoundTravelerText = ''
+      this.pendingActionText = `你轻轻推开了${this.partner.name}，暂时失去兴致。`
+      this.pendingDualText = ''
+      this.turnOwner = 'player'
+      this.travelerState = null
+      travelerTrace(`[玩家判定] ${this.player.name} 拒绝了旅客的「${label}」（双指令拍2拒绝，不并B）；拒绝计数 连续=${this.refusalStats.consecutive} 累计=${this.refusalStats.total}`)
+      return this.getSnapshot()
+    }
     const label = this.travelerState ? this.tameDataManager.renderState(this.travelerState) : ''
     // 拒绝打断当前指令：清空结构化指令状态（对齐 TameDataManager.resetCommandState）
     this.tameDataManager.resetCommandState()
@@ -726,39 +833,43 @@ export class DateSessionManager {
 
   // [DUAL_ACTOR_COMMAND §4/§5] 双主体双指令拼贴执行（增量能力，additive，不替换现有单指令 executeCommand）。
   // 局内一次生效指令 = playerCmd(玩家发起，「且」连接) + travelerCmd(旅客发起)。
-  //   - 各令独立：playerCmd 按 initiator='player'、travelerCmd 按 initiator='partner' 分算双主体欢愉/精力，
-  //     主动位鸡巴归各令发起方（§5.1 显式化）。
-  //   - 文本：两令各自产文本后经 composeDualText 以「且」拼贴，经快照 dualText/lastActionText 携带。
-  //   - 体位体力/冷却：本条生效指令作为一个物理动作，cool 递减与体位扣体力只结算一次（主令=playerCmd），
-  //     避免双扣——设计决策见 §9（数值口径后续可调）。
-  //   - 会话态：history 追加两令、暴露度各记一条。
-  // @returns 结算快照（含 dualText/lastActionText，供 GameMain.applySnapshot 统一刷新）
+  // §13.4 两拍时序（第二轮修正）：
+  //   拍1（本方法）：玩家在面板选出 A(本回合同创 / 或经由首回合 X+A)，旅客后台配合；
+  //       只结算「玩家侧动作」（playerCmd，initiator='player'），并把玩家句存入暂存，供拍2接受时拼接 XA+B —
+  //       §13.4 「③ 旅客判定配合后展示 X+A」「④ 旅客后台生成 B」「⑥ 配合后才展示 XA+B 并结算旅客侧」。
+  //   拍2（acceptAsPlayer 双指令分支）：旅客 B 实际结算（initiator='partner'）+ 拼接展示。
+  //   ⇒ 旅客动作 B 只在玩家接受那一步结算；拒绝则不并 B（§13.4 ⑤⑥）。
+  //   - 玩家主动位鸡巴归旅玩家（§5.1 显式化）。
+  //   - 文本：拍1 只展示玩家侧句（X+A 首拍，不含旅客 B 预览）；拍2 接受后以 AND_TRACK 拼贴成 XA+B 完整句。
+  //   - 体位体力/冷却：本条生效指令作为一个物理动作，cool 递减与体位扣体力只结算一次（主令=playerCmd），避免双扣。
+  //   - 会话态：history/exposure 玩家侧动作在拍1 记录，旅客侧在拍2（acceptAsPlayer）记录。
+  // @returns 结算快照（含拍1玩家句文本，供 GameMain.applySnapshot 刷新）
   executeDualCommand(playerCmd: CommandState, travelerCmd: CommandState, playerText: string, travelerText: string): DateSessionSnapshot {
     this.currentDual = { playerCmd: playerCmd, travelerCmd: travelerCmd }
     this.ejacTriggered = false
     this.lastState = playerCmd
 
-    // 拼贴文本
-    const duo = this.composeDualText(playerText, travelerText)
-    this.pendingDualText = duo.text
-    this.pendingActionText = duo.text
-    // 数据流日志：双指令拼贴的玩家令/旅客令完成句与最终拼贴文本（供核对「双主体各产文本 + 且 拼贴」）。
-    travelerTrace(`[双指令] 玩家令：${this.tameDataManager.renderState(playerCmd)} → 玩家句「${duo.playerText}」`)
-    travelerTrace(`[双指令] 旅客令：${this.tameDataManager.renderState(travelerCmd)} → 旅客句「${duo.travelerText}」`)
-    travelerTrace(`[双指令] 拼贴生效文本：「${duo.text}」`)
+    // 暂存两令单句文本，供拍2接受时拼接 XA+B（§13.4 ⑥）；并打拍1 状态
+    this.dualRoundPlayerText = (playerText || '').trim()
+    this.dualRoundTravelerText = (travelerText || '').trim()
+    this.dualRoundActive = true
+
+    // 拍1：只展示玩家侧动作句（X+A 的第一拍）；旅客 B 并入留在拍2接受后（避免「拒绝却已展示/结算 B」）
+    this.pendingDualText = this.dualRoundPlayerText
+    this.pendingActionText = this.dualRoundPlayerText
+    // 数据流日志：双指令两拍的拍1（玩家动作已发生，旅客动作待接受）
+    travelerTrace(`[双指令/拍1] 玩家令：${this.tameDataManager.renderState(playerCmd)} → 玩家句「${this.dualRoundPlayerText}」`)
+    travelerTrace(`[双指令/拍1] 旅客令（待接受，拍2结算）：${this.tameDataManager.renderState(travelerCmd)} → 旅客句「${this.dualRoundTravelerText}」`)
 
     // 物理动作结算一次（cool 递减 + 体位扣体力），以玩家主令为准
     this.handleStatsSettle(playerCmd)
 
-    // 各自结算（欢愉/精力）：playerCmd 由玩家发起，travelerCmd 由旅客发起
+    // 拍1：只结算玩家侧动作（A）；旅客 B 留待拍2接受（§13.4 拒绝则不并B）
     this.settleDualCommand(playerCmd, 'player')
-    this.settleDualCommand(travelerCmd, 'partner')
 
-    // 会话态记录
+    // 会话态：玩家侧动作入历史与暴露；旅客侧在拍2接受后记录
     this.history.push(this.cloneState(playerCmd))
-    this.history.push(this.cloneState(travelerCmd))
     this.recordExposure(playerCmd)
-    this.recordExposure(travelerCmd)
 
     return this.getSnapshot()
   }

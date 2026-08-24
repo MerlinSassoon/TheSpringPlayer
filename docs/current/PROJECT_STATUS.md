@@ -75,6 +75,7 @@
 | **难度/文本速度** | `GameState` | 枚举占位 |
 | **旅客自动化系统** | 约会流程原为「玩家单方驱动」；设计稿 + 落地硬化已形成。**核心机制已落地（待真机验收）**：局外场景开场（`GameRelax` 场景入口 + 弹窗占位响应）、局内回合严格交替、旅客自主发起（词条>性格>职业 分层偏好生成器，性格/职业为占位层）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁部位/暴露度骨架）；见 `TRAVELER_AUTOMATION.md` §12 / `TRAVELER_AUTOMATION_IMPL.md` §9 | `DateSessionManager`/`CommandSystem`/`TameDataManager`/新 `TravelerAutomationManager`，文档见 `TRAVELER_AUTOMATION.md` + `TRAVELER_AUTOMATION_IMPL.md` |
 | **双主体双指令（拼贴）四问题修复** | 真机复盘四问题修复已按 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §11/§12 落地（**待真机验证**）：① 单一文本来源（去 `onConfirmCommand` 双通道写文本 + 射精导出事件化）；② 口径 A 主体（`{origin}`→你 / `{target}`→首现名+其余他，视角按令收发方）；③ 回合严格交替 + 玩家回合后台配合合并句 + 旅客回合弹窗；④ 合并成一句（「同时」连接）+ 配合/拒绝衔接文本 | `CommandSystem`/`TameDataManager`/`DateSessionManager`/`GameMain`/`CommandPanel`/`TextTemplates` |
+| **双主体双指令（拼贴）第二轮修正** | §12 落地后功能测试四问题修复已按 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §13 落地（**待真机验证**）：① 反搭讪延时泄漏（`GameRelax` 存 id + 进局/卸载清除）；② 局外带入参与首回合（`stageSceneActionX` 暂存 X 基准 + 首句入对话流）；③ 同拍双生成→两拍时序（`handleCommandExecute` 拆拍，B 只生成一次；`executeDualCommand` 拍1 只结算玩家侧、拍2 配合才结算旅客 B / 拒绝不并 B）；④ `{origin}`/`{target}` 口径已由工作负责人解决 | `GameRelax`/`GameMain`/`DateSessionManager` |
 
 ---
 
@@ -121,13 +122,15 @@
 | **时间系统** | `Day`/时段随玩法推进，作为运势时间基座 | `GameHub` |
 | **玩家系统** | 从「与约会对象同构」演进到独立玩家职业/词条/成长 | `PlayerPanel` |
 | **战斗 / 休闲** | 从占位页落地为独立玩法 | `GameBattle`/`GameRelax` |
-| **旅客自动化系统** | ✅ **核心机制已落地（待真机验收）**：局外场景开场、局内回合严格交替、旅客词条>性格>职业 分层偏好生成器（后两层占位）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁/暴露度）、坚持规则与 AI 润色接口占位（`GameRelax`/`GameMain`/`DateSessionManager`/`TravelerAutomationManager`/`utils/TextPolisher`）；待办：接 `recordDateSession` 进局口径细化、软/硬拒绝与性格/职业完整标签表 | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
+| **旅客自动化系统** | ✅ **核心机制已落地（待真机验收）**：局外场景开场、局内回合严格交替、旅客词条>性格>职业 分层偏好生成器（后两层占位）、配合/拒绝与拒绝惩罚、拒绝统计与提前结束、会话态（已解锁/暴露度）、坚持规则与 AI 润色接口占位（`GameRelax`/`GameMain`/`DateSessionManager`/`TravelerAutomationManager`/`utils/TextPolisher`）；✅ **双指令四问题修复（§11）已落地（待真机验证）**；✅ **第二轮修正（§13）已落地（待真机验证）**：反搭讪延时泄漏清除、局外带入参与首回合（X 基准）+ 首句入对话流、双指令两拍时序（B 只生成一次）、拍2接受/拒绝分别结算/不并 B——见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §13/§14；待办：接 `recordDateSession` 进局口径细化、软/硬拒绝与性格/职业完整标签表 | `DateSessionManager`/`CommandSystem`/新 `TravelerAutomationManager` |
 
 > ✅ **情欲专精等级系统已落地（§1.1）**：派生降级（范围 A）+ 进局计数/升级（范围 B）均已实现；可选后续为 `PlayerPanel` 追加「进局 X / 下档阈值」进度提示（见 `LUST_LEVEL_SYSTEM.md` §4.3）。
 
 > ⚠️ **双指令真机复盘修复（代码已落地，待真机验证）**：真机日志发现的四问题（① 前台文本来源双通道→显示整串精写、② 主体代词 `{origin}` 应补「你」、③ 回合并弹窗、④ 双指令合并句视角统一）已按口径 A（玩家视角恒「你」+ 保留拒绝/配合弹窗、配合后合并）修复并落地代码，详见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §11–§12（状态=✅ 待真人编译/真机验证）；实施清单与验收见 §12。
+
+> ⚠️ **双指令第二轮修正（代码已落地，待真机验证）**：§12 落地后功能测试暴露四点新问题（① 反搭讪延时泄漏进局内、② 局外带入指令未参与首回合合并、③ 一次玩家操作同拍双生成旅客动作、④ `{origin}`/`{target}` 口径已由工作负责人解决）已按 §13 两拍时序修复落地代码：反搭讪延时存 id + 进局/卸载清除、局外带入走 `stageSceneActionX` 暂存 X 基准并把首句入对话流、`handleCommandExecute` 拆两拍（拍1 结算玩家侧 + 弹窗、拍2 配合才结算旅客 B / 拒绝不并 B）。详见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §13–§14（状态=✅ 待真人编译/真机验证）。
 >
-> ⚠️ **双指令第二轮修正（待落地）**：§12 落地后功能测试暴露四点新问题——① 局外反搭讪延时定时器泄漏进局内（`GameRelax.setTimeout` 未 `clearTimeout`）、② 局外带入的起始指令未参与进局首回合合并（被 `tryApplySceneAction`+`acceptAsPlayer` 拆到不同入口）、③ `handleCommandExecute` 同拍生成两个旅客令（`beginTravelerTurnDual` 合并 + `beginTravelerTurn` 弹窗叠加）、④ `{origin}`/`{target}` 已由工作负责人按口径 A 修改解决。**当前唯一有效时序与修复方案见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §13**（含前几轮谬误/正确结论记录 §13.1）；落地后更新 §13 并勾除。
+> ⚠️ **双指令第三轮修正（待落地）**：§14 落地后功能性测试再曝两点——① 进局首回合缺少旅客「拒绝/接受 B」弹窗（`stageSceneActionX` 回 `turn='player'` 且不生成 B）；② 双指令拼贴文本体位渲染两次（对偶复制）。**数值层完全不动**（两主体分别计算、体位取对偶、靠体位标记分配鸡巴/后穴），仅改文本层：体位只按"前一个主体指令"自带体位标记渲染一次、`{origin}`=前主体、`{target}`=对方；进局带入 A 后立即生成旅客 B 并弹「旅客想 B」。修复方案与谬误订正见 [`DUAL_ACTOR_COMMAND.md`](DUAL_ACTOR_COMMAND.md) §15（状态=方案待落地，未动代码）；落地后更新 §15 并勾除。
 
 **演进原则**：
 - 每步小步、可构建、行为可控。

@@ -100,6 +100,8 @@ struct GameMain {
   }
 
   // 从场景带入的玩家初始指令（预设动作）：在 GameMain 内复账并作为第一条玩家指令
+  // [DUAL_ACTOR_COMMAND §13.2 问题②] 进局带入手动（如「亲吻嘴唇」）不再用 playerExecuteCommand 单独复账落文本，
+  // 而是经 stageSceneActionX 暂存为双指令「玩家单令基准 X」，并把 X 首句带入对话流；后续由旅客后台配合/玩家面板动作并入首回合。
   private tryApplySceneAction(params: Record<string, string>): void {
     if (!this.session) return
     if (!params || params['sceneStateKind'] !== 'normal') return
@@ -122,10 +124,10 @@ struct GameMain {
       this.turnLabel = '旅客的回合'
       this.isPlayerTurn = false
     } else {
-      // 玩家预设动作：走完整双主体复账，然后触发「turn→traveler → 旅客自主发起」
-      const res = this.session.playerExecuteCommand(state)
-      this.applySnapshot(res.snapshot)
-      if (res.snapshot.staminaExhausted) {
+      // 玩家预设动作：以 X 基准持有 + 数值复账 + X 首句入对话流（§13.3 问题②），不回弹旅客首令（由面板确认后 handleCommandExecute 生成）
+      const snap = this.session.stageSceneActionX(state)
+      this.applySnapshot(snap)
+      if (snap.staminaExhausted) {
         this.checkStaminaExit()
       }
       this.refreshTurnState()
@@ -215,9 +217,11 @@ struct GameMain {
   // ===== 方案A：统一通过 DateSessionManager 执行指令与结算 =====
 
   /**
-   * 面板确认指令后的统一入口（DUAL_ACTOR_COMMAND §4 双指令回合驱动）：
-   *   玩家令（面板派生）「且」旅客令（beginTravelerTurnDual 空间兼容/对偶生成）→ executeDualCommand 双结算
-   *   → 拼贴文本经快照 dualText/lastActionText 入对话流（applySnapshot）。
+   * 面板确认指令后的统一入口（DUAL_ACTOR_COMMAND §4 双指令回合驱动；§13.3 两拍时序修正）：
+   *   拍1（本方法）：玩家在面板确认 A → 旅客后台生成 B（beginTravelerTurnDual 空间兼容/对偶）一次 → executeDualCommand
+   *      只结算玩家侧动作并展示「X+A」首拍 → 翻 turn→traveler。
+   *   拍2（浏览器弹窗「旅客想B」配合/拒绝）：配合 → acceptAsPlayer 结算旅客 B 并展示「XA+B」；拒绝 → 不并 B。
+   *   每回合旅客动作 B 只生成一次（beginTravelerTurnDual），不再经 beginTravelerTurn 重新生成，消灭同拍双生成噪音。
    * 现有严格交替单指令路径（playerExecuteCommand）保留，供拒绝/降级场景回退。
    */
   private handleCommandExecute(categoryIndex: number, categoryItem: string, optionParts: string): void {
@@ -232,7 +236,7 @@ struct GameMain {
     // 数据流日志：玩家从面板选中的（派生后）结构化指令
     travelerTrace(`[玩家操作] 面板选中 category=${categoryIndex}/${categoryItem}/${optionParts} → 玩家令：${tdm.renderState(playerCmd)}（等级${level}派生）`)
 
-    // 旅客对偶/空间兼容令（无可派生时回退为重复玩家令），旅客「后台选择配合」不弹窗（§11.3 问题③ 口径）
+    // 拍1：旅客后台生成动作 B（空间兼容 / 体位对偶 / 降级）一次；无可派生时回退为重复玩家令（§2.3）。
     const travelerCmd = this.session.beginTravelerTurnDual(playerCmd)
     const travelerState: CommandState = travelerCmd ? travelerCmd : playerCmd
 
@@ -241,10 +245,10 @@ struct GameMain {
     const playerText = tdm.renderParagraphFor(playerCmd, '你', partnerName)
     const travelerText = tdm.renderParagraphFor(travelerState, partnerName, '你')
 
-    // 数据流日志：两令单句文本已产（主文本检索在 CommandSystem.renderParagraphFor 内，这里记一句话以便串联）
+    // 数据流日志：两令单句文本已产
     travelerTrace(`[文本产出] 玩家句「${playerText.replace(/\n/g, '')}」 · 旅客句「${travelerText.replace(/\n/g, '')}」`)
 
-    // 双指令拼贴结算（含拼贴文本入快照 §7）→ 玩家回合合并句直接展示（由下方 refreshTurnState 的 applySnapshot 一次性入对话流，避免重复追加）
+    // 拍1：双指令拼贴（只结算玩家侧动作，展示 X+A 首拍）→ 翻 turn→traveler → 弹旅客「想B」（拍2 的配合/拒绝由 acceptAsPlayer/refuseAsPlayer 处理）
     const snap = this.session.executeDualCommand(playerCmd, travelerState, playerText, travelerText)
 
     // 体力耗尽检查（由页面做 UI 提示）
@@ -253,9 +257,14 @@ struct GameMain {
       return
     }
 
-    // 问题③（§11.3）：玩家回合合并句展示后，翻 turn→traveler 让旅客自主发起并弹窗（配合/拒绝）
+    // 拍2 触发：翻 turn→traveler，复用已生成的 B（不重新生成），弹「旅客想 B」配合/拒绝窗
     this.session.setTurnOwnerForRound('traveler')
-    this.refreshTurnState()
+    this.applySnapshot(this.session.getSnapshot())
+    const ts = this.session.getTravelerState()
+    if (ts) {
+      this.travelerPromptText = `${this.character?.name ?? '旅客'}想${this.sceneLabel(ts)}`
+      this.showTravelerPrompt = true
+    }
   }
 
   /**
