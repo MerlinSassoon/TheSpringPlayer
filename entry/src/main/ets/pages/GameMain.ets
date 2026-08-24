@@ -28,6 +28,12 @@ struct GameMain {
   @State textParagraph: string = ''
   @State commandText: string = ''
   @State LoadedData: boolean = false;
+  // [DUAL_ACTOR_COMMAND §17.4 问题③ 双Span] 前台分槽展示：旅客段（最新已揭示旅客动作；拍1 不覆盖）。
+  //   对应 DateSessionSnapshot.travelerText；供 ScenarioInteractionArea 双 Span 第二段展示。
+  @State travelerDisplay: string = ''
+  // [DUAL_ACTOR_COMMAND §19 第五轮第二批] 双 Span 衔接连接词（来自 AND_TRACK_TEMPLATES 随机连接符），
+  //   替换展示层硬编码「且」；对应 DateSessionSnapshot.dualConnector。
+  @State connectorDisplay: string = ','
 
   // ===== 旅客自动化：回合状态 =====
   @State turnLabel: string = '你的回合'
@@ -258,8 +264,10 @@ struct GameMain {
     const travelerState: CommandState = travelerCmd ? travelerCmd : playerCmd
 
     // 渲染两令完成句（§11.2 口径 A：玩家视角恒为「你」→ 玩家令 origin=你/target=对象名，旅客令 origin=对象名/target=你）
+    // [DUAL_ACTOR_COMMAND §17.2 问题②] 玩家句作为双指令拼贴的**前段 {a}**，渲染时去 result（不含反应收束语素），
+    //   避免「，同时{旅客段}」前提前出现「反应收束」语义；旅客句为后段 {b} 保留 result 作整句收尾。
     const partnerName = this.character?.name ?? '旅客'
-    const playerText = tdm.renderParagraphFor(playerCmd, '你', partnerName)
+    const playerText = tdm.renderParagraphFor(playerCmd, '你', partnerName, { withoutResult: true })
     const travelerText = tdm.renderParagraphFor(travelerState, partnerName, '你')
 
     // 数据流日志：两令单句文本已产
@@ -345,12 +353,28 @@ struct GameMain {
     // [DUAL_ACTOR_COMMAND §7] 双指令拼贴/最近动作演绎文本：快照携带时统一入对话流
     const dual = (s.dualText ?? '').trim()
     const actionTxt = (s.lastActionText ?? '').trim()
-    const toAppend = dual.length > 0 ? dual : actionTxt
-    if (toAppend) {
-      if (this.textParagraph !== toAppend) {
-        this.textParagraph = toAppend
-        this.textList.push(toAppend)
+    const merged = dual.length > 0 ? dual : actionTxt
+    if (merged) {
+      // 历史栈/小说导出保持「合并为一整句」（§17.4 耦合确认）：merged 句入 list（NovelExporter 用）。
+      if (this.textList.length === 0 || this.textList[this.textList.length - 1] !== merged) {
+        this.textList.push(merged)
       }
+    }
+    // [DUAL_ACTOR_COMMAND §17.4 问题③ 双Span] 前台展示：Span A = 玩家段（s.playerText，去 result + 尾句号归一，避免与旅客段重复）；
+    //   无玩家段（非双指令常规句）时退回 merged 作为 Span A；Span B = 旅客段（s.travelerText，独立保留，拍1 不覆盖）。
+    const playerSeg = (s.playerText ?? '').trim()
+    const spanA = playerSeg.length > 0 ? playerSeg : merged
+    if (this.textParagraph !== spanA) {
+      this.textParagraph = spanA
+    }
+    const tvText = (s.travelerText ?? '').trim()
+    if (this.travelerDisplay !== tvText) {
+      this.travelerDisplay = tvText
+    }
+    // [DUAL_ACTOR_COMMAND §19] 分槽展示连接词随快照 dualConnector 刷新（无旅客段时保持默认逗号而不显示第二段）。
+    const conn = (s.dualConnector ?? '').trim()
+    if (conn.length > 0 && this.connectorDisplay !== conn) {
+      this.connectorDisplay = conn
     }
     // 问题①：射精小说导出改由「事务快照」事件驱动（原挂在 onConfirm 双通道上，已移除）
     if (s.ejacTriggered) {
@@ -424,6 +448,8 @@ struct GameMain {
           // 对话显示区域（含右上角确认 / 中止按钮）
           ScenarioInteractionArea({
             textParagraph: this.textParagraph,
+            travelerText: this.travelerDisplay,
+            connector: this.connectorDisplay,
             onConfirm: () => { this.confirmCommand() },
             onInterrupt: () => { this.returnToHub() }
           })

@@ -660,14 +660,13 @@ export const AND_TRACK_TEMPLATES: string[] = [
 
 ---
 
-## 17. 第五轮功能测试 · 打磨阶段（讨论中 → 部分已拍板落地）
+## 17. 第五轮功能测试 · 打磨阶段（讨论中 → 已落地）
 
-> **状态：`☰ 讨论中→分项落地`**。§16（第四轮三问题）落地后，旅客自动化系统功能基本落实，进入**文本打磨**环节。工作负责人提出三条文本细节 + 一条新模式保留构想，随后又补两条（问题③④）。
-> - **方案 A（问题①）**：✅ **已拍板**（前段去尾句号、后段收尾）。
-> - **问题②**：✅ **已拍板**（只去前段 `{a}` 的 result、单玩家独立预览保留 result、在前段 `organizeParagraph` 输出上做后处理）。
-> - **问题③**：✅ **方向已定**（前台拆双 Span / 双槽分传玩家段+旅客段，天然保留两段；考虑耦合）；数值/语义澄清：旅客实际体位仍强制对偶、数值按对偶执行不动（§17.4.1）。
-> - **问题④**：✅ **方向已定**（仅放开后续选择——旅客在玩家体位触发「对偶一次性承载」后，后续新指令按权重从候选池自由选；对偶数值不动）。
-> - **问题①②③④**：`☰ 待落地`（均基于落地后代码重构执行）。
+> **状态：`✅ 已落地（待真人编译/真机验证，见 §18.3）`**。§16（第四轮三问题）落地后，旅客自动化系统功能基本落实，进入**文本打磨**环节。工作负责人提出三条文本细节 + 一条新模式保留构想，随后又补两条（问题③④）。
+> - **方案 A（问题①）**：✅ **已落地**（前段去尾句号、后段收尾）。
+> - **问题②**：✅ **已落地**（只去前段 `{a}` 的 result、单玩家独立预览保留 result、`organizeParagraph` 增 `withoutResult` 后处理路径）。
+> - **问题③**：✅ **已落地**（前台拆双 Span / 双槽分传玩家段+旅客段，天然保留两段；历史/导出仍合成一句）；数值/语义澄清：旅客实际体位仍强制对偶、数值按对偶执行不动（§17.4.1）。
+> - **问题④**：✅ **已落地**（仅放开后续选择——旅客在玩家体位触发「对偶一次性承载」后，后续新指令按权重从候选池自由选；对偶数值不动）。
 > - **单玩家模式构想**：`☰ 待立项（留档，未实现）`。
 
 ### 17.1 问题① 双指令拼贴拼接处出现「句号后接逗号/分号」| ✅ 方案A
@@ -743,24 +742,25 @@ export const AND_TRACK_TEMPLATES: string[] = [
 
 ## 18. 第五轮修复方案 · 落地记录（§17 四问题 + 单玩家模式留档）
 
-> **状态：`☰ 方案待落地（未动代码）`**。§17 四条问题方向均已由工作负责人确认：① 句号归一（方案 A）；② 前段去 result；③ 双 Span 分槽（历史/导出仍合成一句）；④ 旅客后续自由选择放开（对偶数值不动）。单玩家模式（§17.3）另立入口、暂不实现。落地时遵循「小步、可构建、行为可控」，编译/真机验证交真人。
+> **状态：`✅ 代码已落地（待真人编译/真机验证）`**。§17 四条问题已按 §18.1 落地实施（问题①句号归一、问题②前段去result、问题③双Span分槽、问题④旅客后续自由选择放开），单玩家模式（§17.3）另立入口、暂不实现。编译/真机验证交真人，验收清单见 §18.3。
 
 ### 18.1 逐条修复方案（按问题分组）
 
-- [ ] **问题① 句号归一（方案 A，已拍板）**：
-  - `managers/DateSessionManager.ets`：`composeDualText`（或 `buildDualMergedText`）内对**前段 `a`** 做「尾句号归一」——去末 `。` + 尾随空白，防御性清理 `。，`/`。；`；**后段 `b` 保留句号终收尾**。`organizeParagraph`/`renderParagraphFor` 不动（单条独立预览仍带句号）。
+- [x] **问题① 句号归一（方案 A，已落地）**：
+  - `managers/DateSessionManager.ets`：`composeDualText` 内对**前段 `a`** 做「尾句号归一」（新增 `stripTrailingSentence`——去末 `。` + 尾随空白，防御性清理 `。，`/`。；`）；**后段 `b` 保留句号终收尾**。`organizeParagraph`/`renderParagraphFor` 不动（单条独立预览仍带句号）。
 
-- [ ] **问题② 前段去 result**（已拍板）：
-  - `managers/CommandSystem.ets`：`ScenarioPart` 有独立 `action/body/result` 三字段。新增一条「去 result」渲染路径（如 `organizeParagraph(state, { withoutResult: true })` → 每段 `${action}，${body}。`），供双指令**前段 {a}** 使用；后段 {b}、单玩家独立预览均保留 result。
+- [x] **问题② 前段去 result**（已落地）：
+  - `managers/CommandSystem.ets`：`organizeParagraph(state, opts)` 增可选 `opts.withoutResult`；各分支经新私有 `clause(items, result, withoutResult)` 与 `composeDualTrack(..., withoutResult)` 做「去 result」渲染（`action，body。`，不拼 result 反应语素）；`renderParagraphFor`/`TameDataManager.renderParagraphFor` 透传 opts。
+  - `managers/DateSessionManager.ets`：双指令**前段 {a}**（玩家段）渲染传 `{ withoutResult: true }`（`beginEntryTravelerTurn` 的 `dualRoundPlayerText`、`stageSceneActionX` 的 `displayPlayerText`）；`pages/GameMain.ets` 玩家句渲染同样去 result。
+  - 后段 {b}、单玩家独立预览均保留 result。
 
-- [ ] **问题③ 双 Span 分槽保留两段**（已拍板）：
-  - `components/gameMainComponents/ScenarioInteractionArea.ets`：单 `Text(this.textParagraph)` 改为**单 `Text()` 内嵌两个 `Span()`**——`Span` A 玩家段、`Span` B 旅客段占位「且」连接；两个字符串变量（`@Link`/`@Prop`）承载。
-  - `pages/GameMain.ets` + `managers/DateSessionManager.ets`：后端改**双段通道**——`applySnapshot` 同时传递/保留玩家段与旅客段；但 `textList` 历史栈与 `NovelExporter` 小说导出**仍合成一句**（工作负责人确认，避免对话流拆碎）。
-  - `managers/DateSessionManager.ets`：拍1 `executeDualCommand` 不再只用玩家句覆盖——旅客段沿用上一令已揭示的旅客动作，双段并存展示。
+- [x] **问题③ 双 Span 分槽保留两段**（已落地）：
+  - `components/gameMainComponents/ScenarioInteractionArea.ets`：单 `Text(this.textParagraph)` 改**单 `Text()` 内嵌两个 `Span()`**——`Span` A 玩家段（`@Link textParagraph`）、`Span` B 旅客段（新增 `@Link travelerText`，存在时以「且」连接）。
+  - `managers/DateSessionManager.ets`：新增持久 `displayPlayerText`/`displayTravelerText`，经快照 `playerText`/`travelerText` 携带；拍1 `executeDualCommand` 只更新玩家段、**旅客段不覆盖**（沿用上一令已揭示旅客动作）；拍2 `acceptAsPlayer` 更新旅客段为 `merged.travelerText`。`DateSessionSnapshot` 增 `playerText?`/`travelerText?`。
+  - `pages/GameMain.ets`：新增 `@State travelerDisplay`；`applySnapshot` 以 `s.playerText` 作 Span A（无则退回 merged）、`s.travelerText` 作 Span B；历史栈 `textList` 与 `NovelExporter` 小说导出**仍合成一句**（`merged` 句入 list）。
 
-- [ ] **问题④ 旅客后续自由选择放开**（已拍板）：
-  - `managers/DateSessionManager.ets`：`beginTravelerTurnDual` 去掉「每次玩家体位都强制对偶」——**仅玩家本轮新发体位且旅客对偶尚未承载时**对偶一次；旅客已在对偶体位基准上后，**后续自主回合按候选池权重挑（含换体位 / 亲吻 / 爱抚）**。
-  - 记一个会话态（「旅客当前对偶体位是否已承载」）避免每回合重复对偶；对偶数值（`initiator='partner'` 器官分配）不动。
+- [x] **问题④ 旅客后续自由选择放开**（已落地）：
+  - `managers/DateSessionManager.ets`：`beginTravelerTurnDual` 去掉「每次玩家体位都强制对偶」——新增 `lastOppositeCarriedPosture` 会话态，仅玩家「新发体位且该体位基座未承载过对偶」时对偶一次；已承载后走候选池权重（新增 `freeMode`，放开**换体位 / 亲吻 / 爱抚**候选）。对偶数值（`initiator='partner'` 器官分配）不动。旅客拒绝（`refuseAsPlayer` 双指令分支）时重置 `lastOppositeCarriedPosture` 以便下一回重新触发。
 
 ### 18.2 涉及文件（预计改造面）
 
@@ -781,3 +781,55 @@ export const AND_TRACK_TEMPLATES: string[] = [
 5. **问题④**：玩家体位指令触发对偶一次后，旅客后续自主回合可按权重选换体位/亲吻/爱抚（日志「空间兼容过滤后」走候选池），数值（主动/被动器官分配）与体位句唯一化仍符合 §3.1/§15.3。
 
 > 单玩家模式（§17.3「性交娃娃」独立入口）：**暂不实现**，仅构想留档；待工作负责人决定立项后单独推进。
+
+---
+
+## 19. 第五轮第二批修正 · 落地记录（§17 五问题 + 体位回写 + 体位冷却）
+
+> **状态：`✅ 代码已落地（待真人编译/真机验证）`**。§18 落地的第一批被真机验证/复盘，暴露/重申五点：
+> ① 双段口/手句前段只剩 action 缺 body（`composeDualTrack` 只用 action）；
+> ② 分槽展示仍残留尾部句号（词句归一只在合并通道生效）；
+> ③ 双 Span 衔接硬编码 `Span(' 且 ')` 未用 `AND_TRACK_TEMPLATES`；
+> ④ 旅客选的体位**不生效**（只影响旅客自己，未回写成玩家共享体位）；
+> ⑤ 旅客候选池被「A到B 体位转换令」占满、且全是体位（应只提单段动作 + 纯体位（冷却门控））。
+> 另按工作负责人拍板：**纯体位指令放开进入指令池** + **旅客体位冷却 20 回合**。落地记录见 §19.1–§19.4，验收清单见 §19.5。
+
+### 19.1 问题① 双段口/手前段缺 body（`composeDualTrack`）
+
+**根因**：`composeDualTrack` 填 `{kiss}`/`{stroke}` 只用 `stripYou(part.action)`，丢弃 `body`（如 `亲吻脖颈` 的 `start.body=「嘴唇贴着跳动的脉搏」`），故双段句前段只剩动作。
+
+**修复（`managers/CommandSystem.ets`）**：新增 `dualTrackClause(part)` = `stripYou(action)＋(有 body?『，body』: '')`，`{kiss}`/`{stroke}` 语素改拼「action+body」。body 无则退化纯 action；`withoutResult` 仍只去尾部后段 result。
+
+### 19.2 问题② 词句归一只在合并通道 + 问题③ 硬编码「且」
+
+**根因**：`stripTrailingSentence`（§17.1）只加在 `composeDualText`（合并句/历史/导出）；分槽展示（Span A/B = `s.playerText`/`s.travelerText`）走原始串绕过归一 → 展示残留尾句号。`ScenarioInteractionArea` 用硬编码 `Span(' 且 ')`。
+
+**修复**：
+- `managers/DateSessionManager.ets`：新增 `pickAndConnector()`（从 `AND_TRACK_TEMPLATES` 随机取连接符子串）+ 持久 `displayConnector`；展示前段 `displayPlayerText`、`executeDualCommand` 拍1 的 `displayPlayerText` 均经 `stripTrailingSentence` 归一；`acceptAsPlayer` 拍2 揭示旅客段时取一次连接词；快照新增 `dualConnector`。
+- `components/gameMainComponents/ScenarioInteractionArea.ets`：新增 `@Link connector`，以 `Span(connector)` 替换硬编码「且」。
+- `pages/GameMain.ets`：`applySnapshot` 从 `s.dualConnector` 刷 `connectorDisplay` 并传入组件。
+
+### 19.3 问题④ 旅客体位不生效 → 体位回写（双主体共享体位基准）
+
+**根因**：`acceptAsPlayer` 拍2 只 `executeCommand(bState,'partner')` 结算旅客体位数值，**未把旅客体位写的落点回写到玩家 `currentState/sustainPosture`** → 旅客体位只影响自己，玩家面板下一次派生仍基于旧体位。
+
+**修复（`managers/DateSessionManager.ets`）**：新增 `applySharedPosture(bState)` —— 旅客体位令被配合后，取其「落点体位」（`postureDestination`：末段「到」之后），以 `tameDataManager.setCurrentCommand({kind:'normal', posture:落点, segments:保留玩家段})` 回写玩家 `currentState`（`afterCommit` 同步 `sustainPosture`），并更新 `dualBase`。旅客为动作段（无体位）不回写。
+
+### 19.4 问题⑤ 候选池重组 + 纯体位入池 + 体位冷却
+
+> 工作负责人口径：旅客指令应为**单段**，交状态机派生；不再产生「A到B 体位转换令」；同时**把纯体位指令放开进入指令池**，但加**体位冷却**——旅客一次体位指令生效后 20 回合不主动选体位。
+
+**修复（`managers/DateSessionManager.ets` beginTravelerTurnDual + `configs/GameConfig.ets`）**：
+- 候选池：
+  - **单段动作**（亲吻/爱抚，无延伸）仍是主项（空间兼容过滤）；
+  - **纯体位指令**（`kind normal`、`posture` 非空且**不含『到』转换**）放开放入池，但受体位冷却门控；
+  - **禁止**任一「A到B」体位转换态进旅客候选池（移除原 `freeMode` 对 `操干` 转换候选的放行）。
+- 体位冷却：新增 `configs` 常量 `TRAVELER_POSTURE_COOLDOWN_ROUNDS = 20`；会话态 `travelerPostureCooldown`。旅客体位指令被配合（`applySharedPosture`）时置 20；每个玩家回合（`executeDualCommand`）减 1；>0 时不选体位候选（只选单段动作）。
+
+### 19.5 真机验收清单（待真人）
+
+1. DevEco/hvigor 编译通过：重点 `CommandSystem`/`DateSessionManager`/`ScenarioInteractionArea`/`GameMain`/`GameConfig`（无新增 import 违反 `ARCHITECTURE.md` §0）。
+2. **问题①**：双段口/手前段身体描写完整（`一边吮吻陆厉的脖颈，嘴唇贴着跳动的脉搏，一边…`），不再只剩动作。
+3. **问题②/③**：分槽展示前段无尾句号 + 用 `AND_TRACK_TEMPLATES` 连接词（非「且」）；合并句/导出仍正常。
+4. **问题④**：旅客体位被配合后，玩家面板下一次派生基准随体位变化（日志 `[旅客体位/回写] … 玩家共享体位基准=…`），`sustain_command` 更新。
+5. **问题⑤**：旅客候选池不再出现「火车便当（主动）到火车便当（被动）」类转换令；体位指令生效后有 20 回合冷却（期间只出单段动作），冷却后恢复体位选择。

@@ -97,6 +97,12 @@ export interface CommandCandidate {
   nextState: CommandState
 }
 
+// 文本渲染可选项（DUAL_ACTOR_COMMAND §17.2 问题②）：
+//   withoutResult 为 true 时各处用「去 result」渲染（不拼末置反应语素），供双指令拼贴的前段 {a} 使用。
+export interface RenderOptions {
+  withoutResult?: boolean
+}
+
 // 指令系统数值（来自 lust_stats.json）
 export interface LustRates {
   categories: Record<string, CategoryRate>
@@ -798,7 +804,11 @@ export class CommandSystem {
 
   // 对任意 CommandState 产出一段（不 mutate currentState；供双指令拼贴渲染旅客令等非当前状态）。
   // 与 organizeLanguage 的当前态核心逻辑一致；withdraw 的收束句按该态自身体位取 end。
-  organizeParagraph(state: CommandState): string {
+  // [DUAL_ACTOR_COMMAND §17.2 问题②] 增可选 opts.withoutResult：为 true 时各处用「去 result」渲染
+  //   （`{action}，{body}。\n`，不拼 result 反应语素），供双指令拼贴的**前段 {a}** 使用——
+  //   「且」连接后前段末尾不应提前出现「反应收束」语义；后段 {b} 与单玩家独立预览仍保留 result。
+  organizeParagraph(state: CommandState, opts?: RenderOptions): string {
+    const withoutResult = !!(opts && opts.withoutResult)
     let paragraph = ''
     let branch = ''
     if (state.kind === 'withdraw') {
@@ -817,22 +827,22 @@ export class CommandSystem {
         const holding = lookup.posturePart
         branch = '整串精写'
         paragraph = holding
-          ? `${holding.action}，${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
-          : `${lookup.precise.action}，${lookup.precise.body}，${lookup.precise.result}。\n`
+          ? `${this.clause([holding.action, lookup.precise.action, lookup.precise.body], lookup.precise.result, withoutResult)}\n`
+          : `${this.clause([lookup.precise.action, lookup.precise.body], lookup.precise.result, withoutResult)}\n`
       } else if (state.segments.length === 1 && lookup.segParts[0]) {
         const seg = lookup.segParts[0]
         branch = '单段命中'
         paragraph = lookup.posturePart
-          ? `${lookup.posturePart.action}，${seg.action}，${seg.body}，${seg.result}。\n`
-          : `${seg.action}，${seg.body}，${seg.result}。\n`
+          ? `${this.clause([lookup.posturePart.action, seg.action, seg.body], seg.result, withoutResult)}\n`
+          : `${this.clause([seg.action, seg.body], seg.result, withoutResult)}\n`
       } else if (state.segments.length === 2 && lookup.segParts[0] && lookup.segParts[1]) {
         branch = '双段口/手双轨'
-        paragraph = this.composeDualTrack(lookup, state)
+        paragraph = this.composeDualTrack(lookup, state, withoutResult)
       } else if (state.segments.length === 0) {
         const sp = this.getStartParagraph(this.renderState(state))
         branch = sp ? '纯体位/转换直取' : '通用降级'
         paragraph = sp
-          ? `${sp.action}，${sp.body}，${sp.result}。\n`
+          ? `${this.clause([sp.action, sp.body], sp.result, withoutResult)}\n`
           : this.fallbackParagraph(state)
       } else {
         branch = '通用降级'
@@ -840,8 +850,17 @@ export class CommandSystem {
       }
     }
     // 文本检索数据流日志：记录该指令实际产出的文本与命中的检索分支（供真机核对「调取的文本」）。
-    travelerTrace(`[文本检索] ${branch}：${this.renderState(state)} → ${paragraph.replace(/\n/g, '')}`)
+    travelerTrace(`[文本检索] ${branch}${withoutResult ? '(去result)' : ''}：${this.renderState(state)} → ${paragraph.replace(/\n/g, '')}`)
     return paragraph
+  }
+
+  // [DUAL_ACTOR_COMMAND §17.2 问题②] 句段构造：默认 `items…，result。`；withoutResult 时 `items…。`
+  //   （去 result 反应语素，供双指令拼贴**前段 {a}** 使用——「且」连接后前段不应提前出现反应收束语义）。
+  //   items 为动作语素（体位前缀/动作/身体/…按分支各自拼好的段），result 为反应语素（末置）。
+  private clause(items: string[], result: string, withoutResult: boolean): string {
+    const head = items.join('，')
+    if (!head) return result ? `${result}。` : ''
+    return withoutResult ? `${head}。` : `${head}，${result}。`
   }
 
   // 对任意 CommandState 产出文本并注入主体（§5.2 / §11 口径 A），供双指令拼贴渲染各令（玩家/旅客）完成句。
@@ -849,8 +868,8 @@ export class CommandSystem {
   //   - 玩家令：originValue = '你'（发声主动者=玩家第二人称）、targetValue = 约会对象名。
   //   - 旅客令：originValue = 约会对象名（发声主动者）、targetValue = '你'（玩家为接收者）。
   // 原签名二参 (replaceText?=接收者名, originName?=发起者名)——为配合口径 A 更名为 originValue/targetValue。
-  renderParagraphFor(state: CommandState, originValue: string, targetValue?: string): string {
-    const paragraph = this.organizeParagraph(state)
+  renderParagraphFor(state: CommandState, originValue: string, targetValue?: string, opts?: RenderOptions): string {
+    const paragraph = this.organizeParagraph(state, opts)
     return this.injectSubjects(paragraph, originValue, targetValue)
   }
 
@@ -858,7 +877,11 @@ export class CommandSystem {
   // 亲吻段=口系（复用整句 action）；爱抚段=手系（去开头"你"，重框架）。
   // 形态：[体位前缀?] + 双动作并置 + 后段(result)收束。
   // 连接模板来自常量池 configs/TextTemplates（B5-6），运行时随机取一。
-  private composeDualTrack(lookup: ScenarioLookup, state: CommandState): string {
+  // [DUAL_ACTOR_COMMAND §17.2 问题②] 增可选 withoutResult：为 true 时去掉后段时间收束的 result 反应语素。
+  // [DUAL_ACTOR_COMMAND §19 第五轮第二批] 每段 {kiss}/{stroke} 语素拼入「action + body」：
+  //   此前只用 action（stripYou(part.action)），导致双段口/手句丢身体描写（前段只剩动作、无 body）。
+  //   现改为 `stripYou(action)，body`（无 body 时退化为纯 action），保留「一边…一边…」并列结构且身体描写齐全。
+  private composeDualTrack(lookup: ScenarioLookup, state: CommandState, withoutResult: boolean = false): string {
     const segs = lookup.segParts
     const a = segs[0] ?? { action: '', body: '', result: '' }
     const b = segs[1] ?? { action: '', body: '', result: '' }
@@ -866,15 +889,25 @@ export class CommandSystem {
     const kinds = state.segments.map((s) => s.action)
     const kissPart = kinds[0] === '亲吻' ? a : b
     const strokePart = kinds[0] === '亲吻' ? b : a
-    const kissAct = this.stripYou(kissPart.action)
-    const strokeAct = this.stripYou(strokePart.action)
+    const kissAct = this.dualTrackClause(kissPart)
+    const strokeAct = this.dualTrackClause(strokePart)
     // 从常量池随机取一条连接模板并填占位符（不强拆词）
     const tpl = DUAL_TRACK_TEMPLATES[Math.floor(Math.random() * DUAL_TRACK_TEMPLATES.length)]
     const joined = tpl.replace(/{kiss}/g, kissAct).replace(/{stroke}/g, strokeAct)
     const postureText = lookup.posturePart ? DUAL_TRACK_POSTURE_PREFIX.replace(/{posture}/g, lookup.posturePart.action) : ''
     // 收束用后段（末段/最新动作）的 result 反应句
     const closing = b.result
-    return `${postureText}${joined}，${closing}。\n`
+    return withoutResult ? `${postureText}${joined}。\n` : `${postureText}${joined}，${closing}。\n`
+  }
+
+  // [DUAL_ACTOR_COMMAND §19 第五轮第二批] 双段口/手单段语素：`stripYou(action)，body`（去句首「你」；
+  //   有 body 时以「，body」续上，无 body 退化为纯 action）。保证双段句每段都带身体描写。
+  private dualTrackClause(part: ScenarioPart): string {
+    const act = this.stripYou(part.action)
+    if (part.body && part.body.length > 0) {
+      return `${act}，${part.body}`
+    }
+    return act
   }
 
   // 窄幅处理：去句首"你"，避免「你一边你…」式重复主语；不强拆词、不破坏自然度

@@ -14,7 +14,7 @@ import { TameDataManager } from './TameDataManager'
 import { TraitDefinitionManager } from './TraitDefinitionManager'
 import { GameStateManager } from './GameStateManager'
 import { CharacterInstance, LustProfile } from '../models/Character'
-import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, TRAVELER_EXPOSURE_STEP, REFUSAL_THRESHOLD_COUNT } from '../configs/GameConfig'
+import { EJAC_COOL_DURATION, REFUSAL_PLEASURE_PENALTY, REFUSAL_ENERGY_PENALTY, TRAVELER_EXPOSURE_STEP, REFUSAL_THRESHOLD_COUNT, TRAVELER_POSTURE_COOLDOWN_ROUNDS } from '../configs/GameConfig'
 import { CommandState, emptyCommandState, CommandCandidate, LustSegment, CalcTarget } from './CommandSystem'
 import { AND_TRACK_TEMPLATES } from '../configs/TextTemplates'
 import { DEFAULT_DUAL_REACH, dualReachableParts, oppositePosture } from '../configs/DualReach'
@@ -58,6 +58,14 @@ export interface DateSessionSnapshot {
   lastActionText?: string
   // 双指令拼贴文本（玩家句「且」旅客句，见 §4/§5.3）
   dualText?: string
+  // [DUAL_ACTOR_COMMAND §17.4 问题③ 双Span] 前台分槽展示的两段（不覆盖历史 merged 通道）：
+  //   playerText  玩家段文本（最新玩家动作，去 result）
+  //   travelerText 旅客段文本（最新已揭示旅客动作；拍1 不覆盖，拍2 配合后更新）
+  playerText?: string
+  travelerText?: string
+  // [DUAL_ACTOR_COMMAND §19 第五轮第二批] 双 Span 展示用的连接词：取自 AND_TRACK_TEMPLATES 随机一条的连接符，
+  //   替换展示层硬编码的「且」，使分槽展示与合并句共用同一套连接模板与标点口径（前段去尾句号 / 后段收尾）。
+  dualConnector?: string
   // 旅客自动化：回合持有者 / 阶段（供 UI 驱动回合循环）
   turn: TurnOwner
   sessionPhase: SessionPhase
@@ -134,6 +142,17 @@ export class DateSessionManager {
   private pendingActionText: string = ''
   private pendingDualText: string = ''
 
+  // [DUAL_ACTOR_COMMAND §17.4 问题③ 双Span分槽] 前台分槽展示的两段持久态：
+  //   displayPlayerText    玩家段文本（最新玩家动作句，去 result，见 §17.2）
+  //   displayTravelerText  旅客段文本（最新已揭示旅客动作句；拍1 玩家更新时不覆盖，拍2 配合后更新）
+  // 目的：解决「拍1 玩家输入新指令时，上一条已揭示的旅客段被丢弃」——两段各自更新、独立保留；
+  //   历史栈 textList 与小说导出 NovelExporter 仍由 merged（dualText/lastActionText）合成一句（§17.4 耦合确认）。
+  private displayPlayerText: string = ''
+  private displayTravelerText: string = ''
+  // [DUAL_ACTOR_COMMAND §19 第五轮第二批] 双 Span 展示连接词（AND_TRACK_TEMPLATES 随机连接符），
+  //   旅客段揭示时取一次，随快照 dualConnector 携带；替换展示层硬编码「且」。
+  private displayConnector: string = ''
+
   // [DUAL_ACTOR_COMMAND §13 第二轮修正] 双指令两拍回合的局内状态：
   //   dualBase           —— X：上一对已定动作的「玩家单令基准」（首回合=局外带入令；每回合确认后更新）。
   //   dualRoundActive    —— 本回合双指令处于「拍1已结算玩家侧动作、待拍2接受/拒绝旅客动作」的状态。
@@ -143,6 +162,17 @@ export class DateSessionManager {
   private dualRoundActive: boolean = false
   private dualRoundPlayerText: string = ''
   private dualRoundTravelerText: string = ''
+
+  // [DUAL_ACTOR_COMMAND §17.5 问题④] 旅客「对偶体位已承载」的基准记录：
+  //   玩家体位指令触发时旅客只对偶**一次**（§3.1），此后该体位基座上旅客后续自主回合不再强索对偶，
+  //   改按候选池权重自由挑（含换体位/亲吻/爱抚，§17.5）。记录上次承载对偶的玩家体位名，
+  //   相等即视为「已在此对偶体位基准上」；玩家改选不同体位 / 旅客拒绝时重置以便重新触发。
+  private lastOppositeCarriedPosture: string = ''
+
+  // [DUAL_ACTOR_COMMAND §19 第五轮第二批 问题三] 旅客「体位指令冷却」：旅客主动选的一次纯体位指令**生效**
+  //   （玩家配合）后，计 TRAVELER_POSTURE_COOLDOWN_ROUNDS 回合；冷却期间（>0）旅客候选池不主动选体位指令，
+  //   只选单段亲吻/爱抚。每个玩家回合（executeDualCommand）递减，直至 0 恢复体位选择。
+  private travelerPostureCooldown: number = 0
 
   private constructor(
     partner: CharacterInstance,
@@ -349,6 +379,11 @@ export class DateSessionManager {
     // X 首句进对话流（§13.2 问题②：此前「亲吻嘴唇」文本根本没入对话流）
     this.pendingActionText = this.tameDataManager.renderParagraphFor(state, '你', this.partner.name)
     this.pendingDualText = ''
+    // [DUAL_ACTOR_COMMAND §17.4 双Span] 玩家段展示为 X 的去 result 句（作首个双指令前段 {a}，§17.2）；
+    //   旅客段尚未揭示（待首回合接受），保持空。
+    // [DUAL_ACTOR_COMMAND §19] 展示前段做尾句号归一（stripTrailingSentence），保证分槽展示与合并句标点口径一致。
+    this.displayPlayerText = this.stripTrailingSentence((this.tameDataManager.renderParagraphFor(state, '你', this.partner.name, { withoutResult: true })).trim())
+    this.displayTravelerText = ''
     // 回到玩家回合，让玩家在面板选出首个局内动作 A（随后 handleCommandExecute 生成旅客 B）
     this.turnOwner = 'player'
     return this.getSnapshot()
@@ -366,7 +401,8 @@ export class DateSessionManager {
     const bState: CommandState = b ? b : x
     this.currentDual = { playerCmd: this.cloneState(x), travelerCmd: this.cloneState(bState) }
     // 两拍暂存（供拍2配合时拼 XA+B）：X 句（玩家视角）+ B 句（旅客视角）
-    this.dualRoundPlayerText = (this.tameDataManager.renderParagraphFor(x, '你', this.partner.name)).trim()
+    // [DUAL_ACTOR_COMMAND §17.2 问题②] X 句作为双指令拼贴**前段 {a}**，渲染时去 result；B 句（后段）保留 result 作整句收尾。
+    this.dualRoundPlayerText = (this.tameDataManager.renderParagraphFor(x, '你', this.partner.name, { withoutResult: true })).trim()
     this.dualRoundTravelerText = (this.tameDataManager.renderParagraphFor(bState, this.partner.name, '你')).trim()
     this.dualRoundActive = true
     // 翻回合 → 弹「旅客想 B」（配合/拒绝走 acceptAsPlayer/refuseAsPlayer 双指令拍2分支）
@@ -468,14 +504,21 @@ export class DateSessionManager {
   // 返回挑选出的候选（或对偶体位态）；返回 playerCmd 表示「重复当前指令」。无候选/空返回 null。
   // 调用方（UI 回合驱动，阶段 B）用它替代 beginTravelerTurn，与 executeDualCommand 配对驱动双指令回合。
   beginTravelerTurnDual(playerCmd: CommandState): CommandState | null {
-    // 体位指令：旅客取对偶体位（§3.1 主动⇄被动）
+    // 体位指令：旅客取对偶体位（§3.1 主动⇄被动）。
+    // [DUAL_ACTOR_COMMAND §17.5 问题④] 仅玩家「本轮新发体位且旅客尚未在该体位基座上承载过对偶」时对偶**一次**；
+    //   一旦该玩家体位已承载过一次对偶（lastOppositeCarriedPosture===playerCmd.posture），旅客后续不再强索对偶，
+    //   走下方候选池权重自由挑（含换体位/亲吻/爱抚；对偶数值仍按 oppositePosture 执行不变，§17.4.1 仅放开「后续选择」）。
     if (playerCmd.kind === 'normal' && playerCmd.posture && playerCmd.segments.length === 0) {
       const pair = oppositePosture(playerCmd.posture)
-      if (pair !== playerCmd.posture && this.isValidPosture(pair)) {
+      const notYetCarried = this.lastOppositeCarriedPosture !== playerCmd.posture
+      if (notYetCarried && pair !== playerCmd.posture && this.isValidPosture(pair)) {
+        this.lastOppositeCarriedPosture = playerCmd.posture
         this.travelerState = { kind: 'normal', posture: pair, segments: [] }
-        travelerTrace(`[旅客指令/对偶] ${this.partner.name} 配合体位：${playerCmd.posture} → ${pair}`)
+        travelerTrace(`[旅客指令/对偶] ${this.partner.name} 配合体位：${playerCmd.posture} → ${pair}（本体位基座首次承载，后续放开选择）`)
         return this.cloneState(this.travelerState)
       }
+      // 已在此体位基座上承载过对偶 → 走候选池权重自由挑后续动作（换体位/亲吻/爱抚）
+      travelerTrace(`[旅客指令/对偶] ${this.partner.name} 已在「${playerCmd.posture}」体位基座上，后续按候选池权重自由选择`)
     }
     if (!this.player) {
       this.travelerState = null
@@ -492,6 +535,13 @@ export class DateSessionManager {
     const mySeg = playerCmd.segments && playerCmd.segments.length > 0 ? playerCmd.segments[0] : null
     const myAction = mySeg ? mySeg.action : ''
     const myPart = mySeg ? mySeg.start : ''
+    // [DUAL_ACTOR_COMMAND §19 第五轮第二批 问题三] 旅客候选池重组：
+    //   - **单段动作**（亲吻/爱抚，无延伸）仍是主项——交状态机继续派生；
+    //   - **纯体位指令**（单体位名、无「A到B」转换）放开放入池，但受**体位冷却**门控
+    //     （travelerPostureCooldown>0 时不主动选体位；生效一轮后计 20 回合冷却，见 TRAVELER_POSTURE_COOLDOWN_ROUNDS）；
+    //   - **禁止**做法：任一「A到B」体位转换令（如 火车便当（主动）到火车便当（被动））不再进入旅客候选池——
+    //     违反「旅客只提单段、交状态机派生」，由玩家体位 / 体位回写机制承担体位变化。
+    const inPostureCooldown = this.travelerPostureCooldown > 0
     // 空间兼容前置过滤 + 问题②「旅客只提单段动作」：
     //   旅客候选只接受**单段**（亲吻/爱抚某部位，无延伸）——过滤掉带动作延伸（segments[*].end!==''）
     //   的「X到Y」复合令（如「爱抚胸肌到鸡巴」）。延伸交后续回合状态机自然累进（§16.3 P5），
@@ -499,11 +549,19 @@ export class DateSessionManager {
     const filtered: CommandCandidate[] = []
     for (const c of candidates) {
       const act = c.categoryIndex === 0 ? '亲吻' : (c.categoryIndex === 1 ? '爱抚' : '操干')
+      const segs = c.nextState.segments && c.nextState.segments.length > 0 ? c.nextState.segments : []
       if (act === '操干') {
-        // 操干为体位候选：本就由对偶体位（上文）接管，此处跳过以非操干动作兜底空间兼容
+        // 体位候选：仅接受**纯体位**（kind normal、posture 非空且**不含『到』转换**）；受体位冷却门控。
+        const nextPosture = c.nextState.posture
+        if (c.nextState.kind !== 'normal' || !nextPosture || nextPosture.indexOf('到') >= 0) {
+          continue // 转换态（A到B）不进入旅客候选池
+        }
+        if (inPostureCooldown) {
+          continue // 体位冷却期：旅客不主动选体位
+        }
+        filtered.push(c)
         continue
       }
-      const segs = c.nextState.segments && c.nextState.segments.length > 0 ? c.nextState.segments : []
       if (segs.length === 0 || segs[0].end !== '') {
         // 无动作段（纯体位）或带动作延伸（X到Y 复合令）→ 不作为旅客单段候选（问题②）
         continue
@@ -555,6 +613,34 @@ export class DateSessionManager {
     return false
   }
 
+  // [DUAL_ACTOR_COMMAND §19 第五轮第二批 问题四] 旅客体位指令被玩家配合后，把体位的「落点」回写为双主体共享体位基准：
+  //   体位是双主体共享状态（两人处于同一体位）。旅客换体位被接受后，应让玩家下一次派生也基于该体位延续——
+  //   即更新玩家的 currentState.posture / sustainPosture（经 CommandSystem.setCurrentCommand → afterCommit 同步），
+  //   并同步更新 dualBase（下一轮的玩家单令基准）。旅客为动作段（无体位）时无需回写。仅在本局内副本地生效，
+  //   距拍摄的「体位是共享状态」语义一致（§3.1：配合侧自动取对偶体位，体位归属侧会随旅客主动体位变化）。
+  private hasPostureBase(state: CommandState): boolean {
+    return !!(state && state.kind === 'normal' && state.posture !== '')
+  }
+  private postureDestination(state: CommandState): string {
+    const posture = state.posture
+    const stay = posture.lastIndexOf('到')
+    return stay >= 0 ? posture.substring(stay + 1) : posture
+  }
+  private applySharedPosture(bState: CommandState): void {
+    if (!this.hasPostureBase(bState)) return
+    const newPosture = this.postureDestination(bState)
+    if (!newPosture) return
+    // [DUAL_ACTOR_COMMAND §19 问题三] 旅客体位指令本次**生效** → 启动 20 回合体位冷却。
+    this.travelerPostureCooldown = TRAVELER_POSTURE_COOLDOWN_ROUNDS
+    // 基于玩家当前结构化状态，仅替换体位为共享落点，保留玩家已有动作段，回写 currentState（同步 sustainPosture）。
+    const tdm = this.tameDataManager
+    const cur = tdm.currentCommand
+    const curSegs = cur && cur.kind === 'normal' ? cur.segments : []
+    tdm.setCurrentCommand({ kind: 'normal', posture: newPosture, segments: curSegs })
+    this.dualBase = tdm.currentCommand
+    travelerTrace(`[旅客体位/回写] 旅客体位「${bState.posture}」配合后生效 → 玩家共享体位基准=${newPosture}，体位冷却=${TRAVELER_POSTURE_COOLDOWN_ROUNDS} 回合`)
+  }
+
   // 玩家配合旅客指令：走 executeCommand 复账（含射精/冷却），turn→player，history 追加。
   // [DUAL_ACTOR_COMMAND §13.4 两拍] 双指令回合的「拍2接受」分支：拍1已结算玩家侧动作并展示 X+A，
   //   此处把旅客侧 B 实际结算（initiator='partner'）+ 拼接成 XA+B 完整句入对话流。
@@ -568,6 +654,10 @@ export class DateSessionManager {
       this.history.push(bState)
       this.recordExposure(bState)
       this.executeCommand(bState, 'partner')
+      // [DUAL_ACTOR_COMMAND §19 第五轮第二批 问题四] 旅客体位指令被玩家配合后 → 回写为「双主体共享体位基准」：
+      //   体位是双主体共享状态（两人处同一体位）。旅客换体位被接受后，应把该体位的落点写回玩家 currentState/sustainPosture，
+      //   使玩家面板下一次派生从旅客配合后的体位延续（而非旅客体位只影响旅客自己）。旅客为动作段（无体位）时不回写。
+      this.applySharedPosture(bState)
       // XA+B 完整句：「拍1玩家句 且 拍2旅客句」以 AND_TRACK 模板拼贴（§13.4 ⑥）。
       // [DUAL_ACTOR_COMMAND §15.3 问题②] 体位只渲染一次（取前主体=玩家命令的体位，按实际主动/被动角色），
       //   旅客为「纯体位」时其体位句不再渲染（该体位是对偶复制/重复）；其若为亲吻/爱抚动作段则并入第二段。
@@ -575,6 +665,11 @@ export class DateSessionManager {
         const merged = this.buildDualMergedText()
         this.pendingDualText = merged.text
         this.pendingActionText = merged.text
+        // [DUAL_ACTOR_COMMAND §17.4 问题③ 双Span] 旅客段更新为本次合并实际采用的旅客尾段（merged.travelerText，
+        //   体位轮次为剥离体位后的动作段句；拍1 期间保持上一条旅客段不被覆盖）。
+        this.displayTravelerText = merged.travelerText
+        // [DUAL_ACTOR_COMMAND §19] 旅客段揭示时取一次 AND_TRACK 连接词，随快照 dualConnector 携带给分槽展示。
+        this.displayConnector = this.pickAndConnector()
         travelerTrace(`[双指令/拍2] 拼贴生效文本：「${merged.text}」`)
       }
       // 配合使连续拒绝归零
@@ -634,6 +729,8 @@ export class DateSessionManager {
       // 拒绝统计
       this.refusalStats = this.travelerAutomation.recordRefusal(this.refusalStats, true)
       // 清两拍暂存；X 基准不变（本次玩家动作已发生，仍可续）
+      // [DUAL_ACTOR_COMMAND §17.5 问题④] 旅客拒绝该对偶体位 → 未承载；重置以便下一回本体位重新触发对偶。
+      this.lastOppositeCarriedPosture = ''
       this.dualRoundActive = false
       this.dualRoundPlayerText = ''
       this.dualRoundTravelerText = ''
@@ -722,8 +819,12 @@ export class DateSessionManager {
   // 以 AND_TRACK_TEMPLATES 随机一条做「且」连接（与同指令双段「并」区分）。
   // 纯函数：不依赖会话状态，返回可展示/可入对话流的拼贴文本。缺省空句时退化为另一条。
   composeDualText(playerText: string, travelerText: string): DualCommandText {
-    const a = (playerText || '').trim()
+    let a = (playerText || '').trim()
     const b = (travelerText || '').trim()
+    // [DUAL_ACTOR_COMMAND §17.1 问题① 方案A] 前段 {a} 尾句号归一：去掉末尾句号 + 尾随空白，
+    //   并防御性清理「。，」/「。；」这类句号后接逗号/分号的标点异常；由 AND_TRACK_TEMPLATES 的连接词
+    //   负责标点，整句以后段 {b} 的句号收尾。`organizeParagraph`/`renderParagraphFor` 不动（单条独立预览仍带句号）。
+    a = this.stripTrailingSentence(a)
     let text = ''
     if (a && b) {
       const tpl = AND_TRACK_TEMPLATES[Math.floor(Math.random() * AND_TRACK_TEMPLATES.length)]
@@ -734,6 +835,26 @@ export class DateSessionManager {
       text = b
     }
     return { text: text, playerText: a, travelerText: b }
+  }
+
+  // [DUAL_ACTOR_COMMAND §19 第五轮第二批] 从 AND_TRACK_TEMPLATES 随机取一条，返回其「连接词」子串
+  //   （`{a}` 与 `{b}` 之间的连接符），供双 Span 分槽展示作为衔接（替换硬编码「且」）。
+  private pickAndConnector(): string {
+    if (AND_TRACK_TEMPLATES.length === 0) return '，'
+    const tpl = AND_TRACK_TEMPLATES[Math.floor(Math.random() * AND_TRACK_TEMPLATES.length)]
+    const ai = tpl.indexOf('{a}')
+    const bi = tpl.indexOf('{b}')
+    if (ai < 0 || bi < 0 || bi <= ai + 3) return '，'
+    return tpl.substring(ai + 3, bi)
+  }
+
+  // [DUAL_ACTOR_COMMAND §17.1 问题①] 去掉句子末尾的句号与尾随空白，并防御性清理「。，」「。；」
+  //   （若前段文本里存在「句号后接逗号/分号」的碎点，一并归一），使连接词接管标点。
+  private stripTrailingSentence(s: string): string {
+    if (!s) return s
+    let out = s.replace(/[。]+[\s]*$/, '')        // 末尾句号 + 尾随空白
+    out = out.replace(/。[\s]*[，;；]/, '，')       // 「。，」/「。；」碎点 → 「，」
+    return out.trim()
   }
 
   // [DUAL_ACTOR_COMMAND §15.3 问题②] 双指令拼贴的「体位唯一」合并文本。
@@ -958,6 +1079,10 @@ export class DateSessionManager {
     this.currentDual = { playerCmd: playerCmd, travelerCmd: travelerCmd }
     this.ejacTriggered = false
     this.lastState = playerCmd
+    // [DUAL_ACTOR_COMMAND §19 问题三] 每个玩家回合递减一次旅客体位冷却（各回合=一次双指令拍1），至 0 恢复体位选择。
+    if (this.travelerPostureCooldown > 0) {
+      this.travelerPostureCooldown -= 1
+    }
 
     // 暂存两令单句文本，供拍2接受时拼接 XA+B（§13.4 ⑥）；并打拍1 状态
     this.dualRoundPlayerText = (playerText || '').trim()
@@ -967,6 +1092,10 @@ export class DateSessionManager {
     // 拍1：只展示玩家侧动作句（X+A 的第一拍）；旅客 B 并入留在拍2接受后（避免「拒绝却已展示/结算 B」）
     this.pendingDualText = this.dualRoundPlayerText
     this.pendingActionText = this.dualRoundPlayerText
+    // [DUAL_ACTOR_COMMAND §17.4 问题③ 双Span] 玩家段更新为最新玩家动作句（去 result）；
+    //   旅客段**不覆盖**（沿用上一令已揭示的旅客动作），两段独立保留展示。
+    // [DUAL_ACTOR_COMMAND §19] 展示前段做尾句号归一，确保分槽展示在连接词前不残留句号。
+    this.displayPlayerText = this.stripTrailingSentence(this.dualRoundPlayerText)
     // 数据流日志：双指令两拍的拍1（玩家动作已发生，旅客动作待接受）
     travelerTrace(`[双指令/拍1] 玩家令：${this.tameDataManager.renderState(playerCmd)} → 玩家句「${this.dualRoundPlayerText}」`)
     travelerTrace(`[双指令/拍1] 旅客令（待接受，拍2结算）：${this.tameDataManager.renderState(travelerCmd)} → 旅客句「${this.dualRoundTravelerText}」`)
@@ -1117,6 +1246,11 @@ export class DateSessionManager {
       // [§7] 衔接文本（存在才携带，供 UI 统一刷新）
       lastActionText: this.pendingActionText.length > 0 ? this.pendingActionText : undefined,
       dualText: this.pendingDualText.length > 0 ? this.pendingDualText : undefined,
+      // [§17.4 双Span] 前台两段分槽展示文本（各自存在才携带）
+      playerText: this.displayPlayerText.length > 0 ? this.displayPlayerText : undefined,
+      travelerText: this.displayTravelerText.length > 0 ? this.displayTravelerText : undefined,
+      // [§19] 分槽展示连接词（AND_TRACK 随机连接符；旅客段存在时携带）
+      dualConnector: this.displayTravelerText.length > 0 && this.displayConnector.length > 0 ? this.displayConnector : undefined,
       // 旅客自动化
       turn: this.turnOwner,
       sessionPhase: this.phase,

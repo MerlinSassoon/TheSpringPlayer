@@ -19,7 +19,6 @@
 export const DUAL_TRACK_TEMPLATES: string[] = [
   '一边{kiss}，一边{stroke}',
   '{kiss}的同时，{stroke}',
-  '{kiss}，{stroke}',
 ]
 
 // 体位前缀拼接模板（posture 存在时包裹在双段句首）

@@ -58,6 +58,9 @@ export const TRAVELER_ROTATION_SUPPRESSION = 0.6
 export const TRAVELER_ANTI_PICKUP_DELAY_MS = 300000
 // [M2 会话态] 每次涉及身体接触的指令对暴露度的提升量（§6.1 衣物/暴露占位）
 export const TRAVELER_EXPOSURE_STEP = 1
+// [DUAL_ACTOR_COMMAND §19 第五轮第二批] 旅客「体位指令冷却」：旅客自主发起一次体位指令并**生效**（玩家配合）后，
+//   接下来的该回合数内不再主动选体位指令（只选单段亲吻/爱抚，由状态机派生），避免旅客持续抛体位转换令。
+export const TRAVELER_POSTURE_COOLDOWN_ROUNDS = 20
 
 // ===== [M3 占位] 坚持规则参数（设计稿 §9）=====
 // 软拒绝可经坚持成功；硬拒绝（如 攻受不符）坚持无效。
