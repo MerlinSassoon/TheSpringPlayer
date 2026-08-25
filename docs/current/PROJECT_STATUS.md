@@ -154,6 +154,10 @@
 
 > ⚠️ **旅客自动化复盘重构·本轮收尾（代码已改待编译/真机）**：按 [`REVIEW_TRAVELER_AUTOMATION.md`](../archive/REVIEW_TRAVELER_AUTOMATION.md) 补齐剩余可独立落地项——**① S3 `GameRelax.presetLabel` 收敛**：随双类型统一，`GameRelax` aboutToAppear 异步接线 `TameDataManager` 实例（`Runtime.contextOf` 取宿主 Context），`presetLabel` 委托 `TameDataManager.stateLabel` 单一真源（实例未就绪时保持等价兜底输出），与 `GameMain.sceneLabel`/`DateSessionManager.stateLabel` 三处 label 重复全部消除；**② Low `selectTraveler` 副作用收敛**：选中仅设页内 `selected`，删冗余 `gameStateManager.setCurrentCharacter`（与 `refreshTravelers` 只设 `selected` 口径一致；currentCharacter 实际写入收敛在进局前 `confirmPlayerInvite` 配合 / `acceptPickup` 两处）。**剩余大项 `DateSessionManager` 拆分（1135 行）与 `GameMain.handleCommandExecute` 双句渲染折叠至 `session.runPlayerRound`、页内文案细项**均与局内会话/回合状态强耦合，需真人编译 + 真机回归确认后推进。
 
+> ✅ **旅客体位主动/被动口径修正（两处，`DateSessionManager`，真机日志复现后修）**：
+> ① **共享体位回写取对偶**（`applySharedPosture`）：旅客选「火车便当（主动）」后被配合时，原把该**主动**体位直接写回为玩家共享基准 → 玩家下一次派生从主动体位续，其文本用该主动体位键渲染（origin=你）错叙「你主动抱住/插入」，与数值侧（旅客持主动位、玩家被动）相反（真机日志：玩家共享体位=火车便当（主动）而非被动）。已改为 `oppositePosture(dest)` 把玩家共享体位设为**被动**（§3.1 配合侧自动取对偶），玩家文本/派生即以被动接受者叙事。
+> ② **严格交替路径补 initiator**（`acceptAsPlayer`）：`executeCommand(this.travelerState)` 缺省 `initiator='player'`，会把旅客发起的体位按「玩家主动」结算（`resolveLustBody`/`resolveEnergyOrgan` 主动/被动器官分配判反）。已改为 `executeCommand(this.travelerState, 'partner')`，与双指令拍2 分支 `executeCommand(bState, 'partner')` 对齐。两处均已编译通过，待真机验证。
+
 **演进原则**：
 - 每步小步、可构建、行为可控。
 - 「推进一个系统」= 让占位变成真实逻辑，而非只调占位数值。

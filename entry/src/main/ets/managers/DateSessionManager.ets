@@ -570,7 +570,13 @@ export class DateSessionManager {
   }
   private applySharedPosture(bState: CommandState): void {
     if (!this.hasPostureBase(bState)) return
-    const newPosture = this.postureDestination(bState)
+    // [BUGFIX] 旅客选的体位是「旅客自身所处体位」；玩家作为配合/响应侧必须取**对偶体位**（§3.1 配合侧自动取对偶）：
+    //   - 旅客选「火车便当（主动）」→ 旅客是主动（持肉棒/鸡巴），玩家是「火车便当（被动）」。
+    //   - 若把旅客的体位（主动）直接写回为玩家共享基准，玩家侧文本用该主动体位渲染（origin=你）会错叙「你主动抱住/插入」，
+    //     与数值侧（旅客 initiator 持主动位、玩家被动）口径相反（真机日志复现：玩家共享体位=火车便当（主动）而非被动）。
+    //   体位文本键正是体位名（含（主动）/（被动）标记），故必须写对偶体位，玩家侧文本才会以「被动接受者」叙事。
+    const dest = this.postureDestination(bState)
+    const newPosture = dest ? oppositePosture(dest) : ''
     if (!newPosture) return
     // [DUAL_ACTOR_COMMAND §19 问题三] 旅客体位指令本次**生效** → 启动 20 回合体位冷却。
     this.travelerPostureCooldown = TRAVELER_POSTURE_COOLDOWN_ROUNDS
@@ -582,7 +588,7 @@ export class DateSessionManager {
     const curSegs = cur && cur.kind === 'normal' ? cur.segments : []
     tdm.setCurrentCommand({ kind: 'normal', posture: newPosture, segments: curSegs }, true)
     this.dualBase = tdm.currentCommand
-    travelerTrace(`[旅客体位/回写] 旅客体位「${bState.posture}」配合后生效 → 玩家共享体位基准=${newPosture}，体位冷却=${TRAVELER_POSTURE_COOLDOWN_ROUNDS} 回合`)
+    travelerTrace(`[旅客体位/回写] 旅客体位「${bState.posture}」配合后生效 → 玩家共享体位基准=${newPosture}（对偶），体位冷却=${TRAVELER_POSTURE_COOLDOWN_ROUNDS} 回合`)
   }
 
   // 玩家配合旅客指令：走 executeCommand 复账（含射精/冷却），turn→player，history 追加。
@@ -633,7 +639,11 @@ export class DateSessionManager {
       travelerTrace(`[玩家判定] ${this.player.name} 配合了旅客的「${label}」`)
       this.history.push(this.cloneState(this.travelerState))
       this.recordExposure(this.travelerState)
-      this.executeCommand(this.travelerState)
+      // [BUGFIX] 旅客主动回合由旅客发起，必须显式传 initiator='partner'：体位主动/被动器官分配
+      //   （resolveLustBody/resolveEnergyOrgan 的 `(target===initiator)===主动 ? 鸡巴 : 后穴`）据此推导——
+      //   否则缺省 'player' 会把主动体位误判为「玩家主动」，数值与文本（origin=旅客名）口径相反。
+      //   与双指令拍2 分支 `executeCommand(bState, 'partner')`（本方法 line 600）对齐。
+      this.executeCommand(this.travelerState, 'partner')
       // [§11.3 问题③/④] 配合侧衔接文本：以旅客令为发声主体渲染完成句（口径 A：origin=旅客名、target=你）
       // 作为「旅客发起→玩家配合」回合的合并句入对话流（lastActionText）。
       this.pendingActionText = this.tameDataManager.renderParagraphFor(this.travelerState, this.partner.name, '你')
